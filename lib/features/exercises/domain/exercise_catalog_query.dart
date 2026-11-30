@@ -61,6 +61,18 @@ List<ExerciseDefinition> queryCatalog(
 
   // 6. Sort results
   matches.sort((a, b) {
+    final left = a.exercise;
+    final right = b.exercise;
+    if (left.source != right.source) {
+      return left.source == ExerciseSource.custom ? -1 : 1;
+    }
+    if (left.source == ExerciseSource.custom) {
+      final byCreation = (right.createdAt?.microsecondsSinceEpoch ?? 0)
+          .compareTo(left.createdAt?.microsecondsSinceEpoch ?? 0);
+      return byCreation == 0
+          ? left.exerciseId.compareTo(right.exerciseId)
+          : byCreation;
+    }
     final byPriority = a.priority.compareTo(b.priority);
 
     if (byPriority != 0) return byPriority;
@@ -78,6 +90,7 @@ List<ExerciseDefinition> queryCatalog(
 
 int? _matchRank(ExerciseDefinition exercise, String query) {
   final names = [
+    if (exercise.customName case final name?) _normalize(name),
     if (exercise.nameAr case final name?) _normalize(name),
     if (exercise.nameEn case final name?) _normalize(name),
   ];

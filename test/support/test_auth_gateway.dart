@@ -12,8 +12,10 @@ import 'package:round_by_round/features/authentication/auth_gateway.dart';
 import 'package:round_by_round/features/authentication/presentation/login/login_cubit.dart';
 import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
 import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
+import 'package:round_by_round/features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import 'package:round_by_round/features/onboarding/data/onboarding_intro_completion.dart';
 
+import 'test_custom_exercise_repository.dart';
 import 'test_preferences.dart';
 
 final class TestAuthGateway implements AuthGateway {
@@ -71,20 +73,27 @@ Widget testApp(
   TestAuthGateway gateway, {
   Future<void> Function()? beforeInitialize,
   AccountRepository? accounts,
-  ExerciseCatalogCubit Function()? createExerciseCatalog,
+  ExerciseCatalogCubit Function(String uid)? createExerciseCatalog,
+  TestCustomExerciseRepository? customExercises,
 }) => AppStartup(
   prepare: () async {
     await beforeInitialize?.call();
     final intro = OnboardingIntroCompletion(preferences);
     final completed = await intro.read();
     final repository = accounts ?? TestAccountRepository();
+    final custom = customExercises ?? TestCustomExerciseRepository();
     return BlocProvider(
       create: (_) =>
           AppEntryCubit(gateway, repository, completed, intro.save)..start(),
       child: MainApp(
         createExerciseCatalog:
             createExerciseCatalog ??
-            () => ExerciseCatalogCubit(AssetExerciseCatalogRepository()),
+            (uid) => ExerciseCatalogCubit(
+              AssetExerciseCatalogRepository(),
+              custom,
+              uid,
+            ),
+        createCustomExercise: (uid) => CustomExerciseCubit(custom, uid),
         createLogin: () => LoginCubit(gateway),
         createAccountSetup: (uid) => AccountSetupCubit(repository, uid),
       ),

@@ -476,6 +476,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Legs'**
   String get exerciseLegs;
+
+  /// No description provided for @customExerciseBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get customExerciseBadge;
+
+  /// No description provided for @customExerciseCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create exercise'**
+  String get customExerciseCreate;
+
+  /// No description provided for @customExerciseEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit exercise'**
+  String get customExerciseEdit;
+
+  /// No description provided for @customExerciseDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete exercise'**
+  String get customExerciseDelete;
+
+  /// No description provided for @customExerciseDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this exercise from the library?'**
+  String get customExerciseDeleteConfirm;
+
+  /// No description provided for @customExerciseName.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise name'**
+  String get customExerciseName;
+
+  /// No description provided for @customExerciseGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise group'**
+  String get customExerciseGroup;
+
+  /// No description provided for @customExerciseTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking type'**
+  String get customExerciseTracking;
+
+  /// No description provided for @customExerciseSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get customExerciseSave;
+
+  /// No description provided for @customExerciseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal note'**
+  String get customExerciseNote;
+
+  /// No description provided for @customExerciseRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get customExerciseRequired;
+
+  /// No description provided for @customExerciseChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get customExerciseChoose;
+
+  /// No description provided for @customExerciseUnspecifiedEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Unspecified'**
+  String get customExerciseUnspecifiedEquipment;
+
+  /// No description provided for @customExerciseUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise is unavailable on this device.'**
+  String get customExerciseUnavailable;
+
+  /// No description provided for @customExerciseActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the change on this device.'**
+  String get customExerciseActionFailed;
+
+  /// No description provided for @trackingWeightReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight and reps'**
+  String get trackingWeightReps;
+
+  /// No description provided for @trackingRepsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps only'**
+  String get trackingRepsOnly;
+
+  /// No description provided for @trackingBodyweightAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Bodyweight, added weight and reps'**
+  String get trackingBodyweightAdded;
+
+  /// No description provided for @trackingAssisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistance and reps'**
+  String get trackingAssisted;
+
+  /// No description provided for @trackingDurationOptionalWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration and optional weight'**
+  String get trackingDurationOptionalWeight;
+
+  /// No description provided for @trackingDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get trackingDuration;
+
+  /// No description provided for @trackingDurationDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration and distance'**
+  String get trackingDurationDistance;
 }
 
 class _AppLocalizationsDelegate

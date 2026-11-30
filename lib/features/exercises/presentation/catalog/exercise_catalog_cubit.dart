@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/services/logger_service.dart';
+import '../../domain/custom_exercise_repository.dart';
 import '../../domain/exercise_catalog_query.dart';
 import '../../domain/exercise_catalog_repository.dart';
 import '../../domain/exercise_definition.dart';
@@ -26,12 +30,31 @@ abstract class ExerciseCatalogState with _$ExerciseCatalogState {
 
 @injectable
 class ExerciseCatalogCubit extends Cubit<ExerciseCatalogState> {
-  ExerciseCatalogCubit(this._repository) : super(const ExerciseCatalogState());
+  ExerciseCatalogCubit(this._repository, this._custom, @factoryParam this.uid)
+    : super(const ExerciseCatalogState());
 
   final ExerciseCatalogRepository _repository;
+  final CustomExerciseRepository _custom;
+  final String uid;
   List<ExerciseDefinition> _definitions = const [];
+  List<ExerciseDefinition> _customDefinitions = const [];
+  StreamSubscription<List<ExerciseDefinition>>? _subscription;
 
   Future<void> load() async {
+    _subscription ??= _custom
+        .watchAll(uid)
+        .listen(
+          (definitions) {
+            _customDefinitions = definitions;
+            if (!isClosed) _update(state);
+          },
+          onError: (Object error) {
+            LoggerService.warning(
+              'Custom catalog read failed (${error.runtimeType}).',
+            );
+          },
+          onDone: () => _subscription = null,
+        );
     emit(state.copyWith(loading: true, failed: false));
     try {
       _definitions = await _repository.loadAll();
@@ -58,11 +81,17 @@ class ExerciseCatalogCubit extends Cubit<ExerciseCatalogState> {
   void _update(ExerciseCatalogState next) => emit(
     next.copyWith(
       results: queryCatalog(
-        _definitions,
+        [..._customDefinitions, ..._definitions],
         search: next.search,
         groups: next.groups,
         equipment: next.equipment,
       ),
     ),
   );
+
+  @override
+  Future<void> close() async {
+    await _subscription?.cancel();
+    await super.close();
+  }
 }

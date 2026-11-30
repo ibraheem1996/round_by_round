@@ -16,7 +16,16 @@ class ExerciseCatalogPage extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.exerciseLibrary)),
+      appBar: AppBar(
+        title: Text(l.exerciseLibrary),
+        actions: [
+          IconButton(
+            tooltip: l.customExerciseCreate,
+            icon: const Icon(Icons.add),
+            onPressed: () => context.pushNamed('exercise-create'),
+          ),
+        ],
+      ),
       body: const AppPageFrame(
         child: CustomScrollView(
           key: PageStorageKey('exercise-catalog'),

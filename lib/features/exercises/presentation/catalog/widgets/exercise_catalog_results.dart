@@ -7,6 +7,8 @@ import '../exercise_catalog_cubit.dart';
 import '../exercise_catalog_labels.dart';
 import 'exercise_catalog_card.dart';
 
+import '../../../domain/exercise_definition.dart';
+
 class ExerciseCatalogResults extends StatelessWidget {
   const ExerciseCatalogResults({
     required this.state,
@@ -47,7 +49,11 @@ class ExerciseCatalogResults extends StatelessWidget {
         final exercise = results[index];
         final group = exercise.group;
         final startsGroup =
-            state.grouped && (index == 0 || results[index - 1].group != group);
+            state.grouped &&
+            exercise.source == ExerciseSource.builtIn &&
+            (index == 0 ||
+                results[index - 1].source != exercise.source ||
+                results[index - 1].group != group);
 
         return Column(
           key: ValueKey(exercise.exerciseId),

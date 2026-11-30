@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/account_setup/presentation/account_setup_cubit.dart';
 import '../features/authentication/presentation/login/login_cubit.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
+import '../features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import '../l10n/app_localizations.dart';
 import 'app_router.dart';
 import 'startup/app_entry_cubit.dart';
@@ -28,11 +29,13 @@ class MainApp extends StatefulWidget {
   const MainApp({
     required this.createLogin,
     required this.createExerciseCatalog,
+    required this.createCustomExercise,
     required this.createAccountSetup,
     super.key,
   });
 
-  final ExerciseCatalogCubit Function() createExerciseCatalog;
+  final ExerciseCatalogCubit Function(String uid) createExerciseCatalog;
+  final CustomExerciseCubit Function(String uid) createCustomExercise;
   final LoginCubit Function() createLogin;
   final AccountSetupCubit Function(String uid) createAccountSetup;
 
@@ -51,6 +54,7 @@ class _MainAppState extends State<MainApp> {
     _router = createAppRouter(
       entry: entry,
       createExerciseCatalog: widget.createExerciseCatalog,
+      createCustomExercise: widget.createCustomExercise,
       createLogin: widget.createLogin,
       createAccountSetup: widget.createAccountSetup,
     );

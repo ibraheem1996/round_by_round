@@ -221,4 +221,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exerciseLegs => 'Legs';
+
+  @override
+  String get customExerciseBadge => 'Custom';
+
+  @override
+  String get customExerciseCreate => 'Create exercise';
+
+  @override
+  String get customExerciseEdit => 'Edit exercise';
+
+  @override
+  String get customExerciseDelete => 'Delete exercise';
+
+  @override
+  String get customExerciseDeleteConfirm =>
+      'Remove this exercise from the library?';
+
+  @override
+  String get customExerciseName => 'Exercise name';
+
+  @override
+  String get customExerciseGroup => 'Exercise group';
+
+  @override
+  String get customExerciseTracking => 'Tracking type';
+
+  @override
+  String get customExerciseSave => 'Save';
+
+  @override
+  String get customExerciseNote => 'Personal note';
+
+  @override
+  String get customExerciseRequired => 'Required';
+
+  @override
+  String get customExerciseChoose => 'Select';
+
+  @override
+  String get customExerciseUnspecifiedEquipment => 'Unspecified';
+
+  @override
+  String get customExerciseUnavailable =>
+      'This exercise is unavailable on this device.';
+
+  @override
+  String get customExerciseActionFailed =>
+      'Could not save the change on this device.';
+
+  @override
+  String get trackingWeightReps => 'Weight and reps';
+
+  @override
+  String get trackingRepsOnly => 'Reps only';
+
+  @override
+  String get trackingBodyweightAdded => 'Bodyweight, added weight and reps';
+
+  @override
+  String get trackingAssisted => 'Assistance and reps';
+
+  @override
+  String get trackingDurationOptionalWeight => 'Duration and optional weight';
+
+  @override
+  String get trackingDuration => 'Duration';
+
+  @override
+  String get trackingDurationDistance => 'Duration and distance';
 }
