@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/account_setup/presentation/account_setup_cubit.dart';
 import '../features/authentication/presentation/login/login_cubit.dart';
+import '../features/exercises/data/custom_exercise_sync.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
 import '../features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import '../l10n/app_localizations.dart';
@@ -31,6 +32,7 @@ class MainApp extends StatefulWidget {
     required this.createExerciseCatalog,
     required this.createCustomExercise,
     required this.createAccountSetup,
+    this.customExerciseSync,
     super.key,
   });
 
@@ -38,6 +40,7 @@ class MainApp extends StatefulWidget {
   final CustomExerciseCubit Function(String uid) createCustomExercise;
   final LoginCubit Function() createLogin;
   final AccountSetupCubit Function(String uid) createAccountSetup;
+  final CustomExerciseSync? customExerciseSync;
 
   @override
   State<MainApp> createState() => _MainAppState();
@@ -46,6 +49,7 @@ class MainApp extends StatefulWidget {
 class _MainAppState extends State<MainApp> {
   late final StreamSubscription<AppEntryState> _entryChanges;
   late final GoRouter _router;
+  AppLifecycleListener? _lifecycle;
 
   @override
   void initState() {
@@ -58,14 +62,30 @@ class _MainAppState extends State<MainApp> {
       createLogin: widget.createLogin,
       createAccountSetup: widget.createAccountSetup,
     );
+    if (widget.customExerciseSync case final sync?) {
+      sync.setAccount(_readyUid(entry.state));
+      sync.setForeground(
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+      );
+      _lifecycle = AppLifecycleListener(
+        onStateChange: (state) =>
+            sync.setForeground(state == AppLifecycleState.resumed),
+      );
+    }
     _entryChanges = entry.stream
         .distinct(
           (before, after) =>
               before.destination == after.destination &&
               before.activeUid == after.activeUid,
         )
-        .listen((state) => refreshAppRoute(_router, state.destination));
+        .listen((state) {
+          widget.customExerciseSync?.setAccount(_readyUid(state));
+          refreshAppRoute(_router, state.destination);
+        });
   }
+
+  String? _readyUid(AppEntryState state) =>
+      state is EntryReady ? state.uid : null;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +104,9 @@ class _MainAppState extends State<MainApp> {
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
+    widget.customExerciseSync?.setForeground(false);
+    widget.customExerciseSync?.setAccount(null);
     unawaited(_entryChanges.cancel());
     _router.dispose();
     super.dispose();

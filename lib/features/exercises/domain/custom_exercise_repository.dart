@@ -7,7 +7,7 @@ abstract interface class CustomExerciseRepository {
 
   Stream<ExerciseDefinition?> watch(String uid, String exerciseId);
 
-  /// Completes when the change is visible locally or acknowledged by storage.
+  /// Completes once the change is committed to local storage.
   Future<void> save(
     String uid,
     ExerciseDefinition exercise, {

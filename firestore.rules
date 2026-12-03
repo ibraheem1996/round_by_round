@@ -43,15 +43,12 @@ service cloud.firestore {
 
         function validUpdate() {
           let changed = request.resource.data.diff(resource.data).affectedKeys();
-          return resource.data.deletedAt == null && (
-            (request.resource.data.deletedAt == null
-              && changed.hasOnly(['name', 'group', 'trackingType', 'equipment', 'note']))
-            || (request.resource.data.deletedAt is timestamp && changed.hasOnly(['deletedAt']))
-          );
+          return resource.data.deletedAt == null
+            && changed.hasOnly(['name', 'group', 'trackingType', 'equipment', 'note', 'deletedAt']);
         }
 
         allow get, list: if isOwner();
-        allow create: if isOwner() && validExercise() && request.resource.data.deletedAt == null;
+        allow create: if isOwner() && validExercise();
         allow update: if isOwner() && validExercise() && validUpdate();
       }
     }

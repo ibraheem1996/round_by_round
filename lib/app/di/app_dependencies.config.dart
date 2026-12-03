@@ -17,6 +17,7 @@ import 'package:google_sign_in/google_sign_in.dart' as _i116;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
+import '../../core/storage/training_database.dart' as _i315;
 import '../../features/account_setup/account_repository.dart' as _i158;
 import '../../features/account_setup/data/firestore_account_repository.dart'
     as _i177;
@@ -28,8 +29,9 @@ import '../../features/authentication/presentation/login/login_cubit.dart'
     as _i514;
 import '../../features/exercises/data/asset_exercise_catalog_repository.dart'
     as _i938;
-import '../../features/exercises/data/firestore_custom_exercise_repository.dart'
-    as _i611;
+import '../../features/exercises/data/custom_exercise_sync.dart' as _i737;
+import '../../features/exercises/data/drift_custom_exercise_repository.dart'
+    as _i556;
 import '../../features/exercises/domain/custom_exercise_repository.dart'
     as _i279;
 import '../../features/exercises/domain/exercise_catalog_repository.dart'
@@ -58,6 +60,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i460.SharedPreferencesAsync>(
       () => preferencesModule.preferences,
     );
+    gh.lazySingleton<_i315.TrainingDatabase>(
+      () => _i315.TrainingDatabase.open(),
+      dispose: (i) => i.close(),
+    );
     gh.lazySingleton<_i1036.OnboardingIntroCompletion>(
       () =>
           _i1036.OnboardingIntroCompletion(gh<_i460.SharedPreferencesAsync>()),
@@ -65,8 +71,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i897.ExerciseCatalogRepository>(
       () => _i938.AssetExerciseCatalogRepository(),
     );
-    gh.lazySingleton<_i279.CustomExerciseRepository>(
-      () => _i611.FirestoreCustomExerciseRepository(
+    gh.lazySingleton<_i737.CustomExerciseSync>(
+      () => _i737.CustomExerciseSync(
+        gh<_i315.TrainingDatabase>(),
         gh<_i974.FirebaseFirestore>(),
         gh<_i59.FirebaseAuth>(),
       ),
@@ -74,6 +81,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i158.AccountRepository>(
       () => _i177.FirestoreAccountRepository(
         gh<_i974.FirebaseFirestore>(),
+        gh<_i59.FirebaseAuth>(),
+      ),
+    );
+    gh.lazySingleton<_i279.CustomExerciseRepository>(
+      () => _i556.DriftCustomExerciseRepository(
+        gh<_i315.TrainingDatabase>(),
         gh<_i59.FirebaseAuth>(),
       ),
     );
