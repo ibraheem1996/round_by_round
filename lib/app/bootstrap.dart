@@ -16,6 +16,7 @@ import 'app.dart';
 import 'di/app_dependencies.dart';
 import 'startup/app_entry_cubit.dart';
 import 'startup/app_startup.dart';
+import 'sync/sync_coordinator.dart';
 
 void bootstrap() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,8 +33,9 @@ void bootstrap() {
         final intro = dependencies<OnboardingIntroCompletion>();
         final introCompleted = await intro.read();
 
+        final auth = dependencies<AuthGateway>();
         final entry = AppEntryCubit(
-          dependencies<AuthGateway>(),
+          auth,
           dependencies<AccountRepository>(),
           introCompleted,
           intro.save,
@@ -41,7 +43,9 @@ void bootstrap() {
         return BlocProvider<AppEntryCubit>(
           create: (_) => entry..start(),
           child: MainApp(
-            customExerciseSync: dependencies<CustomExerciseSync>(),
+            syncCoordinator: SyncCoordinator([
+              (session) => dependencies<CustomExerciseSync>(param1: session),
+            ], currentUserId: () => auth.currentUserId),
             createExerciseCatalog: (uid) =>
                 dependencies<ExerciseCatalogCubit>(param1: uid),
             createCustomExercise: (uid) =>

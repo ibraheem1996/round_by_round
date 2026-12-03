@@ -10,6 +10,9 @@ enum SignInResult {
 }
 
 abstract interface class AuthGateway {
+  /// The current identity, including before a session change is delivered.
+  String? get currentUserId;
+
   /// Emits the restored session first, followed by changes to the signed-in UID.
   Stream<String?> watchUserId();
 

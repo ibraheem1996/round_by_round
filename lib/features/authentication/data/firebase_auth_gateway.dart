@@ -15,6 +15,9 @@ final class FirebaseAuthGateway implements AuthGateway {
   Future<void>? _googleInitialization;
 
   @override
+  String? get currentUserId => _auth.currentUser?.uid;
+
+  @override
   Stream<String?> watchUserId() =>
       _auth.authStateChanges().map((user) => user?.uid).distinct();
 

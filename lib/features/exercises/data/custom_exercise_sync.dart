@@ -1,23 +1,30 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../core/services/logger_service.dart';
 import '../../../core/storage/tables/custom_exercises.dart';
 import '../../../core/storage/training_database.dart';
+import '../../../core/sync/feature_sync.dart';
 import '../domain/exercise_definition.dart';
 
 /// Copies changes between SQLite and Firestore for the ready account.
 ///
 /// The current row is the only copy waiting to be sent. Finishing a cloud write
 /// can change its sync state, but never the exercise values the user saved.
-@lazySingleton
-final class CustomExerciseSync {
-  CustomExerciseSync(this._database, this._firestore, this._auth);
+@injectable
+final class CustomExerciseSync implements FeatureSync {
+  CustomExerciseSync(
+    this._database,
+    this._firestore,
+    @factoryParam this._session,
+  );
+
+  static const _restoreTimeout = Duration(seconds: 15);
+  static const _transactionTimeout = Duration(seconds: 15);
+  static const _sendTimeout = Duration(seconds: 20);
 
   static final _idPattern = RegExp(r'^custom_[A-Za-z0-9]{20}$');
   static const _documentFields = {
@@ -32,122 +39,51 @@ final class CustomExerciseSync {
 
   final TrainingDatabase _database;
   final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
-  StreamSubscription<List<CustomExerciseRow>>? _pendingChanges;
-  Timer? _retry;
-  int _retrySeconds = 2;
-  String? _uid;
-  int _session = 0;
-  bool _foreground = false;
-  bool _running = false;
-  bool _requested = false;
-  bool _retryBlocked = false;
-  bool _needsRestore = true;
+  final SyncSession _session;
+  bool _retryBlocked = true;
   String? _lastAttemptedExerciseId;
 
-  /// Drops results from the old session, including when the same UID returns.
-  void setAccount(String? uid) {
-    if (_uid == uid) return;
-    _uid = uid;
-    final session = ++_session;
-    _retry?.cancel();
-    _retry = null;
-    _retrySeconds = 2;
-    _needsRestore = true;
-    _retryBlocked = true;
-    unawaited(_pendingChanges?.cancel());
-    _pendingChanges = null;
-    if (uid == null) return;
+  @override
+  Stream<void> get pendingChanges =>
+      _getPending(_session.uid)
+          .watch()
+          .where((rows) => rows.isNotEmpty)
+          .map<void>((_) {});
 
-    _pendingChanges = _getPending(uid).watch().listen(
-      (rows) {
-        if (rows.isNotEmpty && _isCurrent(uid, session)) _wake();
-      },
-      onError: (Object error) {
-        LoggerService.warning(
-          'Custom exercise queue read failed (${error.runtimeType}).',
-        );
-      },
-    );
-    _wake();
-  }
-
-  void setForeground(bool value) {
-    _foreground = value;
-    _retry?.cancel();
-    _retry = null;
-    if (value) {
-      _retrySeconds = 2;
-      _wake();
+  @override
+  Future<bool> sendNext() async {
+    final uid = _session.uid;
+    if (_retryBlocked) {
+      await _requeueBlocked(uid);
+      _retryBlocked = false;
     }
-  }
 
-  void _wake() {
-    final uid = _uid;
-    if (uid == null || !_foreground || _retry != null) return;
-    _requested = true;
-    if (!_running) unawaited(_run(uid, _session));
-  }
-
-  Future<void> _run(String uid, int session) async {
-    _running = true;
-    _requested = false;
-    try {
-      if (!_isCurrent(uid, session)) return;
-      if (_needsRestore) {
-        await _restore(uid, session);
-      }
-      if (_retryBlocked && _isCurrent(uid, session)) {
-        final table = _database.customExercises;
-        await (_database.update(table)..where(
-              (table) =>
-                  table.uid.equals(uid) &
-                  table.syncState.equalsValue(ExerciseSyncState.blocked),
-            ))
-            .write(
-              const CustomExercisesCompanion(
-                syncState: Value(ExerciseSyncState.pending),
-              ),
-            );
-        if (_isCurrent(uid, session)) _retryBlocked = false;
-      }
-      while (_foreground && _isCurrent(uid, session)) {
-        var row = await _getPending(
-          uid,
-          afterId: _lastAttemptedExerciseId,
-        ).getSingleOrNull();
-
-        if (row == null && _lastAttemptedExerciseId != null) {
-          row = await _getPending(uid).getSingleOrNull();
-        }
-
-        if (row == null || !_foreground || !_isCurrent(uid, session)) {
-          break;
-        }
-
-        _lastAttemptedExerciseId = row.exerciseId;
-
-        await _send(row, session);
-      }
-      if (_isCurrent(uid, session)) _retrySeconds = 2;
-    } on Object catch (error) {
-      if (_isCurrent(uid, session)) {
-        LoggerService.warning(
-          'Custom exercise sync deferred (${_reason(error)}).',
-        );
-        if (_foreground) {
-          _retry = Timer(Duration(seconds: _retrySeconds), () {
-            _retry = null;
-            _wake();
-          });
-          _retrySeconds = min(_retrySeconds * 2, 300);
-        }
-      }
-    } finally {
-      _running = false;
-      if (_requested) _wake();
+    var row = await _getPending(
+      uid,
+      afterId: _lastAttemptedExerciseId,
+    ).getSingleOrNull();
+    if (row == null && _lastAttemptedExerciseId != null) {
+      row = await _getPending(uid).getSingleOrNull();
     }
+    if (row == null || !_session.isCurrent) return false;
+
+    _lastAttemptedExerciseId = row.exerciseId;
+    await _send(row);
+    return true;
   }
+
+  Future<void> _requeueBlocked(String uid) => _writeForSession(() async {
+    await (_database.update(_database.customExercises)..where(
+          (table) =>
+              table.uid.equals(uid) &
+              table.syncState.equalsValue(ExerciseSyncState.blocked),
+        ))
+        .write(
+          const CustomExercisesCompanion(
+            syncState: Value(ExerciseSyncState.pending),
+          ),
+        );
+  });
 
   SimpleSelectStatement<$CustomExercisesTable, CustomExerciseRow> _getPending(
     String uid, {
@@ -174,48 +110,43 @@ final class CustomExerciseSync {
     return query;
   }
 
-  Future<void> _restore(String uid, int session) async {
+  @override
+  Future<RestoreResult> restore() async {
+    final uid = _session.uid;
     final QuerySnapshot<Map<String, dynamic>> snapshot;
     try {
       snapshot = await _collection(uid)
           .get(const GetOptions(source: Source.server))
-          .timeout(const Duration(seconds: 15));
+          .timeout(_restoreTimeout);
     } on FirebaseException catch (error) {
       if (!_isPermanent(error)) rethrow;
 
-      if (_isCurrent(uid, session)) {
-        _needsRestore = false;
-        LoggerService.warning(
-          'Custom exercise restore rejected (${error.code}).',
-        );
-      }
-      return;
+      LoggerService.warning(
+        'Custom exercise restore rejected (${error.code}).',
+      );
+      return RestoreResult.rejected;
     }
-    if (!_isCurrent(uid, session)) return;
 
     var skipped = 0;
     final table = _database.customExercises;
-    await _database.transaction(() async {
+    await _writeForSession(() async {
       for (final document in snapshot.docs) {
-        if (!_isCurrent(uid, session)) return;
         final remote = _readDocument(uid, document);
         if (remote == null) {
           skipped++;
           continue;
         }
+
         final query = _database.select(table)
           ..where(
             (row) => row.uid.equals(uid) & row.exerciseId.equals(document.id),
           );
         final local = await query.getSingleOrNull();
-        if (!_isCurrent(uid, session)) return;
         // A user can save while the server read is in flight.
-        final canStoreRemote =
-            local == null || local.syncState == ExerciseSyncState.synced;
-
-        if (!canStoreRemote) {
+        if (local != null && local.syncState != ExerciseSyncState.synced) {
           continue;
         }
+
         await _database
             .into(table)
             .insertOnConflictUpdate(
@@ -223,17 +154,15 @@ final class CustomExerciseSync {
             );
       }
     });
-    if (!_isCurrent(uid, session)) return;
-    if (skipped == 0) {
-      _needsRestore = false;
-    } else {
-      LoggerService.warning(
-        'Custom exercise restore skipped $skipped invalid or pending document(s).',
-      );
-    }
+    if (skipped == 0) return RestoreResult.complete;
+
+    LoggerService.warning(
+      'Custom exercise restore skipped $skipped invalid or pending document(s).',
+    );
+    return RestoreResult.partial;
   }
 
-  Future<void> _send(CustomExerciseRow row, int session) async {
+  Future<void> _send(CustomExerciseRow row) async {
     final uid = row.uid;
     final exerciseId = row.exerciseId;
     final sentRevision = row.revision;
@@ -243,71 +172,74 @@ final class CustomExerciseSync {
 
     String? rejectionReason;
 
+    var acceptingWrites = true;
+
     try {
-      rejectionReason = await _firestore.runTransaction<String?>((
-        transaction,
-      ) async {
-        if (!_isCurrent(uid, session)) return null;
+      rejectionReason = await _firestore
+          .runTransaction<String?>((transaction) async {
+            if (!acceptingWrites || !_session.isCurrent) return null;
 
-        final snapshot = await transaction.get(documentReference);
-        final remoteData = snapshot.data();
+            final snapshot = await transaction.get(documentReference);
+            final remoteData = snapshot.data();
 
-        if (!_isCurrent(uid, session)) return null;
+            if (!acceptingWrites || !_session.isCurrent) return null;
 
-        if (remoteData != null) {
-          final hasIdenticalData = localData.entries.every(
-            (field) => remoteData[field.key] == field.value,
-          );
+            if (remoteData != null) {
+              final hasIdenticalData = localData.entries.every(
+                (field) => remoteData[field.key] == field.value,
+              );
 
-          if (hasIdenticalData) {
+              if (hasIdenticalData) {
+                return null;
+              }
+
+              final hasDifferentCreationTime =
+                  remoteData['createdAt'] != localData['createdAt'];
+
+              if (hasDifferentCreationTime) {
+                return 'creation-time mismatch';
+              }
+
+              final isRemotelyDeleted = remoteData['deletedAt'] != null;
+
+              if (isRemotelyDeleted) {
+                return 'document already deleted';
+              }
+            }
+
+            transaction.set(documentReference, localData);
+
             return null;
-          }
-
-          final hasDifferentCreationTime =
-              remoteData['createdAt'] != localData['createdAt'];
-
-          if (hasDifferentCreationTime) {
-            return 'creation-time mismatch';
-          }
-
-          final isRemotelyDeleted = remoteData['deletedAt'] != null;
-
-          if (isRemotelyDeleted) {
-            return 'document already deleted';
-          }
-        }
-
-        transaction.set(documentReference, localData);
-
-        return null;
-      });
+          }, timeout: _transactionTimeout)
+          .timeout(_sendTimeout);
     } on FirebaseException catch (error) {
       if (!_isPermanent(error)) {
         rethrow;
       }
 
       rejectionReason = error.code;
+    } finally {
+      // A late callback may still run, and a submitted commit may still finish.
+      acceptingWrites = false;
     }
-
-    if (!_isCurrent(uid, session)) return;
 
     final newSyncState = rejectionReason == null
         ? ExerciseSyncState.synced
         : ExerciseSyncState.blocked;
 
-    final table = _database.customExercises;
-
-    final updateQuery = _database.update(table)
-      ..where(
-        (table) =>
-            table.uid.equals(uid) &
-            table.exerciseId.equals(exerciseId) &
-            table.revision.equals(sentRevision),
+    final updatedRowsCount = await _writeForSession(() {
+      final update = _database.update(_database.customExercises)
+        ..where(
+          (table) =>
+              table.uid.equals(uid) &
+              table.exerciseId.equals(exerciseId) &
+              table.revision.equals(sentRevision) &
+              table.syncState.equalsValue(ExerciseSyncState.pending),
+        );
+      return update.write(
+        CustomExercisesCompanion(syncState: Value(newSyncState)),
       );
-
-    final updatedRowsCount = await updateQuery.write(
-      CustomExercisesCompanion(syncState: Value(newSyncState)),
-    );
+    });
 
     if (rejectionReason != null && updatedRowsCount > 0) {
       LoggerService.warning(
@@ -319,23 +251,19 @@ final class CustomExerciseSync {
   CollectionReference<Map<String, dynamic>> _collection(String uid) =>
       _firestore.collection('users').doc(uid).collection('customExercises');
 
-  bool _isCurrent(String uid, int session) {
-    final isCurrent =
-        _uid == uid && _session == session && _auth.currentUser?.uid == uid;
-    if (!isCurrent) {
-      _needsRestore = true;
-      _lastAttemptedExerciseId = null;
-    }
-    return isCurrent;
-  }
+  // Check inside the transaction so a session change rolls back local effects.
+  Future<T> _writeForSession<T>(Future<T> Function() write) =>
+      _database.transaction(() async {
+        if (!_session.isCurrent) throw StateError('Sync session ended.');
+        final result = await write();
+        if (!_session.isCurrent) throw StateError('Sync session ended.');
+        return result;
+      });
 
   bool _isPermanent(FirebaseException error) => switch (error.code) {
     'permission-denied' || 'invalid-argument' || 'failed-precondition' => true,
     _ => false,
   };
-
-  String _reason(Object error) =>
-      error is FirebaseException ? error.code : error.runtimeType.toString();
 
   Map<String, Object?> _documentFieldsFor(CustomExerciseRow row) {
     final deletedAt = row.deletedAt;

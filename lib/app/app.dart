@@ -6,13 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/account_setup/presentation/account_setup_cubit.dart';
 import '../features/authentication/presentation/login/login_cubit.dart';
-import '../features/exercises/data/custom_exercise_sync.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
 import '../features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import '../l10n/app_localizations.dart';
 import 'app_router.dart';
 import 'startup/app_entry_cubit.dart';
 import 'startup/app_entry_state.dart';
+import 'sync/sync_coordinator.dart';
 import 'theme/app_theme.dart';
 
 const appLocalizationsDelegates = [
@@ -32,7 +32,7 @@ class MainApp extends StatefulWidget {
     required this.createExerciseCatalog,
     required this.createCustomExercise,
     required this.createAccountSetup,
-    this.customExerciseSync,
+    this.syncCoordinator,
     super.key,
   });
 
@@ -40,7 +40,7 @@ class MainApp extends StatefulWidget {
   final CustomExerciseCubit Function(String uid) createCustomExercise;
   final LoginCubit Function() createLogin;
   final AccountSetupCubit Function(String uid) createAccountSetup;
-  final CustomExerciseSync? customExerciseSync;
+  final SyncCoordinator? syncCoordinator;
 
   @override
   State<MainApp> createState() => _MainAppState();
@@ -62,7 +62,7 @@ class _MainAppState extends State<MainApp> {
       createLogin: widget.createLogin,
       createAccountSetup: widget.createAccountSetup,
     );
-    if (widget.customExerciseSync case final sync?) {
+    if (widget.syncCoordinator case final sync?) {
       sync.setAccount(_readyUid(entry.state));
       sync.setForeground(
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
@@ -79,7 +79,7 @@ class _MainAppState extends State<MainApp> {
               before.activeUid == after.activeUid,
         )
         .listen((state) {
-          widget.customExerciseSync?.setAccount(_readyUid(state));
+          widget.syncCoordinator?.setAccount(_readyUid(state));
           refreshAppRoute(_router, state.destination);
         });
   }
@@ -105,8 +105,7 @@ class _MainAppState extends State<MainApp> {
   @override
   void dispose() {
     _lifecycle?.dispose();
-    widget.customExerciseSync?.setForeground(false);
-    widget.customExerciseSync?.setAccount(null);
+    widget.syncCoordinator?.stop();
     unawaited(_entryChanges.cancel());
     _router.dispose();
     super.dispose();

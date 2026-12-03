@@ -30,6 +30,9 @@ final class TestAuthGateway implements AuthGateway {
   int get sessionListeners => _sessions.length;
 
   @override
+  String? get currentUserId => userId;
+
+  @override
   Stream<String?> watchUserId() {
     late final StreamController<String?> session;
     session = StreamController<String?>(

@@ -18,6 +18,7 @@ import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
 import '../../core/storage/training_database.dart' as _i315;
+import '../../core/sync/feature_sync.dart' as _i451;
 import '../../features/account_setup/account_repository.dart' as _i158;
 import '../../features/account_setup/data/firestore_account_repository.dart'
     as _i177;
@@ -64,19 +65,19 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i315.TrainingDatabase.open(),
       dispose: (i) => i.close(),
     );
+    gh.factoryParam<_i737.CustomExerciseSync, _i451.SyncSession, dynamic>(
+      (_session, _) => _i737.CustomExerciseSync(
+        gh<_i315.TrainingDatabase>(),
+        gh<_i974.FirebaseFirestore>(),
+        _session,
+      ),
+    );
     gh.lazySingleton<_i1036.OnboardingIntroCompletion>(
       () =>
           _i1036.OnboardingIntroCompletion(gh<_i460.SharedPreferencesAsync>()),
     );
     gh.lazySingleton<_i897.ExerciseCatalogRepository>(
       () => _i938.AssetExerciseCatalogRepository(),
-    );
-    gh.lazySingleton<_i737.CustomExerciseSync>(
-      () => _i737.CustomExerciseSync(
-        gh<_i315.TrainingDatabase>(),
-        gh<_i974.FirebaseFirestore>(),
-        gh<_i59.FirebaseAuth>(),
-      ),
     );
     gh.lazySingleton<_i158.AccountRepository>(
       () => _i177.FirestoreAccountRepository(
