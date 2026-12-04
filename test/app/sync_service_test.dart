@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/app/sync/sync_service.dart';
 import 'package:round_by_round/core/storage/training_database.dart';
@@ -79,10 +80,13 @@ void main() {
       for (final id in [_first, _second, _third]) {
         await app.pending.enqueue('a', _collection, id, _payload(id));
       }
+      final first = (await app.pending.readBatch('a', 1)).single;
+      await app.pending.block(first);
       app.start();
       await tester.pump(const Duration(minutes: 1));
       expect(app.internet.active, 1);
       expect(app.cloud.operations, isEmpty);
+      expect(await app.pending.isCurrent(first), isTrue);
 
       app.internet.setAvailable(true);
       await tester.pump();
@@ -116,6 +120,77 @@ void main() {
       await tester.pump();
       expect(app.cloud.operations.last, 'write a/$_first Again');
       expect(app.internet.active, 0);
+    },
+  );
+
+  for (final withError in [false, true]) {
+    testWidgets(
+      'restarts a monitor that ${withError ? 'fails' : 'closes'} while work is pending',
+      (tester) async {
+        final app = _Fixture()..internet.available = false;
+        addTearDown(app.close);
+        app.start();
+        await tester.pump();
+        app.internet.end(withError: withError);
+        await tester.pump();
+
+        app.internet.setAvailable(true);
+        await app.pending.enqueue('a', _collection, _first, _payload('Saved'));
+        await tester.pump(const Duration(seconds: 29));
+        expect(app.internet.active, 0);
+        expect(app.cloud.operations, isEmpty);
+
+        await tester.pump(const Duration(seconds: 1));
+        expect(app.cloud.operations, [
+          'write a/$_first Saved',
+          'pull a/$_collection null',
+        ]);
+        expect(app.internet.active, 0);
+      },
+    );
+  }
+
+  testWidgets(
+    'pauses networking when inactive and pulls only after backgrounding',
+    (tester) async {
+      final app = _Fixture();
+      addTearDown(app.close);
+      app.start();
+      await tester.pump();
+      expect(app.cloud.operations, ['pull a/$_collection null']);
+
+      app.service.setLifecycle(AppLifecycleState.inactive);
+      await app.pending.enqueue('a', _collection, _first, _payload('Saved'));
+      await tester.pump();
+      expect(app.internet.active, 0);
+      expect(app.cloud.operations, hasLength(1));
+
+      app.service.setLifecycle(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(app.cloud.operations, [
+        'pull a/$_collection null',
+        'write a/$_first Saved',
+      ]);
+
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+      ]) {
+        app.service.setLifecycle(state);
+      }
+      await tester.pump();
+      expect(app.cloud.operations, hasLength(2));
+
+      app.service.setLifecycle(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(app.cloud.operations, [
+        'pull a/$_collection null',
+        'write a/$_first Saved',
+        'pull a/$_collection null',
+      ]);
     },
   );
 
@@ -158,8 +233,8 @@ void main() {
     expect(await app.pending.contains('a', _collection, _first), isTrue);
 
     app.service.setAccount('a');
-    app.service.setForeground(false);
-    app.service.setForeground(true);
+    app.service.setLifecycle(AppLifecycleState.paused);
+    app.service.setLifecycle(AppLifecycleState.resumed);
     await resumedPull.future;
     expect(sendsForA, 1);
     app.service.setAccount(null);
@@ -228,8 +303,8 @@ void main() {
       expect(await app.read(_second), isNull);
       expect((await app.read(_third))?.name, 'Keep me');
 
-      app.service.setForeground(false);
-      app.service.setForeground(true);
+      app.service.setLifecycle(AppLifecycleState.paused);
+      app.service.setLifecycle(AppLifecycleState.resumed);
       await tester.pump();
       expect(app.cloud.operations.last, 'pull a/$_collection 20');
       expect((await app.read(_fourth))?.name, 'Updated');
@@ -355,7 +430,7 @@ final class _Fixture {
 
   void start() {
     service.setAccount(currentUid);
-    service.setForeground(true);
+    service.setLifecycle(AppLifecycleState.resumed);
   }
 
   Future<CustomExerciseRow?> read(String id) =>
@@ -393,6 +468,12 @@ final class _Internet {
       _listener = null;
     };
     return controller.stream;
+  }
+
+  void end({required bool withError}) {
+    final listener = _listener!;
+    if (withError) listener.addError(StateError('Monitor failed'));
+    unawaited(listener.close());
   }
 
   void setAvailable(bool value) {

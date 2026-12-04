@@ -64,13 +64,8 @@ class _MainAppState extends State<MainApp> {
     );
     if (widget.syncService case final sync?) {
       sync.setAccount(_readyUid(entry.state));
-      sync.setForeground(
-        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
-      );
-      _lifecycle = AppLifecycleListener(
-        onStateChange: (state) =>
-            sync.setForeground(state == AppLifecycleState.resumed),
-      );
+      sync.setLifecycle(WidgetsBinding.instance.lifecycleState);
+      _lifecycle = AppLifecycleListener(onStateChange: sync.setLifecycle);
     }
     _entryChanges = entry.stream
         .distinct(

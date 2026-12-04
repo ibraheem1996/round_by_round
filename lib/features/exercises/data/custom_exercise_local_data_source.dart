@@ -16,9 +16,11 @@ final class CustomExerciseLocalDataSource {
   final PendingChangesDataSource _pending;
   final CustomExerciseMapper _mapper;
 
-  Stream<List<CustomExerciseRow>> watchAll(String uid) => (_database.select(
-    _database.customExercises,
-  )..where((row) => row.uid.equals(uid) & row.deletedAt.isNull())).watch();
+  Stream<List<CustomExerciseRow>> watchAll(String uid) {
+    final query = _database.select(_database.customExercises)
+      ..where((row) => row.uid.equals(uid) & row.deletedAt.isNull());
+    return query.watch();
+  }
 
   Stream<CustomExerciseRow?> watch(String uid, String id) =>
       (_database.select(_database.customExercises)
@@ -70,8 +72,7 @@ final class CustomExerciseLocalDataSource {
     ),
   );
 
-  /// The returned write is called inside the transaction that decides conflict
-  /// resolution. A malformed document cannot create a deletion operation.
+  /// Validates the snapshot before the sync transaction decides whether to write it.
   ({bool isDeleted, Future<void> Function() apply})? prepareIncoming(
     String uid,
     String id,
@@ -82,12 +83,15 @@ final class CustomExerciseLocalDataSource {
     final isDeleted = row.deletedAt.value != null;
     return (
       isDeleted: isDeleted,
-      apply: () async {
-        if (!isDeleted && (await _read(uid, id))?.deletedAt != null) return;
-        await _database
-            .into(_database.customExercises)
-            .insertOnConflictUpdate(row);
-      },
+      apply: () => _database
+          .into(_database.customExercises)
+          .insert(
+            row,
+            onConflict: DoUpdate(
+              (_) => row,
+              where: isDeleted ? null : (stored) => stored.deletedAt.isNull(),
+            ),
+          ),
     );
   }
 
@@ -119,9 +123,11 @@ final class CustomExerciseLocalDataSource {
     }
   }
 
-  Future<CustomExerciseRow?> _read(String uid, String id) => (_database.select(
-    _database.customExercises,
-  )..where((row) => _key(row, uid, id))).getSingleOrNull();
+  Future<CustomExerciseRow?> _read(String uid, String id) {
+    final query = _database.select(_database.customExercises)
+      ..where((row) => _key(row, uid, id));
+    return query.getSingleOrNull();
+  }
 
   Expression<bool> _key($CustomExercisesTable row, String uid, String id) =>
       row.uid.equals(uid) & row.exerciseId.equals(id);

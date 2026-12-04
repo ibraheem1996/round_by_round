@@ -83,25 +83,17 @@ final class PendingChangesDataSource {
             ..limit(limit))
           .get();
 
-  Future<bool> isCurrent(PendingChange change) async =>
-      await (_database.select(
-        _database.pendingChanges,
-      )..where((row) => _attempt(row, change))).getSingleOrNull() !=
-      null;
+  Future<bool> isCurrent(PendingChange change) =>
+      _exists(_attempt(_database.pendingChanges, change));
 
-  Future<bool> contains(
-    String uid,
-    String collection,
-    String documentId,
-  ) async =>
-      await (_database.select(_database.pendingChanges)
-            ..where((row) => _key(row, uid, collection, documentId)))
-          .getSingleOrNull() !=
-      null;
+  Future<bool> contains(String uid, String collection, String documentId) =>
+      _exists(_key(_database.pendingChanges, uid, collection, documentId));
 
-  Future<int> acknowledge(PendingChange change) => (_database.delete(
-    _database.pendingChanges,
-  )..where((row) => _attempt(row, change))).go();
+  Future<int> acknowledge(PendingChange change) {
+    final delete = _database.delete(_database.pendingChanges)
+      ..where((row) => _attempt(row, change));
+    return delete.go();
+  }
 
   Future<int> block(PendingChange change) =>
       (_database.update(
@@ -129,9 +121,19 @@ final class PendingChangesDataSource {
     String uid,
     String collection,
     String documentId,
-  ) => (_database.delete(
-    _database.pendingChanges,
-  )..where((row) => _key(row, uid, collection, documentId))).go();
+  ) {
+    final delete = _database.delete(_database.pendingChanges)
+      ..where((row) => _key(row, uid, collection, documentId));
+    return delete.go();
+  }
+
+  Future<bool> _exists(Expression<bool> predicate) async {
+    final table = _database.pendingChanges;
+    final query = _database.selectOnly(table)
+      ..addColumns([table.revision])
+      ..where(predicate);
+    return await query.getSingleOrNull() != null;
+  }
 
   SimpleSelectStatement<$PendingChangesTable, PendingChange> _pending(
     String uid,
