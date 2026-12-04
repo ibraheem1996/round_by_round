@@ -2,12 +2,17 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../core/services/internet_connection_service.dart';
 import '../core/services/logger_service.dart';
+import '../core/storage/training_database.dart';
+import '../core/sync/firestore_sync_data_source.dart';
+import '../core/sync/pending_changes_data_source.dart';
+import '../core/sync/sync_metadata_data_source.dart';
 import '../features/account_setup/account_repository.dart';
 import '../features/account_setup/presentation/account_setup_cubit.dart';
 import '../features/authentication/auth_gateway.dart';
 import '../features/authentication/presentation/login/login_cubit.dart';
-import '../features/exercises/data/custom_exercise_sync.dart';
+import '../features/exercises/data/custom_exercise_local_data_source.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
 import '../features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import '../features/onboarding/data/onboarding_intro_completion.dart';
@@ -16,7 +21,7 @@ import 'app.dart';
 import 'di/app_dependencies.dart';
 import 'startup/app_entry_cubit.dart';
 import 'startup/app_startup.dart';
-import 'sync/sync_coordinator.dart';
+import 'sync/sync_service.dart';
 
 void bootstrap() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,9 +48,19 @@ void bootstrap() {
         return BlocProvider<AppEntryCubit>(
           create: (_) => entry..start(),
           child: MainApp(
-            syncCoordinator: SyncCoordinator([
-              (session) => dependencies<CustomExerciseSync>(param1: session),
-            ], currentUserId: () => auth.currentUserId),
+            syncService: SyncService(
+              dependencies<TrainingDatabase>(),
+              dependencies<PendingChangesDataSource>(),
+              dependencies<SyncMetadataDataSource>(),
+              dependencies<FirestoreSyncDataSource>(),
+              {
+                CustomExerciseLocalDataSource.collection:
+                    dependencies<CustomExerciseLocalDataSource>()
+                        .prepareIncoming,
+              },
+              currentUserId: () => auth.currentUserId,
+              watchInternet: InternetConnectionService().watch,
+            ),
             createExerciseCatalog: (uid) =>
                 dependencies<ExerciseCatalogCubit>(param1: uid),
             createCustomExercise: (uid) =>

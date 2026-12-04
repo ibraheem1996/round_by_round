@@ -18,7 +18,9 @@ import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
 import '../../core/storage/training_database.dart' as _i315;
-import '../../core/sync/feature_sync.dart' as _i451;
+import '../../core/sync/firestore_sync_data_source.dart' as _i941;
+import '../../core/sync/pending_changes_data_source.dart' as _i964;
+import '../../core/sync/sync_metadata_data_source.dart' as _i626;
 import '../../features/account_setup/account_repository.dart' as _i158;
 import '../../features/account_setup/data/firestore_account_repository.dart'
     as _i177;
@@ -30,7 +32,9 @@ import '../../features/authentication/presentation/login/login_cubit.dart'
     as _i514;
 import '../../features/exercises/data/asset_exercise_catalog_repository.dart'
     as _i938;
-import '../../features/exercises/data/custom_exercise_sync.dart' as _i737;
+import '../../features/exercises/data/custom_exercise_local_data_source.dart'
+    as _i956;
+import '../../features/exercises/data/custom_exercise_mapper.dart' as _i856;
 import '../../features/exercises/data/drift_custom_exercise_repository.dart'
     as _i556;
 import '../../features/exercises/domain/custom_exercise_repository.dart'
@@ -65,29 +69,28 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i315.TrainingDatabase.open(),
       dispose: (i) => i.close(),
     );
-    gh.factoryParam<_i737.CustomExerciseSync, _i451.SyncSession, dynamic>(
-      (_session, _) => _i737.CustomExerciseSync(
-        gh<_i315.TrainingDatabase>(),
-        gh<_i974.FirebaseFirestore>(),
-        _session,
-      ),
+    gh.lazySingleton<_i856.CustomExerciseMapper>(
+      () => _i856.CustomExerciseMapper(),
     );
     gh.lazySingleton<_i1036.OnboardingIntroCompletion>(
       () =>
           _i1036.OnboardingIntroCompletion(gh<_i460.SharedPreferencesAsync>()),
     );
+    gh.lazySingleton<_i964.PendingChangesDataSource>(
+      () => _i964.PendingChangesDataSource(gh<_i315.TrainingDatabase>()),
+    );
+    gh.lazySingleton<_i626.SyncMetadataDataSource>(
+      () => _i626.SyncMetadataDataSource(gh<_i315.TrainingDatabase>()),
+    );
     gh.lazySingleton<_i897.ExerciseCatalogRepository>(
       () => _i938.AssetExerciseCatalogRepository(),
+    );
+    gh.lazySingleton<_i941.FirestoreSyncDataSource>(
+      () => _i941.FirestoreSyncDataSource(gh<_i974.FirebaseFirestore>()),
     );
     gh.lazySingleton<_i158.AccountRepository>(
       () => _i177.FirestoreAccountRepository(
         gh<_i974.FirebaseFirestore>(),
-        gh<_i59.FirebaseAuth>(),
-      ),
-    );
-    gh.lazySingleton<_i279.CustomExerciseRepository>(
-      () => _i556.DriftCustomExerciseRepository(
-        gh<_i315.TrainingDatabase>(),
         gh<_i59.FirebaseAuth>(),
       ),
     );
@@ -100,6 +103,23 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factoryParam<_i778.AccountSetupCubit, String, dynamic>(
       (uid, _) => _i778.AccountSetupCubit(gh<_i158.AccountRepository>(), uid),
     );
+    gh.lazySingleton<_i956.CustomExerciseLocalDataSource>(
+      () => _i956.CustomExerciseLocalDataSource(
+        gh<_i315.TrainingDatabase>(),
+        gh<_i964.PendingChangesDataSource>(),
+        gh<_i856.CustomExerciseMapper>(),
+      ),
+    );
+    gh.lazySingleton<_i279.CustomExerciseRepository>(
+      () => _i556.DriftCustomExerciseRepository(
+        gh<_i956.CustomExerciseLocalDataSource>(),
+        gh<_i856.CustomExerciseMapper>(),
+        gh<_i401.AuthGateway>(),
+      ),
+    );
+    gh.factory<_i514.LoginCubit>(
+      () => _i514.LoginCubit(gh<_i401.AuthGateway>()),
+    );
     gh.factoryParam<_i717.CustomExerciseCubit, String, dynamic>(
       (_uid, _) =>
           _i717.CustomExerciseCubit(gh<_i279.CustomExerciseRepository>(), _uid),
@@ -110,9 +130,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i279.CustomExerciseRepository>(),
         uid,
       ),
-    );
-    gh.factory<_i514.LoginCubit>(
-      () => _i514.LoginCubit(gh<_i401.AuthGateway>()),
     );
     return this;
   }

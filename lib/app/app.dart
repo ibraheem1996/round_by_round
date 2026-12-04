@@ -12,7 +12,7 @@ import '../l10n/app_localizations.dart';
 import 'app_router.dart';
 import 'startup/app_entry_cubit.dart';
 import 'startup/app_entry_state.dart';
-import 'sync/sync_coordinator.dart';
+import 'sync/sync_service.dart';
 import 'theme/app_theme.dart';
 
 const appLocalizationsDelegates = [
@@ -32,7 +32,7 @@ class MainApp extends StatefulWidget {
     required this.createExerciseCatalog,
     required this.createCustomExercise,
     required this.createAccountSetup,
-    this.syncCoordinator,
+    this.syncService,
     super.key,
   });
 
@@ -40,7 +40,7 @@ class MainApp extends StatefulWidget {
   final CustomExerciseCubit Function(String uid) createCustomExercise;
   final LoginCubit Function() createLogin;
   final AccountSetupCubit Function(String uid) createAccountSetup;
-  final SyncCoordinator? syncCoordinator;
+  final SyncService? syncService;
 
   @override
   State<MainApp> createState() => _MainAppState();
@@ -62,7 +62,7 @@ class _MainAppState extends State<MainApp> {
       createLogin: widget.createLogin,
       createAccountSetup: widget.createAccountSetup,
     );
-    if (widget.syncCoordinator case final sync?) {
+    if (widget.syncService case final sync?) {
       sync.setAccount(_readyUid(entry.state));
       sync.setForeground(
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
@@ -79,7 +79,7 @@ class _MainAppState extends State<MainApp> {
               before.activeUid == after.activeUid,
         )
         .listen((state) {
-          widget.syncCoordinator?.setAccount(_readyUid(state));
+          widget.syncService?.setAccount(_readyUid(state));
           refreshAppRoute(_router, state.destination);
         });
   }
@@ -105,7 +105,7 @@ class _MainAppState extends State<MainApp> {
   @override
   void dispose() {
     _lifecycle?.dispose();
-    widget.syncCoordinator?.stop();
+    widget.syncService?.stop();
     unawaited(_entryChanges.cancel());
     _router.dispose();
     super.dispose();

@@ -1,0 +1,128 @@
+import 'package:drift/drift.dart';
+import 'package:injectable/injectable.dart';
+
+import '../../../core/storage/training_database.dart';
+import '../../../core/sync/pending_changes_data_source.dart';
+import '../domain/exercise_definition.dart';
+import 'custom_exercise_mapper.dart';
+
+@lazySingleton
+final class CustomExerciseLocalDataSource {
+  CustomExerciseLocalDataSource(this._database, this._pending, this._mapper);
+
+  static const collection = 'customExercises';
+
+  final TrainingDatabase _database;
+  final PendingChangesDataSource _pending;
+  final CustomExerciseMapper _mapper;
+
+  Stream<List<CustomExerciseRow>> watchAll(String uid) => (_database.select(
+    _database.customExercises,
+  )..where((row) => row.uid.equals(uid) & row.deletedAt.isNull())).watch();
+
+  Stream<CustomExerciseRow?> watch(String uid, String id) =>
+      (_database.select(_database.customExercises)
+            ..where((row) => _key(row, uid, id) & row.deletedAt.isNull()))
+          .watchSingleOrNull();
+
+  Future<void> save(
+    String uid,
+    ExerciseDefinition exercise, {
+    required bool create,
+    required void Function() requireActiveUser,
+  }) => _saveAndEnqueue(uid, exercise.exerciseId, requireActiveUser, () async {
+    final fields = CustomExercisesCompanion(
+      name: Value(exercise.customName!.trim()),
+      exerciseGroup: Value(exercise.group.name),
+      trackingType: Value(exercise.trackingType.name),
+      equipment: Value(exercise.equipment?.name),
+      note: Value(exercise.note),
+    );
+    if (create) {
+      await _database
+          .into(_database.customExercises)
+          .insert(
+            fields.copyWith(
+              uid: Value(uid),
+              exerciseId: Value(exercise.exerciseId),
+              createdAt: Value(exercise.createdAt!.microsecondsSinceEpoch),
+            ),
+          );
+    } else {
+      await _updateActive(uid, exercise.exerciseId, fields);
+    }
+  });
+
+  Future<void> remove(
+    String uid,
+    String id,
+    void Function() requireActiveUser,
+  ) => _saveAndEnqueue(
+    uid,
+    id,
+    requireActiveUser,
+    () => _updateActive(
+      uid,
+      id,
+      CustomExercisesCompanion(
+        deletedAt: Value(DateTime.now().microsecondsSinceEpoch),
+      ),
+    ),
+  );
+
+  /// The returned write is called inside the transaction that decides conflict
+  /// resolution. A malformed document cannot create a deletion operation.
+  ({bool isDeleted, Future<void> Function() apply})? prepareIncoming(
+    String uid,
+    String id,
+    Map<String, Object?> data,
+  ) {
+    final row = _mapper.fromRemote(uid, id, data);
+    if (row == null) return null;
+    final isDeleted = row.deletedAt.value != null;
+    return (
+      isDeleted: isDeleted,
+      apply: () async {
+        if (!isDeleted && (await _read(uid, id))?.deletedAt != null) return;
+        await _database
+            .into(_database.customExercises)
+            .insertOnConflictUpdate(row);
+      },
+    );
+  }
+
+  Future<void> _saveAndEnqueue(
+    String uid,
+    String id,
+    void Function() requireActiveUser,
+    Future<void> Function() write,
+  ) => _database.transaction(() async {
+    requireActiveUser();
+    await write();
+    final row = await _read(uid, id);
+    if (row == null) throw StateError('Custom exercise was not saved');
+    await _pending.enqueue(uid, collection, id, _mapper.toPayload(row));
+    requireActiveUser();
+  });
+
+  Future<void> _updateActive(
+    String uid,
+    String id,
+    CustomExercisesCompanion fields,
+  ) async {
+    final updated =
+        await (_database.update(_database.customExercises)
+              ..where((row) => _key(row, uid, id) & row.deletedAt.isNull()))
+            .write(fields);
+    if (updated != 1) {
+      throw StateError('Custom exercise is no longer available');
+    }
+  }
+
+  Future<CustomExerciseRow?> _read(String uid, String id) => (_database.select(
+    _database.customExercises,
+  )..where((row) => _key(row, uid, id))).getSingleOrNull();
+
+  Expression<bool> _key($CustomExercisesTable row, String uid, String id) =>
+      row.uid.equals(uid) & row.exerciseId.equals(id);
+}

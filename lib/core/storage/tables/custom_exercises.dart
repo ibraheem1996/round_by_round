@@ -1,8 +1,5 @@
 import 'package:drift/drift.dart';
 
-/// Tracks whether the current local revision has reached Firestore.
-enum ExerciseSyncState { pending, synced, blocked }
-
 @DataClassName('CustomExerciseRow')
 class CustomExercises extends Table {
   TextColumn get uid => text()();
@@ -16,9 +13,6 @@ class CustomExercises extends Table {
   // Store epoch microseconds to preserve the timestamps already in Firestore.
   IntColumn get createdAt => integer()();
   IntColumn get deletedAt => integer().nullable()();
-
-  IntColumn get revision => integer()();
-  TextColumn get syncState => textEnum<ExerciseSyncState>()();
 
   @override
   Set<Column<Object>> get primaryKey => {uid, exerciseId};

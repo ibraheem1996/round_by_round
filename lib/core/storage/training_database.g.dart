@@ -102,26 +102,6 @@ class $CustomExercisesTable extends CustomExercises
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _revisionMeta = const VerificationMeta(
-    'revision',
-  );
-  @override
-  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
-    'revision',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<ExerciseSyncState, String>
-  syncState = GeneratedColumn<String>(
-    'sync_state',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  ).withConverter<ExerciseSyncState>($CustomExercisesTable.$convertersyncState);
   @override
   List<GeneratedColumn> get $columns => [
     uid,
@@ -133,8 +113,6 @@ class $CustomExercisesTable extends CustomExercises
     note,
     createdAt,
     deletedAt,
-    revision,
-    syncState,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -220,14 +198,6 @@ class $CustomExercisesTable extends CustomExercises
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
-    if (data.containsKey('revision')) {
-      context.handle(
-        _revisionMeta,
-        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_revisionMeta);
-    }
     return context;
   }
 
@@ -273,16 +243,6 @@ class $CustomExercisesTable extends CustomExercises
         DriftSqlType.int,
         data['${effectivePrefix}deleted_at'],
       ),
-      revision: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}revision'],
-      )!,
-      syncState: $CustomExercisesTable.$convertersyncState.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}sync_state'],
-        )!,
-      ),
     );
   }
 
@@ -290,11 +250,6 @@ class $CustomExercisesTable extends CustomExercises
   $CustomExercisesTable createAlias(String alias) {
     return $CustomExercisesTable(attachedDatabase, alias);
   }
-
-  static JsonTypeConverter2<ExerciseSyncState, String, String>
-  $convertersyncState = const EnumNameConverter<ExerciseSyncState>(
-    ExerciseSyncState.values,
-  );
 }
 
 class CustomExerciseRow extends DataClass
@@ -308,8 +263,6 @@ class CustomExerciseRow extends DataClass
   final String? note;
   final int createdAt;
   final int? deletedAt;
-  final int revision;
-  final ExerciseSyncState syncState;
   const CustomExerciseRow({
     required this.uid,
     required this.exerciseId,
@@ -320,8 +273,6 @@ class CustomExerciseRow extends DataClass
     this.note,
     required this.createdAt,
     this.deletedAt,
-    required this.revision,
-    required this.syncState,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -341,12 +292,6 @@ class CustomExerciseRow extends DataClass
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<int>(deletedAt);
     }
-    map['revision'] = Variable<int>(revision);
-    {
-      map['sync_state'] = Variable<String>(
-        $CustomExercisesTable.$convertersyncState.toSql(syncState),
-      );
-    }
     return map;
   }
 
@@ -365,8 +310,6 @@ class CustomExerciseRow extends DataClass
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
-      revision: Value(revision),
-      syncState: Value(syncState),
     );
   }
 
@@ -385,10 +328,6 @@ class CustomExerciseRow extends DataClass
       note: serializer.fromJson<String?>(json['note']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
-      revision: serializer.fromJson<int>(json['revision']),
-      syncState: $CustomExercisesTable.$convertersyncState.fromJson(
-        serializer.fromJson<String>(json['syncState']),
-      ),
     );
   }
   @override
@@ -404,10 +343,6 @@ class CustomExerciseRow extends DataClass
       'note': serializer.toJson<String?>(note),
       'createdAt': serializer.toJson<int>(createdAt),
       'deletedAt': serializer.toJson<int?>(deletedAt),
-      'revision': serializer.toJson<int>(revision),
-      'syncState': serializer.toJson<String>(
-        $CustomExercisesTable.$convertersyncState.toJson(syncState),
-      ),
     };
   }
 
@@ -421,8 +356,6 @@ class CustomExerciseRow extends DataClass
     Value<String?> note = const Value.absent(),
     int? createdAt,
     Value<int?> deletedAt = const Value.absent(),
-    int? revision,
-    ExerciseSyncState? syncState,
   }) => CustomExerciseRow(
     uid: uid ?? this.uid,
     exerciseId: exerciseId ?? this.exerciseId,
@@ -433,8 +366,6 @@ class CustomExerciseRow extends DataClass
     note: note.present ? note.value : this.note,
     createdAt: createdAt ?? this.createdAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-    revision: revision ?? this.revision,
-    syncState: syncState ?? this.syncState,
   );
   CustomExerciseRow copyWithCompanion(CustomExercisesCompanion data) {
     return CustomExerciseRow(
@@ -453,8 +384,6 @@ class CustomExerciseRow extends DataClass
       note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
-      revision: data.revision.present ? data.revision.value : this.revision,
-      syncState: data.syncState.present ? data.syncState.value : this.syncState,
     );
   }
 
@@ -469,9 +398,7 @@ class CustomExerciseRow extends DataClass
           ..write('equipment: $equipment, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('revision: $revision, ')
-          ..write('syncState: $syncState')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
@@ -487,8 +414,6 @@ class CustomExerciseRow extends DataClass
     note,
     createdAt,
     deletedAt,
-    revision,
-    syncState,
   );
   @override
   bool operator ==(Object other) =>
@@ -502,9 +427,7 @@ class CustomExerciseRow extends DataClass
           other.equipment == this.equipment &&
           other.note == this.note &&
           other.createdAt == this.createdAt &&
-          other.deletedAt == this.deletedAt &&
-          other.revision == this.revision &&
-          other.syncState == this.syncState);
+          other.deletedAt == this.deletedAt);
 }
 
 class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
@@ -517,8 +440,6 @@ class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
   final Value<String?> note;
   final Value<int> createdAt;
   final Value<int?> deletedAt;
-  final Value<int> revision;
-  final Value<ExerciseSyncState> syncState;
   final Value<int> rowid;
   const CustomExercisesCompanion({
     this.uid = const Value.absent(),
@@ -530,8 +451,6 @@ class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
-    this.revision = const Value.absent(),
-    this.syncState = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CustomExercisesCompanion.insert({
@@ -544,17 +463,13 @@ class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
     this.note = const Value.absent(),
     required int createdAt,
     this.deletedAt = const Value.absent(),
-    required int revision,
-    required ExerciseSyncState syncState,
     this.rowid = const Value.absent(),
   }) : uid = Value(uid),
        exerciseId = Value(exerciseId),
        name = Value(name),
        exerciseGroup = Value(exerciseGroup),
        trackingType = Value(trackingType),
-       createdAt = Value(createdAt),
-       revision = Value(revision),
-       syncState = Value(syncState);
+       createdAt = Value(createdAt);
   static Insertable<CustomExerciseRow> custom({
     Expression<String>? uid,
     Expression<String>? exerciseId,
@@ -565,8 +480,6 @@ class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
     Expression<String>? note,
     Expression<int>? createdAt,
     Expression<int>? deletedAt,
-    Expression<int>? revision,
-    Expression<String>? syncState,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -579,8 +492,6 @@ class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
       if (note != null) 'note': note,
       if (createdAt != null) 'created_at': createdAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
-      if (revision != null) 'revision': revision,
-      if (syncState != null) 'sync_state': syncState,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -595,8 +506,6 @@ class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
     Value<String?>? note,
     Value<int>? createdAt,
     Value<int?>? deletedAt,
-    Value<int>? revision,
-    Value<ExerciseSyncState>? syncState,
     Value<int>? rowid,
   }) {
     return CustomExercisesCompanion(
@@ -609,8 +518,6 @@ class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
       deletedAt: deletedAt ?? this.deletedAt,
-      revision: revision ?? this.revision,
-      syncState: syncState ?? this.syncState,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -645,14 +552,6 @@ class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<int>(deletedAt.value);
     }
-    if (revision.present) {
-      map['revision'] = Variable<int>(revision.value);
-    }
-    if (syncState.present) {
-      map['sync_state'] = Variable<String>(
-        $CustomExercisesTable.$convertersyncState.toSql(syncState.value),
-      );
-    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -671,8 +570,706 @@ class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PendingChangesTable extends PendingChanges
+    with TableInfo<$PendingChangesTable, PendingChange> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PendingChangesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _collectionMeta = const VerificationMeta(
+    'collection',
+  );
+  @override
+  late final GeneratedColumn<String> collection = GeneratedColumn<String>(
+    'collection',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _documentIdMeta = const VerificationMeta(
+    'documentId',
+  );
+  @override
+  late final GeneratedColumn<String> documentId = GeneratedColumn<String>(
+    'document_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<String> revision = GeneratedColumn<String>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<PendingChangeStatus, String>
+  status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<PendingChangeStatus>($PendingChangesTable.$converterstatus);
+  @override
+  List<GeneratedColumn> get $columns => [
+    uid,
+    collection,
+    documentId,
+    payload,
+    revision,
+    status,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_changes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingChange> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uidMeta);
+    }
+    if (data.containsKey('collection')) {
+      context.handle(
+        _collectionMeta,
+        collection.isAcceptableOrUnknown(data['collection']!, _collectionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionMeta);
+    }
+    if (data.containsKey('document_id')) {
+      context.handle(
+        _documentIdMeta,
+        documentId.isAcceptableOrUnknown(data['document_id']!, _documentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_documentIdMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uid, collection, documentId};
+  @override
+  PendingChange map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingChange(
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      collection: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection'],
+      )!,
+      documentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}document_id'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}revision'],
+      )!,
+      status: $PendingChangesTable.$converterstatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $PendingChangesTable createAlias(String alias) {
+    return $PendingChangesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<PendingChangeStatus, String, String>
+  $converterstatus = const EnumNameConverter<PendingChangeStatus>(
+    PendingChangeStatus.values,
+  );
+}
+
+class PendingChange extends DataClass implements Insertable<PendingChange> {
+  final String uid;
+  final String collection;
+  final String documentId;
+  final String payload;
+  final String revision;
+  final PendingChangeStatus status;
+  const PendingChange({
+    required this.uid,
+    required this.collection,
+    required this.documentId,
+    required this.payload,
+    required this.revision,
+    required this.status,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uid'] = Variable<String>(uid);
+    map['collection'] = Variable<String>(collection);
+    map['document_id'] = Variable<String>(documentId);
+    map['payload'] = Variable<String>(payload);
+    map['revision'] = Variable<String>(revision);
+    {
+      map['status'] = Variable<String>(
+        $PendingChangesTable.$converterstatus.toSql(status),
+      );
+    }
+    return map;
+  }
+
+  PendingChangesCompanion toCompanion(bool nullToAbsent) {
+    return PendingChangesCompanion(
+      uid: Value(uid),
+      collection: Value(collection),
+      documentId: Value(documentId),
+      payload: Value(payload),
+      revision: Value(revision),
+      status: Value(status),
+    );
+  }
+
+  factory PendingChange.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingChange(
+      uid: serializer.fromJson<String>(json['uid']),
+      collection: serializer.fromJson<String>(json['collection']),
+      documentId: serializer.fromJson<String>(json['documentId']),
+      payload: serializer.fromJson<String>(json['payload']),
+      revision: serializer.fromJson<String>(json['revision']),
+      status: $PendingChangesTable.$converterstatus.fromJson(
+        serializer.fromJson<String>(json['status']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uid': serializer.toJson<String>(uid),
+      'collection': serializer.toJson<String>(collection),
+      'documentId': serializer.toJson<String>(documentId),
+      'payload': serializer.toJson<String>(payload),
+      'revision': serializer.toJson<String>(revision),
+      'status': serializer.toJson<String>(
+        $PendingChangesTable.$converterstatus.toJson(status),
+      ),
+    };
+  }
+
+  PendingChange copyWith({
+    String? uid,
+    String? collection,
+    String? documentId,
+    String? payload,
+    String? revision,
+    PendingChangeStatus? status,
+  }) => PendingChange(
+    uid: uid ?? this.uid,
+    collection: collection ?? this.collection,
+    documentId: documentId ?? this.documentId,
+    payload: payload ?? this.payload,
+    revision: revision ?? this.revision,
+    status: status ?? this.status,
+  );
+  PendingChange copyWithCompanion(PendingChangesCompanion data) {
+    return PendingChange(
+      uid: data.uid.present ? data.uid.value : this.uid,
+      collection: data.collection.present
+          ? data.collection.value
+          : this.collection,
+      documentId: data.documentId.present
+          ? data.documentId.value
+          : this.documentId,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      status: data.status.present ? data.status.value : this.status,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingChange(')
+          ..write('uid: $uid, ')
+          ..write('collection: $collection, ')
+          ..write('documentId: $documentId, ')
+          ..write('payload: $payload, ')
           ..write('revision: $revision, ')
-          ..write('syncState: $syncState, ')
+          ..write('status: $status')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(uid, collection, documentId, payload, revision, status);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingChange &&
+          other.uid == this.uid &&
+          other.collection == this.collection &&
+          other.documentId == this.documentId &&
+          other.payload == this.payload &&
+          other.revision == this.revision &&
+          other.status == this.status);
+}
+
+class PendingChangesCompanion extends UpdateCompanion<PendingChange> {
+  final Value<String> uid;
+  final Value<String> collection;
+  final Value<String> documentId;
+  final Value<String> payload;
+  final Value<String> revision;
+  final Value<PendingChangeStatus> status;
+  final Value<int> rowid;
+  const PendingChangesCompanion({
+    this.uid = const Value.absent(),
+    this.collection = const Value.absent(),
+    this.documentId = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.status = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingChangesCompanion.insert({
+    required String uid,
+    required String collection,
+    required String documentId,
+    required String payload,
+    required String revision,
+    required PendingChangeStatus status,
+    this.rowid = const Value.absent(),
+  }) : uid = Value(uid),
+       collection = Value(collection),
+       documentId = Value(documentId),
+       payload = Value(payload),
+       revision = Value(revision),
+       status = Value(status);
+  static Insertable<PendingChange> custom({
+    Expression<String>? uid,
+    Expression<String>? collection,
+    Expression<String>? documentId,
+    Expression<String>? payload,
+    Expression<String>? revision,
+    Expression<String>? status,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uid != null) 'uid': uid,
+      if (collection != null) 'collection': collection,
+      if (documentId != null) 'document_id': documentId,
+      if (payload != null) 'payload': payload,
+      if (revision != null) 'revision': revision,
+      if (status != null) 'status': status,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingChangesCompanion copyWith({
+    Value<String>? uid,
+    Value<String>? collection,
+    Value<String>? documentId,
+    Value<String>? payload,
+    Value<String>? revision,
+    Value<PendingChangeStatus>? status,
+    Value<int>? rowid,
+  }) {
+    return PendingChangesCompanion(
+      uid: uid ?? this.uid,
+      collection: collection ?? this.collection,
+      documentId: documentId ?? this.documentId,
+      payload: payload ?? this.payload,
+      revision: revision ?? this.revision,
+      status: status ?? this.status,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (collection.present) {
+      map['collection'] = Variable<String>(collection.value);
+    }
+    if (documentId.present) {
+      map['document_id'] = Variable<String>(documentId.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<String>(revision.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $PendingChangesTable.$converterstatus.toSql(status.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingChangesCompanion(')
+          ..write('uid: $uid, ')
+          ..write('collection: $collection, ')
+          ..write('documentId: $documentId, ')
+          ..write('payload: $payload, ')
+          ..write('revision: $revision, ')
+          ..write('status: $status, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncMetadataTable extends SyncMetadata
+    with TableInfo<$SyncMetadataTable, SyncMetadataRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncMetadataTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _collectionMeta = const VerificationMeta(
+    'collection',
+  );
+  @override
+  late final GeneratedColumn<String> collection = GeneratedColumn<String>(
+    'collection',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastPulledAtMeta = const VerificationMeta(
+    'lastPulledAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastPulledAt = GeneratedColumn<int>(
+    'last_pulled_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [uid, collection, lastPulledAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_metadata';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncMetadataRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uidMeta);
+    }
+    if (data.containsKey('collection')) {
+      context.handle(
+        _collectionMeta,
+        collection.isAcceptableOrUnknown(data['collection']!, _collectionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionMeta);
+    }
+    if (data.containsKey('last_pulled_at')) {
+      context.handle(
+        _lastPulledAtMeta,
+        lastPulledAt.isAcceptableOrUnknown(
+          data['last_pulled_at']!,
+          _lastPulledAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastPulledAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uid, collection};
+  @override
+  SyncMetadataRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncMetadataRow(
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      collection: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection'],
+      )!,
+      lastPulledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_pulled_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncMetadataTable createAlias(String alias) {
+    return $SyncMetadataTable(attachedDatabase, alias);
+  }
+}
+
+class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
+  final String uid;
+  final String collection;
+
+  /// UTC microseconds since epoch, as returned by Firestore.
+  final int lastPulledAt;
+  const SyncMetadataRow({
+    required this.uid,
+    required this.collection,
+    required this.lastPulledAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uid'] = Variable<String>(uid);
+    map['collection'] = Variable<String>(collection);
+    map['last_pulled_at'] = Variable<int>(lastPulledAt);
+    return map;
+  }
+
+  SyncMetadataCompanion toCompanion(bool nullToAbsent) {
+    return SyncMetadataCompanion(
+      uid: Value(uid),
+      collection: Value(collection),
+      lastPulledAt: Value(lastPulledAt),
+    );
+  }
+
+  factory SyncMetadataRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncMetadataRow(
+      uid: serializer.fromJson<String>(json['uid']),
+      collection: serializer.fromJson<String>(json['collection']),
+      lastPulledAt: serializer.fromJson<int>(json['lastPulledAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uid': serializer.toJson<String>(uid),
+      'collection': serializer.toJson<String>(collection),
+      'lastPulledAt': serializer.toJson<int>(lastPulledAt),
+    };
+  }
+
+  SyncMetadataRow copyWith({
+    String? uid,
+    String? collection,
+    int? lastPulledAt,
+  }) => SyncMetadataRow(
+    uid: uid ?? this.uid,
+    collection: collection ?? this.collection,
+    lastPulledAt: lastPulledAt ?? this.lastPulledAt,
+  );
+  SyncMetadataRow copyWithCompanion(SyncMetadataCompanion data) {
+    return SyncMetadataRow(
+      uid: data.uid.present ? data.uid.value : this.uid,
+      collection: data.collection.present
+          ? data.collection.value
+          : this.collection,
+      lastPulledAt: data.lastPulledAt.present
+          ? data.lastPulledAt.value
+          : this.lastPulledAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncMetadataRow(')
+          ..write('uid: $uid, ')
+          ..write('collection: $collection, ')
+          ..write('lastPulledAt: $lastPulledAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(uid, collection, lastPulledAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncMetadataRow &&
+          other.uid == this.uid &&
+          other.collection == this.collection &&
+          other.lastPulledAt == this.lastPulledAt);
+}
+
+class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataRow> {
+  final Value<String> uid;
+  final Value<String> collection;
+  final Value<int> lastPulledAt;
+  final Value<int> rowid;
+  const SyncMetadataCompanion({
+    this.uid = const Value.absent(),
+    this.collection = const Value.absent(),
+    this.lastPulledAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncMetadataCompanion.insert({
+    required String uid,
+    required String collection,
+    required int lastPulledAt,
+    this.rowid = const Value.absent(),
+  }) : uid = Value(uid),
+       collection = Value(collection),
+       lastPulledAt = Value(lastPulledAt);
+  static Insertable<SyncMetadataRow> custom({
+    Expression<String>? uid,
+    Expression<String>? collection,
+    Expression<int>? lastPulledAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uid != null) 'uid': uid,
+      if (collection != null) 'collection': collection,
+      if (lastPulledAt != null) 'last_pulled_at': lastPulledAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncMetadataCompanion copyWith({
+    Value<String>? uid,
+    Value<String>? collection,
+    Value<int>? lastPulledAt,
+    Value<int>? rowid,
+  }) {
+    return SyncMetadataCompanion(
+      uid: uid ?? this.uid,
+      collection: collection ?? this.collection,
+      lastPulledAt: lastPulledAt ?? this.lastPulledAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (collection.present) {
+      map['collection'] = Variable<String>(collection.value);
+    }
+    if (lastPulledAt.present) {
+      map['last_pulled_at'] = Variable<int>(lastPulledAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncMetadataCompanion(')
+          ..write('uid: $uid, ')
+          ..write('collection: $collection, ')
+          ..write('lastPulledAt: $lastPulledAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -685,11 +1282,17 @@ abstract class _$TrainingDatabase extends GeneratedDatabase {
   late final $CustomExercisesTable customExercises = $CustomExercisesTable(
     this,
   );
+  late final $PendingChangesTable pendingChanges = $PendingChangesTable(this);
+  late final $SyncMetadataTable syncMetadata = $SyncMetadataTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [customExercises];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    customExercises,
+    pendingChanges,
+    syncMetadata,
+  ];
 }
 
 typedef $$CustomExercisesTableCreateCompanionBuilder =
@@ -703,8 +1306,6 @@ typedef $$CustomExercisesTableCreateCompanionBuilder =
       Value<String?> note,
       required int createdAt,
       Value<int?> deletedAt,
-      required int revision,
-      required ExerciseSyncState syncState,
       Value<int> rowid,
     });
 typedef $$CustomExercisesTableUpdateCompanionBuilder =
@@ -718,8 +1319,6 @@ typedef $$CustomExercisesTableUpdateCompanionBuilder =
       Value<String?> note,
       Value<int> createdAt,
       Value<int?> deletedAt,
-      Value<int> revision,
-      Value<ExerciseSyncState> syncState,
       Value<int> rowid,
     });
 
@@ -776,17 +1375,6 @@ class $$CustomExercisesTableFilterComposer
     column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
-
-  ColumnFilters<int> get revision => $composableBuilder(
-    column: $table.revision,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<ExerciseSyncState, ExerciseSyncState, String>
-  get syncState => $composableBuilder(
-    column: $table.syncState,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
 }
 
 class $$CustomExercisesTableOrderingComposer
@@ -842,16 +1430,6 @@ class $$CustomExercisesTableOrderingComposer
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
-
-  ColumnOrderings<int> get revision => $composableBuilder(
-    column: $table.revision,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get syncState => $composableBuilder(
-    column: $table.syncState,
-    builder: (column) => ColumnOrderings(column),
-  );
 }
 
 class $$CustomExercisesTableAnnotationComposer
@@ -895,12 +1473,6 @@ class $$CustomExercisesTableAnnotationComposer
 
   GeneratedColumn<int> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
-
-  GeneratedColumn<int> get revision =>
-      $composableBuilder(column: $table.revision, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<ExerciseSyncState, String> get syncState =>
-      $composableBuilder(column: $table.syncState, builder: (column) => column);
 }
 
 class $$CustomExercisesTableTableManager
@@ -949,8 +1521,6 @@ class $$CustomExercisesTableTableManager
                 Value<String?> note = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
-                Value<int> revision = const Value.absent(),
-                Value<ExerciseSyncState> syncState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CustomExercisesCompanion(
                 uid: uid,
@@ -962,8 +1532,6 @@ class $$CustomExercisesTableTableManager
                 note: note,
                 createdAt: createdAt,
                 deletedAt: deletedAt,
-                revision: revision,
-                syncState: syncState,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -977,8 +1545,6 @@ class $$CustomExercisesTableTableManager
                 Value<String?> note = const Value.absent(),
                 required int createdAt,
                 Value<int?> deletedAt = const Value.absent(),
-                required int revision,
-                required ExerciseSyncState syncState,
                 Value<int> rowid = const Value.absent(),
               }) => CustomExercisesCompanion.insert(
                 uid: uid,
@@ -990,8 +1556,6 @@ class $$CustomExercisesTableTableManager
                 note: note,
                 createdAt: createdAt,
                 deletedAt: deletedAt,
-                revision: revision,
-                syncState: syncState,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -1032,10 +1596,438 @@ typedef $$CustomExercisesTableProcessedTableManager =
       CustomExerciseRow,
       PrefetchHooks Function()
     >;
+typedef $$PendingChangesTableCreateCompanionBuilder =
+    PendingChangesCompanion Function({
+      required String uid,
+      required String collection,
+      required String documentId,
+      required String payload,
+      required String revision,
+      required PendingChangeStatus status,
+      Value<int> rowid,
+    });
+typedef $$PendingChangesTableUpdateCompanionBuilder =
+    PendingChangesCompanion Function({
+      Value<String> uid,
+      Value<String> collection,
+      Value<String> documentId,
+      Value<String> payload,
+      Value<String> revision,
+      Value<PendingChangeStatus> status,
+      Value<int> rowid,
+    });
+
+class $$PendingChangesTableFilterComposer
+    extends Composer<_$TrainingDatabase, $PendingChangesTable> {
+  $$PendingChangesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get documentId => $composableBuilder(
+    column: $table.documentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    PendingChangeStatus,
+    PendingChangeStatus,
+    String
+  >
+  get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+}
+
+class $$PendingChangesTableOrderingComposer
+    extends Composer<_$TrainingDatabase, $PendingChangesTable> {
+  $$PendingChangesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get documentId => $composableBuilder(
+    column: $table.documentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PendingChangesTableAnnotationComposer
+    extends Composer<_$TrainingDatabase, $PendingChangesTable> {
+  $$PendingChangesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get documentId => $composableBuilder(
+    column: $table.documentId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<String> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PendingChangeStatus, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+}
+
+class $$PendingChangesTableTableManager
+    extends
+        RootTableManager<
+          _$TrainingDatabase,
+          $PendingChangesTable,
+          PendingChange,
+          $$PendingChangesTableFilterComposer,
+          $$PendingChangesTableOrderingComposer,
+          $$PendingChangesTableAnnotationComposer,
+          $$PendingChangesTableCreateCompanionBuilder,
+          $$PendingChangesTableUpdateCompanionBuilder,
+          (
+            PendingChange,
+            BaseReferences<
+              _$TrainingDatabase,
+              $PendingChangesTable,
+              PendingChange
+            >,
+          ),
+          PendingChange,
+          PrefetchHooks Function()
+        > {
+  $$PendingChangesTableTableManager(
+    _$TrainingDatabase db,
+    $PendingChangesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PendingChangesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PendingChangesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PendingChangesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uid = const Value.absent(),
+                Value<String> collection = const Value.absent(),
+                Value<String> documentId = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<String> revision = const Value.absent(),
+                Value<PendingChangeStatus> status = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingChangesCompanion(
+                uid: uid,
+                collection: collection,
+                documentId: documentId,
+                payload: payload,
+                revision: revision,
+                status: status,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uid,
+                required String collection,
+                required String documentId,
+                required String payload,
+                required String revision,
+                required PendingChangeStatus status,
+                Value<int> rowid = const Value.absent(),
+              }) => PendingChangesCompanion.insert(
+                uid: uid,
+                collection: collection,
+                documentId: documentId,
+                payload: payload,
+                revision: revision,
+                status: status,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PendingChangesTable, PendingChange>(table),
+                  BaseReferences<
+                    _$TrainingDatabase,
+                    $PendingChangesTable,
+                    PendingChange
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PendingChangesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TrainingDatabase,
+      $PendingChangesTable,
+      PendingChange,
+      $$PendingChangesTableFilterComposer,
+      $$PendingChangesTableOrderingComposer,
+      $$PendingChangesTableAnnotationComposer,
+      $$PendingChangesTableCreateCompanionBuilder,
+      $$PendingChangesTableUpdateCompanionBuilder,
+      (
+        PendingChange,
+        BaseReferences<_$TrainingDatabase, $PendingChangesTable, PendingChange>,
+      ),
+      PendingChange,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncMetadataTableCreateCompanionBuilder =
+    SyncMetadataCompanion Function({
+      required String uid,
+      required String collection,
+      required int lastPulledAt,
+      Value<int> rowid,
+    });
+typedef $$SyncMetadataTableUpdateCompanionBuilder =
+    SyncMetadataCompanion Function({
+      Value<String> uid,
+      Value<String> collection,
+      Value<int> lastPulledAt,
+      Value<int> rowid,
+    });
+
+class $$SyncMetadataTableFilterComposer
+    extends Composer<_$TrainingDatabase, $SyncMetadataTable> {
+  $$SyncMetadataTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPulledAt => $composableBuilder(
+    column: $table.lastPulledAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncMetadataTableOrderingComposer
+    extends Composer<_$TrainingDatabase, $SyncMetadataTable> {
+  $$SyncMetadataTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastPulledAt => $composableBuilder(
+    column: $table.lastPulledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncMetadataTableAnnotationComposer
+    extends Composer<_$TrainingDatabase, $SyncMetadataTable> {
+  $$SyncMetadataTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastPulledAt => $composableBuilder(
+    column: $table.lastPulledAt,
+    builder: (column) => column,
+  );
+}
+
+class $$SyncMetadataTableTableManager
+    extends
+        RootTableManager<
+          _$TrainingDatabase,
+          $SyncMetadataTable,
+          SyncMetadataRow,
+          $$SyncMetadataTableFilterComposer,
+          $$SyncMetadataTableOrderingComposer,
+          $$SyncMetadataTableAnnotationComposer,
+          $$SyncMetadataTableCreateCompanionBuilder,
+          $$SyncMetadataTableUpdateCompanionBuilder,
+          (
+            SyncMetadataRow,
+            BaseReferences<
+              _$TrainingDatabase,
+              $SyncMetadataTable,
+              SyncMetadataRow
+            >,
+          ),
+          SyncMetadataRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncMetadataTableTableManager(
+    _$TrainingDatabase db,
+    $SyncMetadataTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncMetadataTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncMetadataTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncMetadataTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uid = const Value.absent(),
+                Value<String> collection = const Value.absent(),
+                Value<int> lastPulledAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncMetadataCompanion(
+                uid: uid,
+                collection: collection,
+                lastPulledAt: lastPulledAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uid,
+                required String collection,
+                required int lastPulledAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncMetadataCompanion.insert(
+                uid: uid,
+                collection: collection,
+                lastPulledAt: lastPulledAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncMetadataTable, SyncMetadataRow>(table),
+                  BaseReferences<
+                    _$TrainingDatabase,
+                    $SyncMetadataTable,
+                    SyncMetadataRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncMetadataTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TrainingDatabase,
+      $SyncMetadataTable,
+      SyncMetadataRow,
+      $$SyncMetadataTableFilterComposer,
+      $$SyncMetadataTableOrderingComposer,
+      $$SyncMetadataTableAnnotationComposer,
+      $$SyncMetadataTableCreateCompanionBuilder,
+      $$SyncMetadataTableUpdateCompanionBuilder,
+      (
+        SyncMetadataRow,
+        BaseReferences<_$TrainingDatabase, $SyncMetadataTable, SyncMetadataRow>,
+      ),
+      SyncMetadataRow,
+      PrefetchHooks Function()
+    >;
 
 class $TrainingDatabaseManager {
   final _$TrainingDatabase _db;
   $TrainingDatabaseManager(this._db);
   $$CustomExercisesTableTableManager get customExercises =>
       $$CustomExercisesTableTableManager(_db, _db.customExercises);
+  $$PendingChangesTableTableManager get pendingChanges =>
+      $$PendingChangesTableTableManager(_db, _db.pendingChanges);
+  $$SyncMetadataTableTableManager get syncMetadata =>
+      $$SyncMetadataTableTableManager(_db, _db.syncMetadata);
 }

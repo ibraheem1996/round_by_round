@@ -3,12 +3,14 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:injectable/injectable.dart';
 
 import 'tables/custom_exercises.dart';
+import 'tables/pending_changes.dart';
+import 'tables/sync_metadata.dart';
 
 part 'training_database.g.dart';
 
 /// The installation's training database. Every feature scopes data by account.
 @lazySingleton
-@DriftDatabase(tables: [CustomExercises])
+@DriftDatabase(tables: [CustomExercises, PendingChanges, SyncMetadata])
 final class TrainingDatabase extends _$TrainingDatabase {
   TrainingDatabase(super.executor);
 
@@ -16,7 +18,7 @@ final class TrainingDatabase extends _$TrainingDatabase {
   TrainingDatabase.open() : this(driftDatabase(name: 'training'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   @disposeMethod
