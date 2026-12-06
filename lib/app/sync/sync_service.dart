@@ -90,8 +90,7 @@ final class SyncService {
           onError: (Object error, StackTrace stack) {
             if (!_isCurrent(session)) return;
 
-            _logFailure('watch outbox', error, stack);
-            _reportFailure(session, 'sync_outbox_watch_failed', error, stack);
+            _logFailure(session, 'watch outbox', error, stack);
             session.pushRequested = true;
 
             if (_foreground && _online) {
@@ -166,8 +165,7 @@ final class SyncService {
           _requireCurrent(session);
           session.pushRequested = true;
           if (error is! FirestoreSyncFailure) rethrow;
-          _logFailure('push', error, stack);
-          _reportFirestoreFailure(session, error, stack, operation: 'push');
+          _logFailure(session, 'push', error, stack);
           retry = true;
           if (error.code == 'unauthenticated') return;
         }
@@ -181,12 +179,7 @@ final class SyncService {
           await _pull(session, collection);
         } catch (error, stack) {
           _requireCurrent(session);
-          _logFailure('pull $collection', error, stack);
-          if (error is FirestoreSyncFailure) {
-            _reportFirestoreFailure(session, error, stack, operation: 'pull');
-          } else {
-            _reportFailure(session, 'sync_pull_local_failure', error, stack);
-          }
+          _logFailure(session, 'pull', error, stack, collection: collection);
           if (error is FirestoreSyncFailure && error.rejectsPullRequest) {
             continue;
           }
@@ -201,8 +194,7 @@ final class SyncService {
     } on _SessionEnded {
       // A late response belongs to its original session, even for the same UID.
     } catch (error, stack) {
-      _logFailure('run', error, stack);
-      _reportFailure(session, 'sync_run_unexpected_failure', error, stack);
+      _logFailure(session, 'run', error, stack);
       retry = true;
     } finally {
       if (retry && _foreground && _isCurrent(session)) {
@@ -235,11 +227,8 @@ final class SyncService {
       prepare = _collections[pendingChange.collection];
       if (prepare == null) {
         LoggerService.error('Unregistered collection in the training outbox.');
-        final blocked = await _commit(
-          session,
-          () => _outbox.markAsBlocked(pendingChange),
-        );
-        if (blocked > 0) {
+        if (await _commit(session, () => _outbox.markAsBlocked(pendingChange)) >
+            0) {
           _reportFailure(
             session,
             'sync_outbox_unknown_collection',
@@ -254,11 +243,8 @@ final class SyncService {
         payload = _outbox.decodeDocumentData(pendingChange);
       } on FormatException catch (error, stack) {
         LoggerService.error('Invalid payload in the training outbox.');
-        final blocked = await _commit(
-          session,
-          () => _outbox.markAsBlocked(pendingChange),
-        );
-        if (blocked > 0) {
+        if (await _commit(session, () => _outbox.markAsBlocked(pendingChange)) >
+            0) {
           _reportFailure(session, 'sync_outbox_invalid_payload', error, stack);
         }
         continue;
@@ -279,34 +265,31 @@ final class SyncService {
         await _commit(session, () => _outbox.removeSyncedChange(pendingChange));
       } on FirestoreSyncFailure catch (error, stack) {
         if (!error.rejectsDocumentWrite) rethrow;
-        final confirmation =
-            error.code == 'permission-denied' && _canUseNetwork(session)
-            ? await _confirmDeletion(session, pendingChange, prepare)
-            : _DeletionConfirmation.unconfirmed;
-        if (confirmation == _DeletionConfirmation.confirmed) continue;
+        if (error.code == 'permission-denied' &&
+            _canUseNetwork(session) &&
+            await _confirmDeletion(session, pendingChange, prepare)) {
+          continue;
+        }
         final blocked = await _commit(
           session,
           () => _outbox.markAsBlocked(pendingChange),
         );
-        _logFailure('write ${pendingChange.collection}', error, stack);
-        if (blocked > 0) {
-          if (error.code == 'invalid-argument') {
-            _reportFailure(
-              session,
-              'sync_write_invalid_argument',
-              error,
-              stack,
-            );
-          } else if (confirmation == _DeletionConfirmation.invalidDocument) {
-            _reportInvalidDocument(session);
-          }
+        _logFailure(
+          session,
+          'write',
+          error,
+          stack,
+          collection: pendingChange.collection,
+        );
+        if (blocked > 0 && error.code == 'invalid-argument') {
+          _reportFailure(session, 'sync_write_invalid_argument', error, stack);
         }
       }
     }
     if (pendingChanges.length == _batchSize) session.pushRequested = true;
   }
 
-  Future<_DeletionConfirmation> _confirmDeletion(
+  Future<bool> _confirmDeletion(
     _Session session,
     PendingChange change,
     PreparedSyncDocument? Function(
@@ -324,10 +307,10 @@ final class SyncService {
         change.documentId,
       );
     } on FirestoreSyncFailure catch (error, stack) {
-      _logFailure('confirm deletion', error, stack);
-      return _DeletionConfirmation.unconfirmed;
+      _logFailure(session, 'confirm deletion', error, stack);
+      return false;
     }
-    if (document == null) return _DeletionConfirmation.unconfirmed;
+    if (document == null) return false;
 
     final incoming =
         document.updatedAt == null || document.documentId != change.documentId
@@ -338,10 +321,10 @@ final class SyncService {
       LoggerService.error(
         'Invalid document returned while confirming a training deletion.',
       );
-      return _DeletionConfirmation.invalidDocument;
+      return false;
     }
     final isNotDeleted = !incoming.isDeleted;
-    if (isNotDeleted) return _DeletionConfirmation.unconfirmed;
+    if (isNotDeleted) return false;
     await _commit(
       session,
       () => _applyRemoteDocument(
@@ -351,7 +334,7 @@ final class SyncService {
         incoming,
       ),
     );
-    return _DeletionConfirmation.confirmed;
+    return true;
   }
 
   Future<void> _pull(_Session session, String collection) async {
@@ -414,7 +397,14 @@ final class SyncService {
       }
       return invalidCount;
     });
-    if (invalidCount > 0) _reportInvalidDocument(session);
+    if (invalidCount > 0) {
+      _reportFailure(
+        session,
+        'sync_remote_document_invalid',
+        StateError('Invalid training document'),
+        StackTrace.current,
+      );
+    }
   }
 
   Future<bool> _applyRemoteDocument(
@@ -472,33 +462,6 @@ final class SyncService {
     _retryTimer = null;
   }
 
-  void _reportFirestoreFailure(
-    _Session session,
-    FirestoreSyncFailure error,
-    StackTrace stack, {
-    required String operation,
-  }) {
-    final code = switch (error.code) {
-      'internal' => 'internal',
-      'data-loss' => 'data_loss',
-      'unknown' => 'unknown',
-      'invalid-argument' when operation == 'pull' => 'invalid_argument',
-      'permission-denied' when operation == 'pull' => 'permission_denied',
-      'failed-precondition' when operation == 'pull' => 'failed_precondition',
-      _ => null,
-    };
-    if (code != null) {
-      _reportFailure(session, 'sync_${operation}_$code', error, stack);
-    }
-  }
-
-  void _reportInvalidDocument(_Session session) => _reportFailure(
-    session,
-    'sync_remote_document_invalid',
-    StateError('Invalid training document'),
-    StackTrace.current,
-  );
-
   void _reportFailure(
     _Session session,
     String reason,
@@ -516,25 +479,50 @@ final class SyncService {
     );
   }
 
-  void _logFailure(String operation, Object error, StackTrace stack) {
+  void _logFailure(
+    _Session session,
+    String operation,
+    Object error,
+    StackTrace stack, {
+    String? collection,
+  }) {
+    final context = collection == null ? operation : '$operation $collection';
     if (error is FirestoreSyncFailure) {
-      final message = 'Training sync $operation (${error.code}).';
-      if (const {'internal', 'unknown', 'data-loss'}.contains(error.code)) {
+      final code = error.code;
+      final serious = const {'internal', 'unknown', 'data-loss'}.contains(code);
+      final message = 'Training sync $context ($code).';
+      if (serious) {
         LoggerService.error(message);
       } else {
         LoggerService.warning(message);
       }
+      final rejectedPull =
+          operation == 'pull' &&
+          const {
+            'invalid-argument',
+            'permission-denied',
+            'failed-precondition',
+          }.contains(code);
+      if (rejectedPull ||
+          (serious && (operation == 'push' || operation == 'pull'))) {
+        _reportFailure(session, 'sync_${operation}_$code', error, stack);
+      }
       return;
     }
     LoggerService.error(
-      'Training sync $operation failed (${error.runtimeType}).',
+      'Training sync $context failed (${error.runtimeType}).',
       null,
       stack,
     );
+    final reason = switch (operation) {
+      'watch outbox' => 'sync_outbox_watch_failed',
+      'pull' => 'sync_pull_local_failure',
+      'run' => 'sync_run_unexpected_failure',
+      _ => null,
+    };
+    if (reason != null) _reportFailure(session, reason, error, stack);
   }
 }
-
-enum _DeletionConfirmation { unconfirmed, invalidDocument, confirmed }
 
 final class _Session {
   _Session({required this.uid, required this.pulls});

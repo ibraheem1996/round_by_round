@@ -15,6 +15,12 @@ final class FirestoreAccountRepository implements AccountRepository {
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  static const _reportableCodes = {
+    'permission-denied',
+    'internal',
+    'data-loss',
+    'unknown',
+  };
 
   @override
   Stream<AccountProfile?> check(String uid) async* {
@@ -91,22 +97,15 @@ final class FirestoreAccountRepository implements AccountRepository {
     StackTrace stack, {
     required String operation,
   }) {
-    final reason = switch (error) {
-      FormatException() => 'account_profile_invalid',
-      FirebaseException(:final code) => switch (code) {
-        'permission-denied' => 'account_${operation}_permission_denied',
-        'internal' => 'account_${operation}_internal',
-        'data-loss' => 'account_${operation}_data_loss',
-        'unknown' => 'account_${operation}_unknown',
-        _ => null,
-      },
-      _ => null,
-    };
-    if (reason != null && _auth.currentUser?.uid == uid) {
-      unawaited(
-        CrashlyticsService.recordHandledError(error, stack, reason: reason),
-      );
-    }
+    if (_auth.currentUser?.uid != uid) return;
+    final code = error is FirebaseException ? error.code : null;
+    if (error is! FormatException && !_reportableCodes.contains(code)) return;
+    final reason = code == null
+        ? 'account_profile_invalid'
+        : 'account_${operation}_$code';
+    unawaited(
+      CrashlyticsService.recordHandledError(error, stack, reason: reason),
+    );
   }
 
   Future<void> _populateCache(

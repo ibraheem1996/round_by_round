@@ -54,29 +54,23 @@ final class FirebaseAuthGateway implements AuthGateway {
       if (error.code != GoogleSignInExceptionCode.canceled) {
         LoggerService.warning('Google sign-in failed (${error.code.name}).');
       }
-      final configurationReason = switch (error.code) {
-        GoogleSignInExceptionCode.clientConfigurationError =>
-          'google_sign_in_client_configuration',
-        GoogleSignInExceptionCode.providerConfigurationError =>
-          'google_sign_in_provider_configuration',
-        _ => null,
-      };
-      if (configurationReason != null) {
-        unawaited(
-          CrashlyticsService.recordHandledError(
-            error,
-            stack,
-            reason: configurationReason,
-          ),
-        );
-      }
-      return switch (error.code) {
+      final result = switch (error.code) {
         GoogleSignInExceptionCode.canceled => SignInResult.canceled,
         GoogleSignInExceptionCode.clientConfigurationError ||
         GoogleSignInExceptionCode.providerConfigurationError =>
           SignInResult.serviceUnavailable,
         _ => SignInResult.failed,
       };
+      if (result == SignInResult.serviceUnavailable) {
+        unawaited(
+          CrashlyticsService.recordHandledError(
+            error,
+            stack,
+            reason: 'google_sign_in_configuration',
+          ),
+        );
+      }
+      return result;
     } on FirebaseAuthException catch (error, stack) {
       final result = switch (error.code) {
         'canceled' || 'web-context-canceled' => SignInResult.canceled,
@@ -91,18 +85,12 @@ final class FirebaseAuthGateway implements AuthGateway {
       if (result != SignInResult.canceled) {
         LoggerService.warning('Firebase sign-in failed (${error.code}).');
       }
-      final configurationReason = switch (error.code) {
-        'operation-not-allowed' => 'firebase_sign_in_operation_not_allowed',
-        'app-not-authorized' => 'firebase_sign_in_app_not_authorized',
-        'configuration-not-found' => 'firebase_sign_in_configuration_not_found',
-        _ => null,
-      };
-      if (configurationReason != null) {
+      if (result == SignInResult.serviceUnavailable) {
         unawaited(
           CrashlyticsService.recordHandledError(
             error,
             stack,
-            reason: configurationReason,
+            reason: 'firebase_sign_in_configuration',
           ),
         );
       }

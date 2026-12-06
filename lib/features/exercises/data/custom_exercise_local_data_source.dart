@@ -41,16 +41,9 @@ final class CustomExerciseLocalDataSource {
 
   Stream<T> _reportReadFailure<T>(Stream<T> rows) =>
       rows.handleError((Object error, StackTrace stack) {
-        unawaited(
-          CrashlyticsService.recordHandledError(
-            error,
-            stack,
-            reason: 'custom_exercise_local_read_failed',
-            oncePerProcess: true,
-          ),
-        );
+        _reportStorageFailure(error, stack, reading: true);
         Error.throwWithStackTrace(error, stack);
-      }, test: (error) => error is Object && _isStorageFailure(error));
+      });
 
   Future<void> save(
     String uid,
@@ -141,23 +134,31 @@ final class CustomExerciseLocalDataSource {
         requireActiveUser();
       });
     } catch (error, stack) {
-      final reason = switch (error) {
-        JsonUnsupportedObjectError() => 'custom_exercise_outbox_encode_failed',
-        _ when _isStorageFailure(error) => 'custom_exercise_local_write_failed',
-        _ => null,
-      };
-      if (reason != null) {
-        unawaited(
-          CrashlyticsService.recordHandledError(error, stack, reason: reason),
-        );
-      }
+      _reportStorageFailure(error, stack, reading: false);
       rethrow;
     }
   }
 
-  bool _isStorageFailure(Object error) {
+  void _reportStorageFailure(
+    Object error,
+    StackTrace stack, {
+    required bool reading,
+  }) {
     final cause = error is DriftRemoteException ? error.remoteCause : error;
-    return cause is SqliteException || cause is FileSystemException;
+    if (cause is SqliteException ||
+        cause is FileSystemException ||
+        (!reading && cause is JsonUnsupportedObjectError)) {
+      unawaited(
+        CrashlyticsService.recordHandledError(
+          cause,
+          stack,
+          reason: reading
+              ? 'custom_exercise_local_read_failed'
+              : 'custom_exercise_local_write_failed',
+          oncePerProcess: reading,
+        ),
+      );
+    }
   }
 
   Future<void> _updateActive(

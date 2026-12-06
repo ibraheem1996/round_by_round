@@ -57,21 +57,17 @@ class ExerciseCatalogCubit extends Cubit<ExerciseCatalogState> {
           onDone: () => _subscription = null,
         );
     emit(state.copyWith(loading: true, failed: false));
-    var catalogLoaded = false;
     try {
       _definitions = await _repository.loadAll();
-      catalogLoaded = true;
       if (!isClosed) _update(state.copyWith(loading: false));
     } catch (error, stack) {
-      if (!catalogLoaded) {
-        unawaited(
-          CrashlyticsService.recordHandledError(
-            error,
-            stack,
-            reason: 'exercise_catalog_asset_load_failed',
-          ),
-        );
-      }
+      unawaited(
+        CrashlyticsService.recordHandledError(
+          error,
+          stack,
+          reason: 'exercise_catalog_load_failed',
+        ),
+      );
       if (!isClosed) emit(state.copyWith(loading: false, failed: true));
     }
   }
