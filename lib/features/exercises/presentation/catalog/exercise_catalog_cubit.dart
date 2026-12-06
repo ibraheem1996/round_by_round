@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/services/crashlytics_service.dart';
 import '../../../../core/services/logger_service.dart';
 import '../../domain/custom_exercise_repository.dart';
 import '../../domain/exercise_catalog_query.dart';
@@ -56,10 +57,21 @@ class ExerciseCatalogCubit extends Cubit<ExerciseCatalogState> {
           onDone: () => _subscription = null,
         );
     emit(state.copyWith(loading: true, failed: false));
+    var catalogLoaded = false;
     try {
       _definitions = await _repository.loadAll();
+      catalogLoaded = true;
       if (!isClosed) _update(state.copyWith(loading: false));
-    } on Object {
+    } catch (error, stack) {
+      if (!catalogLoaded) {
+        unawaited(
+          CrashlyticsService.recordHandledError(
+            error,
+            stack,
+            reason: 'exercise_catalog_asset_load_failed',
+          ),
+        );
+      }
       if (!isClosed) emit(state.copyWith(loading: false, failed: true));
     }
   }

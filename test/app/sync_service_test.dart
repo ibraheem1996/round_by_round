@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/app/sync/sync_service.dart';
+import 'package:round_by_round/core/storage/tables/pending_changes.dart';
 import 'package:round_by_round/core/storage/training_database.dart';
 import 'package:round_by_round/core/sync/firestore_sync_data_source.dart';
 import 'package:round_by_round/core/sync/pending_changes_data_source.dart';
@@ -124,6 +125,33 @@ void main() {
       expect(app.cloud.operations.last, 'write a/$_first Again');
     },
   );
+
+  testWidgets('blocks a malformed outbox entry and continues the batch', (
+    tester,
+  ) async {
+    final app = _Fixture();
+    addTearDown(app.close);
+    await app.savePending('a', _first, _payload('Malformed'));
+    final invalid = (await app.pending.readPendingChanges('a', 1)).single;
+    await app.database.customStatement(
+      'UPDATE pending_changes SET payload = ? WHERE revision = ?',
+      ['{', invalid.revision],
+    );
+    await app.savePending('a', _second, _payload('Valid'));
+
+    app.start();
+    await tester.pump();
+
+    expect(app.cloud.operations, [
+      'write a/$_second Valid',
+      'pull a/$_collection null',
+    ]);
+    final blocked = await app.database
+        .select(app.database.pendingChanges)
+        .getSingle();
+    expect(blocked.revision, invalid.revision);
+    expect(blocked.status, PendingChangeStatus.blocked);
+  });
 
   test('listens for connectivity until the sync service stops', () {
     final app = _Fixture();

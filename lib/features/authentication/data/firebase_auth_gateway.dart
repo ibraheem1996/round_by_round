@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../core/services/crashlytics_service.dart';
 import '../../../core/services/logger_service.dart';
 import '../auth_gateway.dart';
 
@@ -31,6 +34,13 @@ final class FirebaseAuthGateway implements AuthGateway {
           final idToken = account.authentication.idToken;
           if (idToken == null || idToken.isEmpty) {
             LoggerService.warning('Google sign-in returned no ID token.');
+            unawaited(
+              CrashlyticsService.recordHandledError(
+                StateError('Missing Google ID token'),
+                StackTrace.current,
+                reason: 'google_sign_in_missing_id_token',
+              ),
+            );
             return SignInResult.serviceUnavailable;
           }
           await _auth.signInWithCredential(
@@ -40,9 +50,25 @@ final class FirebaseAuthGateway implements AuthGateway {
           await _auth.signInWithProvider(AppleAuthProvider());
       }
       return SignInResult.success;
-    } on GoogleSignInException catch (error) {
+    } on GoogleSignInException catch (error, stack) {
       if (error.code != GoogleSignInExceptionCode.canceled) {
         LoggerService.warning('Google sign-in failed (${error.code.name}).');
+      }
+      final configurationReason = switch (error.code) {
+        GoogleSignInExceptionCode.clientConfigurationError =>
+          'google_sign_in_client_configuration',
+        GoogleSignInExceptionCode.providerConfigurationError =>
+          'google_sign_in_provider_configuration',
+        _ => null,
+      };
+      if (configurationReason != null) {
+        unawaited(
+          CrashlyticsService.recordHandledError(
+            error,
+            stack,
+            reason: configurationReason,
+          ),
+        );
       }
       return switch (error.code) {
         GoogleSignInExceptionCode.canceled => SignInResult.canceled,
@@ -51,7 +77,7 @@ final class FirebaseAuthGateway implements AuthGateway {
           SignInResult.serviceUnavailable,
         _ => SignInResult.failed,
       };
-    } on FirebaseAuthException catch (error) {
+    } on FirebaseAuthException catch (error, stack) {
       final result = switch (error.code) {
         'canceled' || 'web-context-canceled' => SignInResult.canceled,
         'network-request-failed' => SignInResult.networkError,
@@ -64,6 +90,21 @@ final class FirebaseAuthGateway implements AuthGateway {
       };
       if (result != SignInResult.canceled) {
         LoggerService.warning('Firebase sign-in failed (${error.code}).');
+      }
+      final configurationReason = switch (error.code) {
+        'operation-not-allowed' => 'firebase_sign_in_operation_not_allowed',
+        'app-not-authorized' => 'firebase_sign_in_app_not_authorized',
+        'configuration-not-found' => 'firebase_sign_in_configuration_not_found',
+        _ => null,
+      };
+      if (configurationReason != null) {
+        unawaited(
+          CrashlyticsService.recordHandledError(
+            error,
+            stack,
+            reason: configurationReason,
+          ),
+        );
       }
       return result;
     } on PlatformException catch (error) {

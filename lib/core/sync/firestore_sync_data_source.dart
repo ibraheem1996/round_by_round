@@ -186,8 +186,8 @@ class FirestoreSyncDataSource {
   Future<T> _runFirestoreRequest<T>(Future<T> Function() operation) async {
     try {
       return await operation();
-    } on FirebaseException catch (error) {
-      throw FirestoreSyncFailure(error.code);
+    } on FirebaseException catch (error, stack) {
+      Error.throwWithStackTrace(FirestoreSyncFailure(error.code), stack);
     }
   }
 }

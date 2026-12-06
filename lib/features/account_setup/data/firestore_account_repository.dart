@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../core/services/crashlytics_service.dart';
 import '../../../core/services/logger_service.dart';
 import '../account_profile.dart';
 import '../account_repository.dart';
@@ -19,19 +20,24 @@ final class FirestoreAccountRepository implements AccountRepository {
   Stream<AccountProfile?> check(String uid) async* {
     _requireActiveUser(uid);
     final snapshots = _document(uid).snapshots(includeMetadataChanges: true);
-    await for (final snapshot in snapshots) {
-      if (snapshot.metadata.hasPendingWrites) continue;
-      final profile = _readProfile(snapshot);
-      if (profile != null) {
-        yield profile;
+    try {
+      await for (final snapshot in snapshots) {
+        if (snapshot.metadata.hasPendingWrites) continue;
+        final profile = _readProfile(snapshot);
+        if (profile != null) {
+          yield profile;
+          return;
+        }
+        if (snapshot.metadata.isFromCache) continue;
+        if (snapshot.exists) {
+          throw const FormatException('Invalid account weight');
+        }
+        yield null;
         return;
       }
-      if (snapshot.metadata.isFromCache) continue;
-      if (snapshot.exists) {
-        throw const FormatException('Invalid account weight');
-      }
-      yield null;
-      return;
+    } catch (error, stack) {
+      _reportAccountFailure(uid, error, stack, operation: 'read');
+      rethrow;
     }
   }
 
@@ -42,17 +48,22 @@ final class FirestoreAccountRepository implements AccountRepository {
       throw ArgumentError('Invalid account weight');
     }
     final document = _document(uid);
-    await _firestore.runTransaction((transaction) async {
-      final snapshot = await transaction.get(document);
-      _requireActiveUser(uid);
-      if (snapshot.exists) {
-        if (_readProfile(snapshot) == null) {
-          throw const FormatException('Invalid account weight');
+    try {
+      await _firestore.runTransaction((transaction) async {
+        final snapshot = await transaction.get(document);
+        _requireActiveUser(uid);
+        if (snapshot.exists) {
+          if (_readProfile(snapshot) == null) {
+            throw const FormatException('Invalid account weight');
+          }
+          return;
         }
-        return;
-      }
-      transaction.set(document, {'bodyWeightKg': profile.bodyWeightKg});
-    });
+        transaction.set(document, {'bodyWeightKg': profile.bodyWeightKg});
+      });
+    } catch (error, stack) {
+      _reportAccountFailure(uid, error, stack, operation: 'save');
+      rethrow;
+    }
     _requireActiveUser(uid);
     // A committed transaction can leave the persistent cache empty.
     unawaited(_populateCache(document));
@@ -72,6 +83,30 @@ final class FirestoreAccountRepository implements AccountRepository {
 
   void _requireActiveUser(String uid) {
     if (_auth.currentUser?.uid != uid) throw StateError('Account changed');
+  }
+
+  void _reportAccountFailure(
+    String uid,
+    Object error,
+    StackTrace stack, {
+    required String operation,
+  }) {
+    final reason = switch (error) {
+      FormatException() => 'account_profile_invalid',
+      FirebaseException(:final code) => switch (code) {
+        'permission-denied' => 'account_${operation}_permission_denied',
+        'internal' => 'account_${operation}_internal',
+        'data-loss' => 'account_${operation}_data_loss',
+        'unknown' => 'account_${operation}_unknown',
+        _ => null,
+      },
+      _ => null,
+    };
+    if (reason != null && _auth.currentUser?.uid == uid) {
+      unawaited(
+        CrashlyticsService.recordHandledError(error, stack, reason: reason),
+      );
+    }
   }
 
   Future<void> _populateCache(

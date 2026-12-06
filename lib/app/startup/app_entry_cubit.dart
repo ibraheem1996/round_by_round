@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/services/crashlytics_service.dart';
 import '../../core/services/logger_service.dart';
 import '../../features/account_setup/account_profile.dart';
 import '../../features/account_setup/account_repository.dart';
@@ -48,7 +49,18 @@ final class AppEntryCubit extends Cubit<AppEntryState> {
   }
 
   Future<void> completeIntro() async {
-    await _saveOnboardingCompletion();
+    try {
+      await _saveOnboardingCompletion();
+    } on Exception catch (error, stack) {
+      unawaited(
+        CrashlyticsService.recordHandledError(
+          error,
+          stack,
+          reason: 'onboarding_flag_write_failed',
+        ),
+      );
+      rethrow;
+    }
     if (isClosed) return;
     _introCompleted = true;
     if (state is EntryOnboarding) emit(const AppEntryState.login());

@@ -8,6 +8,7 @@ class CrashlyticsService {
   CrashlyticsService._();
 
   static FirebaseCrashlytics? _crashlytics;
+  static final _reportedReasons = <String>{};
 
   /// Installs the global handlers once, after Firebase has initialized.
   static void configure() {
@@ -46,11 +47,17 @@ class CrashlyticsService {
   }
 
   /// Reports a recovered error using a fixed code with no user or training data.
+  /// With [oncePerProcess], the first attempt consumes that reason.
   static Future<void> recordHandledError(
     Object error,
     StackTrace stack, {
     required String reason,
-  }) => _record(error, stack, reason: reason, fatal: false);
+    bool oncePerProcess = false,
+  }) async {
+    if (_crashlytics == null) return;
+    if (oncePerProcess && !_reportedReasons.add(reason)) return;
+    await _record(error, stack, reason: reason, fatal: false);
+  }
 
   static Future<void> _record(
     Object error,

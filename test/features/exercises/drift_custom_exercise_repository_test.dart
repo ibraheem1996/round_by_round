@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/core/storage/training_database.dart';
@@ -101,6 +102,42 @@ void main() {
       before,
     );
   });
+
+  test(
+    'background SQLite failures preserve their typed cause and roll back',
+    () async {
+      final directory = await Directory.systemTemp.createTemp();
+      final database = TrainingDatabase(
+        NativeDatabase.createBackgroundConnection(
+          File('${directory.path}/training.sqlite'),
+        ),
+      );
+      final storage = _Storage(database);
+      addTearDown(() async {
+        await storage.close();
+        await directory.delete(recursive: true);
+      });
+      final exercise = _exercise(storage.repository.newId('account-a'));
+      await database.customStatement('''
+      CREATE TRIGGER reject_pending_insert BEFORE INSERT ON pending_changes
+      BEGIN
+        SELECT RAISE(ABORT, 'test enqueue failure');
+      END
+    ''');
+
+      await expectLater(
+        storage.repository.save('account-a', exercise, create: true),
+        throwsA(
+          isA<DriftRemoteException>().having(
+            (error) => error.remoteCause,
+            'SQLite cause',
+            isA<SqliteException>(),
+          ),
+        ),
+      );
+      expect(await storage.repository.watchAll('account-a').first, isEmpty);
+    },
+  );
 
   test('keeps exercises and outbox requests across reopening and isolates accounts', () async {
     final directory = await Directory.systemTemp.createTemp(

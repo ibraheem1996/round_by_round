@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 
+import 'crashlytics_service.dart';
 import 'logger_service.dart';
 
 @lazySingleton
@@ -30,11 +32,36 @@ final class InternetConnectionService {
       onError: (Object error, StackTrace stack) {
         _status.value = false;
         LoggerService.error('Internet monitoring failed.', error, stack);
+        if (_subscription != null &&
+            error is! SocketException &&
+            error is! TimeoutException &&
+            error is! HttpException &&
+            error is! HandshakeException) {
+          unawaited(
+            CrashlyticsService.recordHandledError(
+              error,
+              stack,
+              reason: 'reachability_stream_failed',
+              oncePerProcess: true,
+            ),
+          );
+        }
       },
       onDone: () {
+        final wasMonitoring = _subscription != null;
         _subscription = null;
         _status.value = false;
         LoggerService.warning('Internet monitoring stream ended unexpectedly.');
+        if (wasMonitoring) {
+          unawaited(
+            CrashlyticsService.recordHandledError(
+              StateError('Reachability stream ended'),
+              StackTrace.current,
+              reason: 'reachability_stream_ended',
+              oncePerProcess: true,
+            ),
+          );
+        }
       },
     );
   }
