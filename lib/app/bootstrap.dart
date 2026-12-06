@@ -45,21 +45,24 @@ void bootstrap() {
           introCompleted,
           intro.save,
         );
+        final internetConnection = dependencies<InternetConnectionService>();
         return BlocProvider<AppEntryCubit>(
           create: (_) => entry..start(),
           child: MainApp(
+            internetConnection: internetConnection,
+
             syncService: SyncService(
-              dependencies<TrainingDatabase>(),
-              dependencies<PendingChangesDataSource>(),
-              dependencies<SyncMetadataDataSource>(),
-              dependencies<FirestoreSyncDataSource>(),
-              {
+              database: dependencies<TrainingDatabase>(),
+              outbox: dependencies<PendingChangesDataSource>(),
+              metadata: dependencies<SyncMetadataDataSource>(),
+              cloud: dependencies<FirestoreSyncDataSource>(),
+              collections: {
                 CustomExerciseLocalDataSource.collection:
                     dependencies<CustomExerciseLocalDataSource>()
                         .prepareIncoming,
               },
               currentUserId: () => auth.currentUserId,
-              watchInternet: InternetConnectionService().watch,
+              internetStatus: internetConnection.status,
             ),
             createExerciseCatalog: (uid) =>
                 dependencies<ExerciseCatalogCubit>(param1: uid),

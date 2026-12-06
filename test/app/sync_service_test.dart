@@ -30,13 +30,13 @@ void main() {
         app.cloud.onWrite = (_, _, id, payload) async =>
             payload['name'] == 'Old' ? oldWrite.future : newWrite.future;
 
-        await app.pending.enqueue('a', _collection, _first, _payload('Old'));
+        await app.savePending('a', _first, _payload('Old'));
         app.start();
         await tester.pump();
         expect(app.cloud.operations, ['write a/$_first Old']);
 
-        await app.pending.enqueue('a', _collection, _first, _payload('New'));
-        final current = (await app.pending.readBatch('a', 32)).single;
+        await app.savePending('a', _first, _payload('New'));
+        final current = (await app.pending.readPendingChanges('a', 32)).single;
         await tester.pump();
         expect(app.cloud.operations, hasLength(1));
         if (rejectOld) {
@@ -53,11 +53,10 @@ void main() {
           'pull a/$_collection null',
           'write a/$_first New',
         ]);
-        expect(await app.pending.isCurrent(current), isTrue);
+        expect(await app.pending.isCurrentPendingChange(current), isTrue);
         newWrite.complete(true);
         await tester.pump();
-        expect(await app.pending.readBatch('a', 32), isEmpty);
-        expect(app.internet.active, 0);
+        expect(await app.pending.readPendingChanges('a', 32), isEmpty);
       },
     );
   }
@@ -65,7 +64,7 @@ void main() {
   testWidgets(
     'retains offline work and throttles push failures despite outbox notifications',
     (tester) async {
-      final app = _Fixture()..internet.available = false;
+      final app = _Fixture()..internet.value = false;
       addTearDown(app.close);
       var fail = true;
       app.cloud.onWrite = (_, _, id, _) async {
@@ -75,20 +74,24 @@ void main() {
         return true;
       };
       app.cloud.onPull = (_, _, _) async => [
-        (id: _third, updatedAt: 50, data: _payload('Cloud edit')),
+        (
+          documentId: _third,
+          updatedAt: 50,
+          documentData: _payload('Cloud edit'),
+        ),
       ];
       for (final id in [_first, _second, _third]) {
-        await app.pending.enqueue('a', _collection, id, _payload(id));
+        await app.savePending('a', id, _payload(id));
       }
-      final first = (await app.pending.readBatch('a', 1)).single;
-      await app.pending.block(first);
+      final first = (await app.pending.readPendingChanges('a', 1)).single;
+      await app.pending.markAsBlocked(first);
       app.start();
       await tester.pump(const Duration(minutes: 1));
-      expect(app.internet.active, 1);
-      expect(app.cloud.operations, isEmpty);
-      expect(await app.pending.isCurrent(first), isTrue);
 
-      app.internet.setAvailable(true);
+      expect(app.cloud.operations, isEmpty);
+      expect(await app.pending.isCurrentPendingChange(first), isTrue);
+
+      app.internet.value = true;
       await tester.pump();
       expect(app.cloud.operations, [
         'write a/$_first $_first',
@@ -96,59 +99,43 @@ void main() {
         'pull a/$_collection null',
       ]);
       expect(await app.read(_third), isNull);
-      expect(await app.metadata.read('a', _collection), 50);
-      await app.pending.enqueue('a', _collection, _fourth, _payload(_fourth));
+      expect(await app.metadata.readLastPulledAt('a', _collection), isNull);
+      await app.savePending('a', _fourth, _payload(_fourth));
       await tester.pump(const Duration(seconds: 29));
       expect(app.cloud.operations, hasLength(3));
       await tester.pump(const Duration(seconds: 1));
       expect(app.cloud.operations.last, 'write a/$_second $_second');
       expect(app.cloud.operations, hasLength(4));
 
-      app.internet.setAvailable(false);
+      app.internet.value = false;
       await tester.pump(const Duration(minutes: 2));
       expect(app.cloud.operations, hasLength(4));
       fail = false;
-      app.internet.setAvailable(true);
+      app.internet.value = true;
       await tester.pump();
       expect(app.cloud.operations.skip(4), [
         'write a/$_second $_second',
         'write a/$_third $_third',
         'write a/$_fourth $_fourth',
       ]);
-      expect(app.internet.active, 0);
-      await app.pending.enqueue('a', _collection, _first, _payload('Again'));
+
+      await app.savePending('a', _first, _payload('Again'));
       await tester.pump();
       expect(app.cloud.operations.last, 'write a/$_first Again');
-      expect(app.internet.active, 0);
     },
   );
 
-  for (final withError in [false, true]) {
-    testWidgets(
-      'restarts a monitor that ${withError ? 'fails' : 'closes'} while work is pending',
-      (tester) async {
-        final app = _Fixture()..internet.available = false;
-        addTearDown(app.close);
-        app.start();
-        await tester.pump();
-        app.internet.end(withError: withError);
-        await tester.pump();
+  test('listens for connectivity until the sync service stops', () {
+    final app = _Fixture();
+    addTearDown(app.close);
 
-        app.internet.setAvailable(true);
-        await app.pending.enqueue('a', _collection, _first, _payload('Saved'));
-        await tester.pump(const Duration(seconds: 29));
-        expect(app.internet.active, 0);
-        expect(app.cloud.operations, isEmpty);
+    expect(app.internet.isObserved, isTrue);
+    app.service.setLifecycle(AppLifecycleState.paused);
+    expect(app.internet.isObserved, isTrue);
 
-        await tester.pump(const Duration(seconds: 1));
-        expect(app.cloud.operations, [
-          'write a/$_first Saved',
-          'pull a/$_collection null',
-        ]);
-        expect(app.internet.active, 0);
-      },
-    );
-  }
+    app.service.stop();
+    expect(app.internet.isObserved, isFalse);
+  });
 
   testWidgets(
     'pauses networking when inactive and pulls only after backgrounding',
@@ -160,9 +147,9 @@ void main() {
       expect(app.cloud.operations, ['pull a/$_collection null']);
 
       app.service.setLifecycle(AppLifecycleState.inactive);
-      await app.pending.enqueue('a', _collection, _first, _payload('Saved'));
+      await app.savePending('a', _first, _payload('Saved'));
       await tester.pump();
-      expect(app.internet.active, 0);
+
       expect(app.cloud.operations, hasLength(1));
 
       app.service.setLifecycle(AppLifecycleState.resumed);
@@ -223,14 +210,14 @@ void main() {
       return [];
     };
 
-    await app.pending.enqueue('a', _collection, _first, _payload('A'));
-    final blocked = (await app.pending.readBatch('a', 32)).single;
-    await app.pending.block(blocked);
-    await app.pending.enqueue('b', _collection, _second, _payload('B'));
+    await app.savePending('a', _first, _payload('A'));
+    final blocked = (await app.pending.readPendingChanges('a', 32)).single;
+    await app.pending.markAsBlocked(blocked);
+    await app.savePending('b', _second, _payload('B'));
     app.start();
     await initialPull.future;
     expect(sendsForA, 1);
-    expect(await app.pending.contains('a', _collection, _first), isTrue);
+    expect(await app.pending.hasLocalChange('a', _collection, _first), isTrue);
 
     app.service.setAccount('a');
     app.service.setLifecycle(AppLifecycleState.paused);
@@ -241,19 +228,22 @@ void main() {
     app.service.setAccount('a');
     await replayStarted.future;
     expect(sendsForA, 2);
-    expect(await app.pending.isCurrent(blocked), isTrue);
+    expect(await app.pending.isCurrentPendingChange(blocked), isTrue);
 
     app.currentUid = 'b';
     app.service.setAccount('b');
-    expect((await app.pending.readBatch('b', 32)).single.documentId, _second);
+    expect(
+      (await app.pending.readPendingChanges('b', 32)).single.documentId,
+      _second,
+    );
     expect(
       app.cloud.operations.where((event) => event.startsWith('write b')),
       isEmpty,
     );
     delayedWrite.complete(true);
     await nextAccountPull.future;
-    expect(await app.pending.isCurrent(blocked), isTrue);
-    expect(await app.pending.readBatch('b', 32), isEmpty);
+    expect(await app.pending.isCurrentPendingChange(blocked), isTrue);
+    expect(await app.pending.readPendingChanges('b', 32), isEmpty);
   }, timeout: const Timeout(Duration(seconds: 10)));
 
   testWidgets(
@@ -270,35 +260,48 @@ void main() {
       await app.seed(_first, _payload('Local edit'));
       await app.seed(_second, tombstone);
       await app.seed(_third, _payload('Keep me'));
-      await app.pending.enqueue(
-        'a',
-        _collection,
-        _first,
-        _payload('Local edit'),
-      );
-      await app.pending.enqueue('a', _collection, _second, tombstone);
-      await app.pending.enqueue('a', _collection, _third, _payload('Keep me'));
-      app.cloud.onPull = (_, _, previous) async {
-        if (previous != null) {
+      await app.savePending('a', _first, _payload('Local edit'));
+      await app.savePending('a', _second, tombstone);
+      await app.savePending('a', _third, _payload('Keep me'));
+      await app.metadata.saveLastPulledAt('a', _collection, 5);
+      var pulls = 0;
+      app.cloud.onPull = (_, _, _) async {
+        if (pulls++ > 0) {
           return [
-            (id: _fourth, updatedAt: 25, data: _payload('Updated')),
-            (id: _first, updatedAt: null, data: tombstone),
+            (
+              documentId: _fourth,
+              updatedAt: 25,
+              documentData: _payload('Updated'),
+            ),
+            (documentId: _first, updatedAt: null, documentData: tombstone),
           ];
         }
         return [
-          (id: _first, updatedAt: 10, data: _payload('Cloud edit')),
-          (id: _second, updatedAt: 11, data: tombstone),
-          (id: _third, updatedAt: 20, data: {...tombstone, 'name': 5}),
-          (id: _fourth, updatedAt: 12, data: _payload('New')),
+          (documentId: _second, updatedAt: 11, documentData: tombstone),
+          (
+            documentId: _third,
+            updatedAt: 20,
+            documentData: {...tombstone, 'name': 5},
+          ),
+          (documentId: _fourth, updatedAt: 12, documentData: _payload('New')),
         ];
       };
 
       app.start();
       await tester.pump();
-      expect(await app.metadata.read('a', _collection), 20);
-      expect(await app.pending.contains('a', _collection, _first), isTrue);
-      expect(await app.pending.contains('a', _collection, _second), isFalse);
-      expect(await app.pending.contains('a', _collection, _third), isTrue);
+      expect(await app.metadata.readLastPulledAt('a', _collection), 5);
+      expect(
+        await app.pending.hasLocalChange('a', _collection, _first),
+        isTrue,
+      );
+      expect(
+        await app.pending.hasLocalChange('a', _collection, _second),
+        isFalse,
+      );
+      expect(
+        await app.pending.hasLocalChange('a', _collection, _third),
+        isTrue,
+      );
       expect((await app.read(_first))?.name, 'Local edit');
       expect(await app.read(_second), isNull);
       expect((await app.read(_third))?.name, 'Keep me');
@@ -306,10 +309,13 @@ void main() {
       app.service.setLifecycle(AppLifecycleState.paused);
       app.service.setLifecycle(AppLifecycleState.resumed);
       await tester.pump();
-      expect(app.cloud.operations.last, 'pull a/$_collection 20');
+      expect(app.cloud.operations.last, 'pull a/$_collection 5');
       expect((await app.read(_fourth))?.name, 'Updated');
-      expect(await app.metadata.read('a', _collection), 20);
-      expect(await app.pending.contains('a', _collection, _first), isTrue);
+      expect(await app.metadata.readLastPulledAt('a', _collection), 5);
+      expect(
+        await app.pending.hasLocalChange('a', _collection, _first),
+        isTrue,
+      );
     },
   );
 
@@ -319,19 +325,17 @@ void main() {
       final app = _Fixture();
       addTearDown(app.close);
       await app.seed(_first, _payload('Local edit'));
-      await app.pending.enqueue(
-        'a',
-        _collection,
-        _first,
-        _payload('Local edit'),
-      );
-      await app.metadata.save('a', _collection, 55);
+      await app.savePending('a', _first, _payload('Local edit'));
+      await app.metadata.saveLastPulledAt('a', _collection, 55);
       app.cloud.onWrite = (_, _, _, _) async =>
           throw const FirestoreSyncFailure('permission-denied');
       app.cloud.onRead = (_, _, id) async => (
-        id: id,
+        documentId: id,
         updatedAt: 1000,
-        data: {..._payload('Tombstone'), 'deletedAt': DateTime.utc(2026, 2)},
+        documentData: {
+          ..._payload('Tombstone'),
+          'deletedAt': DateTime.utc(2026, 2),
+        },
       );
 
       app.start();
@@ -342,8 +346,11 @@ void main() {
         'pull a/$_collection 55',
       ]);
       expect(await app.read(_first), isNull);
-      expect(await app.pending.contains('a', _collection, _first), isFalse);
-      expect(await app.metadata.read('a', _collection), 55);
+      expect(
+        await app.pending.hasLocalChange('a', _collection, _first),
+        isFalse,
+      );
+      expect(await app.metadata.readLastPulledAt('a', _collection), 55);
     },
   );
 
@@ -361,27 +368,26 @@ void main() {
       ''');
       app.cloud.onPull = (_, collection, _) async => [
         (
-          id: collection == _collection ? _first : _second,
+          documentId: collection == _collection ? _first : _second,
           updatedAt: 15,
-          data: _payload(collection),
+          documentData: _payload(collection),
         ),
       ];
       app.start();
       await tester.pump();
       expect(await app.read(_first), isNull);
-      expect(await app.metadata.read('a', _collection), isNull);
-      expect(await app.metadata.read('a', 'other'), 15);
+      expect(await app.metadata.readLastPulledAt('a', _collection), isNull);
+      expect(await app.metadata.readLastPulledAt('a', 'other'), 15);
       expect((await app.read(_second))?.name, 'other');
       await app.database.customStatement('DROP TRIGGER fail_checkpoint');
 
       await tester.pump(const Duration(seconds: 30));
-      expect(await app.metadata.read('a', _collection), 15);
+      expect(await app.metadata.readLastPulledAt('a', _collection), 15);
       expect(app.cloud.operations, [
         'pull a/$_collection null',
         'pull a/other null',
         'pull a/$_collection null',
       ]);
-      expect(app.internet.active, 0);
     },
   );
 }
@@ -406,22 +412,22 @@ final class _Fixture {
       CustomExerciseMapper(),
     );
     service = SyncService(
-      database,
-      pending,
-      metadata,
-      cloud,
-      {
+      database: database,
+      outbox: pending,
+      metadata: metadata,
+      cloud: cloud,
+      collections: {
         _collection: local.prepareIncoming,
         ?otherCollection: local.prepareIncoming,
       },
       currentUserId: () => currentUid,
-      watchInternet: internet.watch,
+      internetStatus: internet,
     );
   }
 
   final database = TrainingDatabase(NativeDatabase.memory());
   final cloud = _Cloud();
-  final internet = _Internet();
+  final internet = _InternetStatus();
   late final PendingChangesDataSource pending;
   late final SyncMetadataDataSource metadata;
   late final CustomExerciseLocalDataSource local;
@@ -432,6 +438,14 @@ final class _Fixture {
     service.setAccount(currentUid);
     service.setLifecycle(AppLifecycleState.resumed);
   }
+
+  Future<void> savePending(String uid, String id, Map<String, Object?> data) =>
+      pending.savePendingChange(
+        uid: uid,
+        collection: _collection,
+        documentId: id,
+        documentData: data,
+      );
 
   Future<CustomExerciseRow?> read(String id) =>
       (database.select(database.customExercises)..where(
@@ -447,39 +461,15 @@ final class _Fixture {
 
   Future<void> close() async {
     service.stop();
+    internet.dispose();
     await database.close();
   }
 }
 
-final class _Internet {
-  bool available = true;
-  StreamController<bool>? _listener;
+final class _InternetStatus extends ValueNotifier<bool> {
+  _InternetStatus() : super(true);
 
-  int get active => _listener == null ? 0 : 1;
-
-  Stream<bool> watch() {
-    final controller = StreamController<bool>();
-    controller.onListen = () {
-      expectSync(_listener, isNull);
-      _listener = controller;
-      controller.add(available);
-    };
-    controller.onCancel = () {
-      _listener = null;
-    };
-    return controller.stream;
-  }
-
-  void end({required bool withError}) {
-    final listener = _listener!;
-    if (withError) listener.addError(StateError('Monitor failed'));
-    unawaited(listener.close());
-  }
-
-  void setAvailable(bool value) {
-    available = value;
-    _listener?.add(value);
-  }
+  bool get isObserved => hasListeners;
 }
 
 final class _Cloud implements FirestoreSyncDataSource {
@@ -489,20 +479,21 @@ final class _Cloud implements FirestoreSyncDataSource {
   Future<CloudSyncDocument?> Function(String, String, String)? onRead;
 
   @override
-  Future<bool> write(
-    String uid,
-    String collection,
-    String id,
-    Map<String, Object?> payload, {
-    required bool Function() canStart,
+  Future<bool> writeDocument({
+    required String uid,
+    required String collection,
+    required String documentId,
+    required Map<String, Object?> documentData,
+    required bool Function() canStartWrite,
   }) async {
-    if (!canStart()) return false;
-    operations.add('write $uid/$id ${payload['name']}');
-    return await onWrite?.call(uid, collection, id, payload) ?? true;
+    if (!canStartWrite()) return false;
+    operations.add('write $uid/$documentId ${documentData['name']}');
+    return await onWrite?.call(uid, collection, documentId, documentData) ??
+        true;
   }
 
   @override
-  Future<List<CloudSyncDocument>> pull(
+  Future<List<CloudSyncDocument>> pullDocuments(
     String uid,
     String collection,
     int? lastPulledAt,

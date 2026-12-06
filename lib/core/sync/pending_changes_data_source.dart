@@ -11,31 +11,34 @@ import '../storage/training_database.dart';
 final class PendingChangesDataSource {
   PendingChangesDataSource(this._database);
 
-  static const _timestampKey = r'$timestampMicros';
+  static const _encodedTimestampKey = r'$timestampMicros';
 
   final TrainingDatabase _database;
   final Random _random = Random.secure();
 
   /// Call inside the same transaction that saves the document locally.
-  Future<void> enqueue(
-    String uid,
-    String collection,
-    String documentId,
-    Map<String, Object?> payload,
-  ) async {
-    final encoded = jsonEncode(
-      payload,
+  Future<void> savePendingChange({
+    required String uid,
+    required String collection,
+    required String documentId,
+    required Map<String, Object?> documentData,
+  }) async {
+    final documentJson = jsonEncode(
+      documentData,
       toEncodable: (Object? value) {
         if (value is DateTime) {
-          return {_timestampKey: value.microsecondsSinceEpoch};
+          return {_encodedTimestampKey: value.microsecondsSinceEpoch};
         }
+
         throw JsonUnsupportedObjectError(value);
       },
     );
+
     final revision = List.generate(
       16,
       (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
+
     await _database
         .into(_database.pendingChanges)
         .insertOnConflictUpdate(
@@ -43,119 +46,153 @@ final class PendingChangesDataSource {
             uid: uid,
             collection: collection,
             documentId: documentId,
-            payload: encoded,
+            payload: documentJson,
             revision: revision,
             status: PendingChangeStatus.pending,
           ),
         );
   }
 
-  Map<String, Object?> decodePayload(PendingChange change) {
-    final decoded = jsonDecode(
-      change.payload,
+  Map<String, Object?> decodeDocumentData(PendingChange pendingChange) {
+    final decodedData = jsonDecode(
+      pendingChange.payload,
       reviver: (_, Object? value) {
         if (value is Map<String, Object?> &&
             value.length == 1 &&
-            value.containsKey(_timestampKey)) {
-          final micros = value[_timestampKey];
-          if (micros is! int) throw const FormatException('Invalid timestamp');
-          return DateTime.fromMicrosecondsSinceEpoch(micros, isUtc: true);
+            value.containsKey(_encodedTimestampKey)) {
+          final microseconds = value[_encodedTimestampKey];
+
+          if (microseconds is! int) {
+            throw const FormatException('Invalid timestamp');
+          }
+
+          return DateTime.fromMicrosecondsSinceEpoch(microseconds, isUtc: true);
         }
+
         return value;
       },
     );
-    if (decoded is! Map<String, Object?>) {
-      throw const FormatException('Invalid pending payload');
+
+    if (decodedData is! Map<String, Object?>) {
+      throw const FormatException('Invalid pending document data');
     }
-    return decoded;
+
+    return decodedData;
   }
 
-  /// Drift emits again after table changes even if a pending row already exists.
-  Stream<bool> watchPending(String uid) =>
-      (_pending(uid)..limit(1)).watch().map((rows) => rows.isNotEmpty);
+  Stream<bool> watchHasPendingChanges(String uid) {
+    final query = _selectPendingChanges(uid)..limit(1);
 
-  Future<List<PendingChange>> readBatch(String uid, int limit) =>
-      (_pending(uid)
-            ..orderBy([
-              (row) => OrderingTerm.asc(row.collection),
-              (row) => OrderingTerm.asc(row.documentId),
-            ])
-            ..limit(limit))
-          .get();
-
-  Future<bool> isCurrent(PendingChange change) =>
-      _exists(_attempt(_database.pendingChanges, change));
-
-  Future<bool> contains(String uid, String collection, String documentId) =>
-      _exists(_key(_database.pendingChanges, uid, collection, documentId));
-
-  Future<int> acknowledge(PendingChange change) {
-    final delete = _database.delete(_database.pendingChanges)
-      ..where((row) => _attempt(row, change));
-    return delete.go();
+    return query.watch().map((pendingChanges) => pendingChanges.isNotEmpty);
   }
 
-  Future<int> block(PendingChange change) =>
-      (_database.update(
-        _database.pendingChanges,
-      )..where((row) => _attempt(row, change))).write(
-        const PendingChangesCompanion(
-          status: Value(PendingChangeStatus.blocked),
-        ),
-      );
+  Future<List<PendingChange>> readPendingChanges(String uid, int limit) {
+    final query = _selectPendingChanges(uid)
+      ..orderBy([
+        (table) => OrderingTerm.asc(table.collection),
+        (table) => OrderingTerm.asc(table.documentId),
+      ])
+      ..limit(limit);
 
-  Future<int> reactivateBlocked(String uid) =>
-      (_database.update(_database.pendingChanges)..where(
-            (row) =>
-                row.uid.equals(uid) &
-                row.status.equalsValue(PendingChangeStatus.blocked),
-          ))
-          .write(
-            const PendingChangesCompanion(
-              status: Value(PendingChangeStatus.pending),
-            ),
-          );
+    return query.get();
+  }
 
-  /// A confirmed tombstone takes precedence over every local revision.
-  Future<int> removeForRemoteDeletion(
+  Future<bool> isCurrentPendingChange(PendingChange pendingChange) {
+    final table = _database.pendingChanges;
+
+    return _hasMatchingChange(_matchesPendingRevision(table, pendingChange));
+  }
+
+  Future<bool> hasLocalChange(
     String uid,
     String collection,
     String documentId,
   ) {
-    final delete = _database.delete(_database.pendingChanges)
-      ..where((row) => _key(row, uid, collection, documentId));
-    return delete.go();
-  }
-
-  Future<bool> _exists(Expression<bool> predicate) async {
     final table = _database.pendingChanges;
-    final query = _database.selectOnly(table)
-      ..addColumns([table.revision])
-      ..where(predicate);
-    return await query.getSingleOrNull() != null;
+
+    final condition =
+        table.uid.equals(uid) &
+        table.collection.equals(collection) &
+        table.documentId.equals(documentId);
+
+    return _hasMatchingChange(condition);
   }
 
-  SimpleSelectStatement<$PendingChangesTable, PendingChange> _pending(
-    String uid,
-  ) => _database.select(_database.pendingChanges)
-    ..where(
-      (row) =>
-          row.uid.equals(uid) &
-          row.status.equalsValue(PendingChangeStatus.pending),
+  Future<int> removeSyncedChange(PendingChange pendingChange) {
+    final query = _database.delete(_database.pendingChanges)
+      ..where((table) => _matchesPendingRevision(table, pendingChange));
+
+    return query.go();
+  }
+
+  Future<int> markAsBlocked(PendingChange pendingChange) {
+    final query = _database.update(_database.pendingChanges)
+      ..where((table) => _matchesPendingRevision(table, pendingChange));
+
+    return query.write(
+      const PendingChangesCompanion(status: Value(PendingChangeStatus.blocked)),
     );
+  }
 
-  Expression<bool> _attempt($PendingChangesTable row, PendingChange change) =>
-      _key(row, change.uid, change.collection, change.documentId) &
-      row.revision.equals(change.revision) &
-      row.status.equalsValue(PendingChangeStatus.pending);
+  Future<int> reactivateBlockedChanges(String uid) {
+    final query = _database.update(_database.pendingChanges)
+      ..where(
+        (table) =>
+            table.uid.equals(uid) &
+            table.status.equalsValue(PendingChangeStatus.blocked),
+      );
 
-  Expression<bool> _key(
-    $PendingChangesTable row,
+    return query.write(
+      const PendingChangesCompanion(status: Value(PendingChangeStatus.pending)),
+    );
+  }
+
+  /// A confirmed remote deletion takes precedence over local revisions.
+  Future<int> removeChangeForDeletedDocument(
     String uid,
     String collection,
     String documentId,
-  ) =>
-      row.uid.equals(uid) &
-      row.collection.equals(collection) &
-      row.documentId.equals(documentId);
+  ) {
+    final query = _database.delete(_database.pendingChanges)
+      ..where(
+        (table) =>
+            table.uid.equals(uid) &
+            table.collection.equals(collection) &
+            table.documentId.equals(documentId),
+      );
+
+    return query.go();
+  }
+
+  Future<bool> _hasMatchingChange(Expression<bool> condition) async {
+    final table = _database.pendingChanges;
+
+    final query = _database.selectOnly(table)
+      ..addColumns([table.revision])
+      ..where(condition);
+
+    final result = await query.getSingleOrNull();
+
+    return result != null;
+  }
+
+  SimpleSelectStatement<$PendingChangesTable, PendingChange>
+  _selectPendingChanges(String uid) {
+    return _database.select(_database.pendingChanges)..where(
+      (table) =>
+          table.uid.equals(uid) &
+          table.status.equalsValue(PendingChangeStatus.pending),
+    );
+  }
+
+  Expression<bool> _matchesPendingRevision(
+    $PendingChangesTable table,
+    PendingChange pendingChange,
+  ) {
+    return table.uid.equals(pendingChange.uid) &
+        table.collection.equals(pendingChange.collection) &
+        table.documentId.equals(pendingChange.documentId) &
+        table.revision.equals(pendingChange.revision) &
+        table.status.equalsValue(PendingChangeStatus.pending);
+  }
 }

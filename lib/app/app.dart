@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/services/internet_connection_service.dart';
 import '../features/account_setup/presentation/account_setup_cubit.dart';
 import '../features/authentication/presentation/login/login_cubit.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
@@ -34,6 +35,7 @@ class MainApp extends StatefulWidget {
     required this.createAccountSetup,
     this.syncService,
     super.key,
+    this.internetConnection,
   });
 
   final ExerciseCatalogCubit Function(String uid) createExerciseCatalog;
@@ -41,6 +43,7 @@ class MainApp extends StatefulWidget {
   final LoginCubit Function() createLogin;
   final AccountSetupCubit Function(String uid) createAccountSetup;
   final SyncService? syncService;
+  final InternetConnectionService? internetConnection;
 
   @override
   State<MainApp> createState() => _MainAppState();
@@ -62,11 +65,11 @@ class _MainAppState extends State<MainApp> {
       createLogin: widget.createLogin,
       createAccountSetup: widget.createAccountSetup,
     );
-    if (widget.syncService case final sync?) {
-      sync.setAccount(_readyUid(entry.state));
-      sync.setLifecycle(WidgetsBinding.instance.lifecycleState);
-      _lifecycle = AppLifecycleListener(onStateChange: sync.setLifecycle);
-    }
+    widget.syncService?.setAccount(_readyUid(entry.state));
+
+    _onLifecycleChanged(WidgetsBinding.instance.lifecycleState);
+
+    _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleChanged);
     _entryChanges = entry.stream
         .distinct(
           (before, after) =>
@@ -77,6 +80,16 @@ class _MainAppState extends State<MainApp> {
           widget.syncService?.setAccount(_readyUid(state));
           refreshAppRoute(_router, state.destination);
         });
+  }
+
+  void _onLifecycleChanged(AppLifecycleState? state) {
+    widget.syncService?.setLifecycle(state);
+
+    if (state == AppLifecycleState.resumed) {
+      widget.internetConnection?.start();
+    } else if (state != AppLifecycleState.inactive) {
+      unawaited(widget.internetConnection?.stop());
+    }
   }
 
   String? _readyUid(AppEntryState state) =>
@@ -101,7 +114,10 @@ class _MainAppState extends State<MainApp> {
   void dispose() {
     _lifecycle?.dispose();
     widget.syncService?.stop();
+
+    unawaited(widget.internetConnection?.stop());
     unawaited(_entryChanges.cancel());
+
     _router.dispose();
     super.dispose();
   }

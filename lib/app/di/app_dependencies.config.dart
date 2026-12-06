@@ -17,6 +17,7 @@ import 'package:google_sign_in/google_sign_in.dart' as _i116;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
+import '../../core/services/internet_connection_service.dart' as _i144;
 import '../../core/storage/training_database.dart' as _i315;
 import '../../core/sync/firestore_sync_data_source.dart' as _i941;
 import '../../core/sync/pending_changes_data_source.dart' as _i964;
@@ -64,6 +65,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i116.GoogleSignIn>(() => firebaseModule.google);
     gh.lazySingleton<_i460.SharedPreferencesAsync>(
       () => preferencesModule.preferences,
+    );
+    gh.lazySingleton<_i144.InternetConnectionService>(
+      () => _i144.InternetConnectionService(),
+      dispose: (i) => i.dispose(),
     );
     gh.lazySingleton<_i315.TrainingDatabase>(
       () => _i315.TrainingDatabase.open(),

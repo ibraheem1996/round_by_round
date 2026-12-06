@@ -23,8 +23,12 @@ final class CustomExerciseLocalDataSource {
   }
 
   Stream<CustomExerciseRow?> watch(String uid, String id) =>
-      (_database.select(_database.customExercises)
-            ..where((row) => _key(row, uid, id) & row.deletedAt.isNull()))
+      (_database.select(_database.customExercises)..where(
+            (row) =>
+                row.uid.equals(uid) &
+                row.exerciseId.equals(id) &
+                row.deletedAt.isNull(),
+          ))
           .watchSingleOrNull();
 
   Future<void> save(
@@ -78,7 +82,7 @@ final class CustomExerciseLocalDataSource {
     String id,
     Map<String, Object?> data,
   ) {
-    final row = _mapper.fromRemote(uid, id, data);
+    final row = _mapper.fromRemoteData(uid, id, data);
     if (row == null) return null;
     final isDeleted = row.deletedAt.value != null;
     return (
@@ -105,7 +109,12 @@ final class CustomExerciseLocalDataSource {
     await write();
     final row = await _read(uid, id);
     if (row == null) throw StateError('Custom exercise was not saved');
-    await _pending.enqueue(uid, collection, id, _mapper.toPayload(row));
+    await _pending.savePendingChange(
+      uid: uid,
+      collection: collection,
+      documentId: id,
+      documentData: _mapper.toSyncData(row),
+    );
     requireActiveUser();
   });
 
@@ -115,8 +124,12 @@ final class CustomExerciseLocalDataSource {
     CustomExercisesCompanion fields,
   ) async {
     final updated =
-        await (_database.update(_database.customExercises)
-              ..where((row) => _key(row, uid, id) & row.deletedAt.isNull()))
+        await (_database.update(_database.customExercises)..where(
+              (row) =>
+                  row.uid.equals(uid) &
+                  row.exerciseId.equals(id) &
+                  row.deletedAt.isNull(),
+            ))
             .write(fields);
     if (updated != 1) {
       throw StateError('Custom exercise is no longer available');
@@ -125,10 +138,7 @@ final class CustomExerciseLocalDataSource {
 
   Future<CustomExerciseRow?> _read(String uid, String id) {
     final query = _database.select(_database.customExercises)
-      ..where((row) => _key(row, uid, id));
+      ..where((row) => row.uid.equals(uid) & row.exerciseId.equals(id));
     return query.getSingleOrNull();
   }
-
-  Expression<bool> _key($CustomExercisesTable row, String uid, String id) =>
-      row.uid.equals(uid) & row.exerciseId.equals(id);
 }

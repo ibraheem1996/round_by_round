@@ -9,21 +9,32 @@ final class SyncMetadataDataSource {
 
   final TrainingDatabase _database;
 
-  Future<int?> read(String uid, String collection) async {
+  Future<int?> readLastPulledAt(String uid, String collection) async {
     final query = _database.select(_database.syncMetadata)
-      ..where((row) => row.uid.equals(uid) & row.collection.equals(collection));
-    return (await query.getSingleOrNull())?.lastPulledAt;
+      ..where(
+        (table) => table.uid.equals(uid) & table.collection.equals(collection),
+      );
+
+    final metadata = await query.getSingleOrNull();
+
+    return metadata?.lastPulledAt;
   }
 
-  /// Commit the checkpoint in the same transaction as the applied documents.
-  Future<void> save(String uid, String collection, int lastPulledAt) =>
-      _database
-          .into(_database.syncMetadata)
-          .insertOnConflictUpdate(
-            SyncMetadataCompanion.insert(
-              uid: uid,
-              collection: collection,
-              lastPulledAt: lastPulledAt,
-            ),
-          );
+  /// Save the checkpoint in the same transaction
+  /// as the applied documents.
+  Future<void> saveLastPulledAt(
+    String uid,
+    String collection,
+    int lastPulledAt,
+  ) async {
+    await _database
+        .into(_database.syncMetadata)
+        .insertOnConflictUpdate(
+          SyncMetadataCompanion.insert(
+            uid: uid,
+            collection: collection,
+            lastPulledAt: lastPulledAt,
+          ),
+        );
+  }
 }

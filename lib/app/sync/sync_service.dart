@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:ui' show AppLifecycleState;
 
+import 'package:flutter/foundation.dart';
+
 import '../../core/services/logger_service.dart';
 import '../../core/storage/training_database.dart';
 import '../../core/sync/firestore_sync_data_source.dart';
@@ -11,23 +13,28 @@ typedef PreparedSyncDocument = ({
   bool isDeleted,
   Future<void> Function() apply,
 });
-typedef PrepareIncoming = PreparedSyncDocument? Function(
-  String uid,
-  String documentId,
-  Map<String, Object?> data,
-);
 
 /// Sends and pulls training changes for the active account, one cycle at a time.
 final class SyncService {
-  SyncService(
-    this._database,
-    this._outbox,
-    this._metadata,
-    this._cloud,
-    Map<String, PrepareIncoming> collections, {
+  SyncService({
+    required this._database,
+    required this._outbox,
+    required this._metadata,
+    required this._cloud,
+    required Map<
+      String,
+      PreparedSyncDocument? Function(
+        String uid,
+        String documentId,
+        Map<String, Object?> data,
+      )
+    >
+    collections,
     required this._currentUserId,
-    required this._watchInternet,
-  }) : _collections = Map.unmodifiable(collections);
+    required this._internetStatus,
+  }) : _collections = Map.unmodifiable(collections) {
+    _internetStatus.addListener(_onInternetChanged);
+  }
 
   static const _batchSize = 32;
   static const _retryDelay = Duration(seconds: 30);
@@ -36,106 +43,103 @@ final class SyncService {
   final PendingChangesDataSource _outbox;
   final SyncMetadataDataSource _metadata;
   final FirestoreSyncDataSource _cloud;
-  final Map<String, PrepareIncoming> _collections;
+  final Map<
+    String,
+    PreparedSyncDocument? Function(
+      String uid,
+      String documentId,
+      Map<String, Object?> data,
+    )
+  >
+  _collections;
   final String? Function() _currentUserId;
-  final Stream<bool> Function() _watchInternet;
+  final ValueListenable<bool> _internetStatus;
+
+  bool get _online => _internetStatus.value;
 
   _Session? _session;
-  StreamSubscription<bool>? _internet;
   Timer? _retryTimer;
   bool _foreground = false;
-  bool _online = false;
   bool _running = false;
+
+  void _onInternetChanged() {
+    _cancelRetry();
+    _wake();
+  }
 
   void setAccount(String? uid) {
     if (_session?.uid == uid) return;
     final previous = _session;
     _session = null;
     unawaited(previous?.pending.cancel());
-    _stopWatchingInternet();
     _cancelRetry();
     if (uid == null) return;
 
-    final session = _Session(uid, _collections.keys.toSet());
+    final session = _Session(uid: uid, pulls: _collections.keys.toSet());
     _session = session;
     session.pending = _outbox
-        .watchPending(uid)
+        .watchHasPendingChanges(uid)
         .listen(
           (hasPending) {
             if (!_isCurrent(session)) return;
+
             session.pushRequested = hasPending;
             _wake();
           },
           onError: (Object error, StackTrace stack) {
             if (!_isCurrent(session)) return;
+
             _logFailure('watch outbox', error, stack);
             session.pushRequested = true;
-            if (_foreground && _online) _retryLater();
-            _wake();
+
+            if (_foreground && _online) {
+              _retryLater();
+            } else {
+              _wake();
+            }
           },
         );
-    _wake();
   }
 
   void setLifecycle(AppLifecycleState? state) {
     _foreground = state == AppLifecycleState.resumed;
+
     if (_foreground) {
       _wake();
       return;
     }
-    _stopWatchingInternet();
+
     _cancelRetry();
+
     if (state != AppLifecycleState.inactive) {
       _session?.pulls.addAll(_collections.keys);
     }
   }
 
   void stop() {
+    _internetStatus.removeListener(_onInternetChanged);
+
     _foreground = false;
     setAccount(null);
   }
 
   void _wake() {
     final session = _session;
+
     if (session == null || !_foreground || _running || !_isCurrent(session)) {
       return;
     }
+
     if (!session.hasWork) {
-      _stopWatchingInternet();
       _cancelRetry();
       return;
     }
+
     if (_retryTimer != null) return;
-    final startingMonitor = _internet == null;
-    if (startingMonitor) _startWatchingInternet(session);
-    // Try local reactivation on entry. If it fails offline, wait for a new connection.
-    if (_online || (startingMonitor && !session.reactivated)) {
-      unawaited(_run(session));
-    }
-  }
 
-  void _startWatchingInternet(_Session session) {
-    late final StreamSubscription<bool> subscription;
-    void onDone() {
-      if (!identical(_internet, subscription)) return;
-      _stopWatchingInternet();
-      if (_foreground && _isCurrent(session)) _retryLater();
-    }
+    if (!_online && session.reactivated) return;
 
-    subscription = _watchInternet().listen(
-      (online) {
-        if (!identical(_internet, subscription) || _online == online) return;
-        _online = online;
-        if (!online) _cancelRetry();
-        _wake();
-      },
-      onError: (Object error, StackTrace stack) {
-        _logFailure('check internet', error, stack);
-        onDone();
-      },
-      onDone: onDone,
-    );
-    _internet = subscription;
+    unawaited(_run(session));
   }
 
   Future<void> _run(_Session session) async {
@@ -143,7 +147,10 @@ final class SyncService {
     var retry = false;
     try {
       if (!session.reactivated) {
-        await _commit(session, () => _outbox.reactivateBlocked(session.uid));
+        await _commit(
+          session,
+          () => _outbox.reactivateBlockedChanges(session.uid),
+        );
         session.reactivated = true;
         session.pushRequested = true;
       }
@@ -172,7 +179,9 @@ final class SyncService {
         } catch (error, stack) {
           _requireCurrent(session);
           _logFailure('pull $collection', error, stack);
-          if (error is FirestoreSyncFailure && error.rejectsPull) continue;
+          if (error is FirestoreSyncFailure && error.rejectsPullRequest) {
+            continue;
+          }
           session.pulls.add(collection);
           retry = true;
           if (error is FirestoreSyncFailure &&
@@ -187,68 +196,84 @@ final class SyncService {
       _logFailure('run', error, stack);
       retry = true;
     } finally {
-      if (retry && _canUseNetwork(session)) _retryLater();
+      if (retry && _foreground && _isCurrent(session)) {
+        _retryLater();
+      }
+
       _running = false;
       _wake();
     }
   }
 
   Future<void> _push(_Session session) async {
-    final batch = await _outbox.readBatch(session.uid, _batchSize);
-    for (final change in batch) {
-      final current = await _outbox.isCurrent(change);
+    final pendingChanges = await _outbox.readPendingChanges(
+      session.uid,
+      _batchSize,
+    );
+    for (final pendingChange in pendingChanges) {
+      final current = await _outbox.isCurrentPendingChange(pendingChange);
       if (!_canUseNetwork(session)) {
         session.pushRequested = true;
         return;
       }
       if (!current) continue;
 
-      final prepare = _collections[change.collection];
+      final PreparedSyncDocument? Function(
+        String uid,
+        String documentId,
+        Map<String, Object?> data,
+      )?
+      prepare = _collections[pendingChange.collection];
       if (prepare == null) {
         LoggerService.error('Unregistered collection in the training outbox.');
-        await _commit(session, () => _outbox.block(change));
+        await _commit(session, () => _outbox.markAsBlocked(pendingChange));
         continue;
       }
       final Map<String, Object?> payload;
       try {
-        payload = _outbox.decodePayload(change);
+        payload = _outbox.decodeDocumentData(pendingChange);
       } on FormatException {
         LoggerService.error('Invalid payload in the training outbox.');
-        await _commit(session, () => _outbox.block(change));
+        await _commit(session, () => _outbox.markAsBlocked(pendingChange));
         continue;
       }
 
       try {
-        final sent = await _cloud.write(
-          session.uid,
-          change.collection,
-          change.documentId,
-          payload,
-          canStart: () => _canUseNetwork(session),
+        final sent = await _cloud.writeDocument(
+          uid: session.uid,
+          collection: pendingChange.collection,
+          documentId: pendingChange.documentId,
+          documentData: payload,
+          canStartWrite: () => _canUseNetwork(session),
         );
         if (!sent) {
           session.pushRequested = true;
           return;
         }
-        await _commit(session, () => _outbox.acknowledge(change));
+        await _commit(session, () => _outbox.removeSyncedChange(pendingChange));
       } on FirestoreSyncFailure catch (error, stack) {
-        if (!error.rejectsDocument) rethrow;
+        if (!error.rejectsDocumentWrite) rethrow;
         if (error.code == 'permission-denied' &&
             _canUseNetwork(session) &&
-            await _confirmDeletion(session, change, prepare)) {
+            await _confirmDeletion(session, pendingChange, prepare)) {
           continue;
         }
-        await _commit(session, () => _outbox.block(change));
-        _logFailure('write ${change.collection}', error, stack);
+        await _commit(session, () => _outbox.markAsBlocked(pendingChange));
+        _logFailure('write ${pendingChange.collection}', error, stack);
       }
     }
-    if (batch.length == _batchSize) session.pushRequested = true;
+    if (pendingChanges.length == _batchSize) session.pushRequested = true;
   }
 
   Future<bool> _confirmDeletion(
     _Session session,
     PendingChange change,
-    PrepareIncoming prepare,
+    PreparedSyncDocument? Function(
+      String uid,
+      String documentId,
+      Map<String, Object?> data,
+    )
+    prepare,
   ) async {
     final CloudSyncDocument? document;
     try {
@@ -262,55 +287,84 @@ final class SyncService {
       return false;
     }
     if (document == null) return false;
+
     final incoming =
-        document.updatedAt == null || document.id != change.documentId
+        document.updatedAt == null || document.documentId != change.documentId
         ? null
-        : prepare(session.uid, change.documentId, document.data);
+        : prepare(session.uid, change.documentId, document.documentData);
+
     if (incoming == null) {
       LoggerService.error(
         'Invalid document returned while confirming a training deletion.',
       );
       return false;
     }
-    if (!incoming.isDeleted) return false;
+    final isNotDeleted = !incoming.isDeleted;
+    if (isNotDeleted) return false;
     await _commit(
       session,
-      () => _apply(session.uid, change.collection, change.documentId, incoming),
+      () => _applyRemoteDocument(
+        session.uid,
+        change.collection,
+        change.documentId,
+        incoming,
+      ),
     );
     return true;
   }
 
   Future<void> _pull(_Session session, String collection) async {
-    final previous = await _metadata.read(session.uid, collection);
+    final previous = await _metadata.readLastPulledAt(session.uid, collection);
     if (!_canUseNetwork(session)) {
       session.pulls.add(collection);
       return;
     }
-    final documents = await _cloud.pull(session.uid, collection, previous);
+    final documents = await _cloud.pullDocuments(
+      session.uid,
+      collection,
+      previous,
+    );
     if (documents.isEmpty) return;
 
     final prepare = _collections[collection]!;
     await _commit(session, () async {
       var latest = previous;
-      var canAdvance = true;
+
+      var canAdvanceCheckpoint = true;
+
       var invalidCount = 0;
+
       for (final document in documents) {
         final timestamp = document.updatedAt;
         if (timestamp == null) {
-          canAdvance = false;
+          canAdvanceCheckpoint = false;
           invalidCount++;
           continue;
         }
         if (latest == null || timestamp > latest) latest = timestamp;
-        final incoming = prepare(session.uid, document.id, document.data);
+        final incoming = prepare(
+          session.uid,
+          document.documentId,
+          document.documentData,
+        );
         if (incoming == null) {
+          canAdvanceCheckpoint = false;
           invalidCount++;
           continue;
         }
-        await _apply(session.uid, collection, document.id, incoming);
+        final handled = await _applyRemoteDocument(
+          session.uid,
+          collection,
+          document.documentId,
+          incoming,
+        );
+
+        if (!handled) {
+          canAdvanceCheckpoint = false;
+        }
       }
-      if (canAdvance && latest != null && latest != previous) {
-        await _metadata.save(session.uid, collection, latest);
+      if (canAdvanceCheckpoint && latest != null && latest != previous) {
+        await _metadata.saveLastPulledAt(session.uid, collection, latest);
       }
       if (invalidCount > 0) {
         LoggerService.error(
@@ -320,19 +374,27 @@ final class SyncService {
     });
   }
 
-  Future<void> _apply(
+  Future<bool> _applyRemoteDocument(
     String uid,
     String collection,
     String id,
     PreparedSyncDocument incoming,
   ) async {
-    if (!incoming.isDeleted && await _outbox.contains(uid, collection, id)) {
-      return;
+    final isDeleted = incoming.isDeleted;
+
+    if (!isDeleted) {
+      final hasLocalChange = await _outbox.hasLocalChange(uid, collection, id);
+
+      if (hasLocalChange) return false;
     }
+
     await incoming.apply();
-    if (incoming.isDeleted) {
-      await _outbox.removeForRemoteDeletion(uid, collection, id);
+
+    if (isDeleted) {
+      await _outbox.removeChangeForDeletedDocument(uid, collection, id);
     }
+
+    return true;
   }
 
   Future<void> _commit(_Session session, Future<void> Function() write) {
@@ -352,13 +414,6 @@ final class SyncService {
 
   void _requireCurrent(_Session session) {
     if (!_isCurrent(session)) throw const _SessionEnded();
-  }
-
-  void _stopWatchingInternet() {
-    final subscription = _internet;
-    _internet = null;
-    _online = false;
-    unawaited(subscription?.cancel());
   }
 
   void _retryLater() {
@@ -392,7 +447,7 @@ final class SyncService {
 }
 
 final class _Session {
-  _Session(this.uid, this.pulls);
+  _Session({required this.uid, required this.pulls});
 
   final String uid;
   final Set<String> pulls;

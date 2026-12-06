@@ -37,7 +37,7 @@ final class CustomExerciseMapper {
     );
   }
 
-  Map<String, Object?> toPayload(CustomExerciseRow row) {
+  Map<String, Object?> toSyncData(CustomExerciseRow row) {
     final deletedAt = row.deletedAt;
     return {
       'name': row.name,
@@ -50,7 +50,7 @@ final class CustomExerciseMapper {
     };
   }
 
-  CustomExercisesCompanion? fromRemote(
+  CustomExercisesCompanion? fromRemoteData(
     String uid,
     String id,
     Map<String, Object?> data,

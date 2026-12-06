@@ -30,7 +30,7 @@ void main() {
           .getSingle();
       expect(second.revision, isNot(first.revision));
       expect(second.documentId, exercise.exerciseId);
-      expect(storage.pending.decodePayload(second), {
+      expect(storage.pending.decodeDocumentData(second), {
         'name': 'Updated',
         'group': 'cardio',
         'trackingType': 'duration',
@@ -39,17 +39,17 @@ void main() {
         'createdAt': exercise.createdAt,
         'deletedAt': null,
       });
-      expect(await storage.pending.acknowledge(first), 0);
-      expect(await storage.pending.block(first), 0);
-      expect(await storage.pending.isCurrent(second), isTrue);
+      expect(await storage.pending.removeSyncedChange(first), 0);
+      expect(await storage.pending.markAsBlocked(first), 0);
+      expect(await storage.pending.isCurrentPendingChange(second), isTrue);
 
       await storage.repository.remove('account-a', exercise.exerciseId);
       final deleted = await storage.database
           .select(storage.database.pendingChanges)
           .getSingle();
       expect(deleted.revision, isNot(second.revision));
-      expect(storage.pending.decodePayload(deleted), {
-        ...storage.pending.decodePayload(second),
+      expect(storage.pending.decodeDocumentData(deleted), {
+        ...storage.pending.decodeDocumentData(second),
         'deletedAt': isA<DateTime>(),
       });
       expect(
@@ -126,13 +126,13 @@ void main() {
       await reopened.repository.watch('account-a', removed.exerciseId).first,
       isNull,
     );
-    final batch = await reopened.pending.readBatch('account-a', 32);
+    final batch = await reopened.pending.readPendingChanges('account-a', 32);
     expect(
       batch.map((row) => row.documentId),
       unorderedEquals([edited.exerciseId, removed.exerciseId]),
     );
     expect(
-      reopened.pending.decodePayload(
+      reopened.pending.decodeDocumentData(
         batch.singleWhere((row) => row.documentId == removed.exerciseId),
       )['deletedAt'],
       isA<DateTime>(),
@@ -140,7 +140,7 @@ void main() {
 
     reopened.auth.userId = 'account-b';
     expect(await reopened.repository.watchAll('account-b').first, isEmpty);
-    expect(await reopened.pending.readBatch('account-b', 32), isEmpty);
+    expect(await reopened.pending.readPendingChanges('account-b', 32), isEmpty);
     await expectLater(
       reopened.repository.watchAll('account-a').first,
       throwsStateError,
@@ -186,7 +186,10 @@ void main() {
       })!;
       await storage.database.transaction(live.apply);
       expect(await storage.repository.watch('account-a', id).first, isNull);
-      expect(await storage.pending.readBatch('account-a', 32), isEmpty);
+      expect(
+        await storage.pending.readPendingChanges('account-a', 32),
+        isEmpty,
+      );
       expect(
         (await storage.database
                 .select(storage.database.customExercises)
