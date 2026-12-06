@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../core/services/crashlytics_service.dart';
 import '../core/services/internet_connection_service.dart';
 import '../core/services/logger_service.dart';
 import '../core/storage/training_database.dart';
@@ -33,6 +34,7 @@ void bootstrap() {
         if (!firebaseInitialized) {
           await _initializeFirebase();
           firebaseInitialized = true;
+          CrashlyticsService.configure();
         }
         final dependencies = configureDependencies();
         final intro = dependencies<OnboardingIntroCompletion>();
