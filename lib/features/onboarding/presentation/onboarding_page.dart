@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/assets/app_assets.dart';
+import '../../../core/services/crashlytics_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/design_system/app_responsive_value.dart';
 import '../../../shared/design_system/app_text_scale_limits.dart';
@@ -47,7 +50,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
     setState(() => _saving = true);
     try {
       await widget.onComplete();
-    } on Exception {
+    } on Exception catch (error, stack) {
+      unawaited(
+        CrashlyticsService.recordHandledError(
+          error,
+          stack,
+          reason: 'onboarding_flag_write_failed',
+        ),
+      );
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(

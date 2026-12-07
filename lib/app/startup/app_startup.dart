@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/services/crashlytics_service.dart';
 import '../../core/services/logger_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../app.dart';
@@ -28,9 +31,16 @@ class _AppStartupState extends State<AppStartup> {
   Future<Widget> _prepare() async {
     try {
       return await widget.prepare();
-    } catch (error) {
+    } catch (error, stack) {
       LoggerService.warning(
         'App initialization failed (${error.runtimeType}).',
+      );
+      unawaited(
+        CrashlyticsService.recordHandledError(
+          error,
+          stack,
+          reason: 'app_prepare_failed',
+        ),
       );
       rethrow;
     }

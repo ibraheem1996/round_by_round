@@ -150,4 +150,41 @@ void main() {
       );
     },
   );
+
+  test('merges both sources by identity and keeps custom creation order', () {
+    final builtIn = catalog.firstWhere(
+      (e) => e.exerciseId == 'builtin:treadmill_run',
+    );
+    final name = builtIn.nameEn!;
+    final older = builtIn.copyWith(
+      exerciseId: 'custom_old',
+      source: ExerciseSource.custom,
+      customName: name,
+      createdAt: DateTime.utc(2026, 11, 28),
+      equipment: null,
+    );
+    final newer = older.copyWith(
+      exerciseId: 'custom_new',
+      createdAt: DateTime.utc(2026, 11, 29),
+    );
+    expect(queryCatalog([...catalog, older, newer, newer]).take(3), [
+      newer,
+      older,
+      queryCatalog(catalog).first,
+    ]);
+    final edited = older.copyWith(note: 'Changed');
+    expect(
+      queryCatalog(
+        [builtIn, edited, newer],
+        search: name,
+        groups: {ExerciseGroup.cardio},
+        equipment: {builtIn.equipment!},
+      ),
+      [newer, edited, builtIn],
+    );
+    expect(
+      queryCatalog([builtIn, older], groups: {ExerciseGroup.chest}),
+      isEmpty,
+    );
+  });
 }

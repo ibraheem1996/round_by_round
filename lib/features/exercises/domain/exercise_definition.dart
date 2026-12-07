@@ -24,7 +24,23 @@ enum ExerciseGroup {
   triceps,
   shoulders,
   other,
-  cardio,
+  cardio;
+
+  ExerciseActivity get activity =>
+      this == cardio ? ExerciseActivity.cardio : ExerciseActivity.strength;
+
+  List<ExerciseTrackingType> get trackingTypes => this == cardio
+      ? const [
+          ExerciseTrackingType.duration,
+          ExerciseTrackingType.durationDistance,
+        ]
+      : const [
+          ExerciseTrackingType.weightReps,
+          ExerciseTrackingType.repsOnly,
+          ExerciseTrackingType.bodyweightAddedReps,
+          ExerciseTrackingType.assistedReps,
+          ExerciseTrackingType.durationOptionalWeight,
+        ];
 }
 
 enum Equipment {
@@ -46,6 +62,9 @@ abstract class ExerciseDefinition with _$ExerciseDefinition {
     required ExerciseSource source,
     String? nameAr,
     String? nameEn,
+    String? customName,
+    String? note,
+    DateTime? createdAt,
     required List<String> aliases,
     required ExerciseActivity activity,
     required ExerciseTrackingType trackingType,
@@ -56,6 +75,7 @@ abstract class ExerciseDefinition with _$ExerciseDefinition {
   }) = _ExerciseDefinition;
 
   String displayName(String languageCode) =>
+      customName ??
       (languageCode == 'ar' ? nameAr ?? nameEn : nameEn ?? nameAr) ??
       exerciseId;
 }

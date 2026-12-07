@@ -7,6 +7,8 @@ import '../features/account_setup/presentation/account_setup_page.dart';
 import '../features/authentication/presentation/login/login_cubit.dart';
 import '../features/authentication/presentation/login/login_page.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
+import '../features/exercises/presentation/custom/custom_exercise_cubit.dart';
+import '../features/exercises/presentation/custom/custom_exercise_page.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_page.dart';
 import '../features/exercises/presentation/details/exercise_detail_placeholder_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
@@ -19,7 +21,8 @@ import 'startup/startup_page.dart';
 
 GoRouter createAppRouter({
   required AppEntryCubit entry,
-  required ExerciseCatalogCubit Function() createExerciseCatalog,
+  required ExerciseCatalogCubit Function(String uid) createExerciseCatalog,
+  required CustomExerciseCubit Function(String uid) createCustomExercise,
   required LoginCubit Function() createLogin,
   required AccountSetupCubit Function(String uid) createAccountSetup,
 }) {
@@ -48,17 +51,63 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: AppRoutes.exerciseCatalog,
-        builder: (_, _) => BlocProvider(
-          create: (_) => createExerciseCatalog()..load(),
-          child: const ExerciseCatalogPage(),
+        name: 'exercise-catalog',
+        builder: (_, _) => _forReadyAccount(
+          (uid) => BlocProvider(
+            create: (_) => createExerciseCatalog(uid)..load(),
+            child: const ExerciseCatalogPage(),
+          ),
         ),
         routes: [
           GoRoute(
+            name: 'exercise-create',
+            path: 'new',
+            builder: (_, _) => _forReadyAccount(
+              (uid) => BlocProvider(
+                create: (_) => createCustomExercise(uid),
+                child: const CustomExercisePage(
+                  mode: CustomExerciseMode.create,
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
             name: 'exercise-details',
             path: ':exerciseId',
-            builder: (_, state) => ExerciseDetailPlaceholderPage(
-              exerciseId: state.pathParameters['exerciseId']!,
-            ),
+            builder: (_, state) {
+              final id = state.pathParameters['exerciseId']!;
+              if (!id.startsWith('custom_')) {
+                return ExerciseDetailPlaceholderPage(exerciseId: id);
+              }
+              return _forReadyAccount(
+                (uid) => BlocProvider(
+                  create: (_) => createCustomExercise(uid)..load(id),
+                  child: const CustomExercisePage(
+                    mode: CustomExerciseMode.details,
+                  ),
+                ),
+              );
+            },
+            routes: [
+              GoRoute(
+                name: 'exercise-edit',
+                path: 'edit',
+                builder: (_, state) {
+                  final id = state.pathParameters['exerciseId']!;
+                  if (!id.startsWith('custom_')) {
+                    return ExerciseDetailPlaceholderPage(exerciseId: id);
+                  }
+                  return _forReadyAccount(
+                    (uid) => BlocProvider(
+                      create: (_) => createCustomExercise(uid)..load(id),
+                      child: const CustomExercisePage(
+                        mode: CustomExerciseMode.edit,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -131,3 +180,14 @@ void refreshAppRoute(GoRouter router, EntryDestination destination) {
   // Replace the stack when the entry gate changes the destination.
   if (redirect != null) router.go(redirect);
 }
+
+Widget _forReadyAccount(Widget Function(String uid) build) =>
+    BlocSelector<AppEntryCubit, AppEntryState, String?>(
+      selector: (state) => switch (state) {
+        EntryReady(:final uid) => uid,
+        _ => null,
+      },
+      builder: (_, uid) => uid == null
+          ? const StartupPage(checkingAccount: true)
+          : KeyedSubtree(key: ValueKey(uid), child: build(uid)),
+    );

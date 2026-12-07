@@ -18,6 +18,43 @@ service cloud.firestore {
       allow update: if isOwner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bodyWeightKg'])
         && validWeight();
+
+      match /customExercises/{exerciseId} {
+        function validExercise() {
+          let exercise = request.resource.data;
+          let fields = [
+            'name', 'group', 'trackingType', 'equipment', 'note', 'createdAt', 'deletedAt', 'updatedAt'
+          ];
+          return exerciseId.matches('custom_[A-Za-z0-9]{20}')
+            && exercise.keys().hasAll(fields) && exercise.keys().hasOnly(fields)
+            && exercise.name is string && exercise.name.matches('.*\\S.*')
+            && (exercise.note == null || exercise.note is string)
+            && (exercise.equipment == null || exercise.equipment in [
+              'machines', 'noEquipment', 'dumbbell', 'barbell', 'resistanceBand', 'kettlebell', 'other'
+            ])
+            && exercise.createdAt is timestamp
+            && (exercise.deletedAt == null || exercise.deletedAt is timestamp)
+            && exercise.updatedAt is timestamp && exercise.updatedAt == request.time
+            && (
+              (exercise.group == 'cardio' && exercise.trackingType in ['duration', 'durationDistance'])
+              || (exercise.group in ['chest', 'back', 'legs', 'biceps', 'triceps', 'shoulders', 'other']
+                && exercise.trackingType in [
+                  'weightReps', 'repsOnly', 'bodyweightAddedReps', 'assistedReps', 'durationOptionalWeight'
+                ])
+            );
+        }
+
+        function validUpdate() {
+          let changed = request.resource.data.diff(resource.data).affectedKeys();
+          return (resource.data.deletedAt == null && changed.hasOnly([
+            'name', 'group', 'trackingType', 'equipment', 'note', 'deletedAt', 'updatedAt'
+          ])) || (resource.data.deletedAt != null && changed.hasOnly(['updatedAt']));
+        }
+
+        allow get, list: if isOwner();
+        allow create: if isOwner() && validExercise();
+        allow update: if isOwner() && validExercise() && validUpdate();
+      }
     }
   }
 }

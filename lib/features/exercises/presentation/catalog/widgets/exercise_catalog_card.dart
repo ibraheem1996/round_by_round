@@ -78,6 +78,8 @@ class ExerciseCatalogCard extends StatelessWidget {
                               _CardLabel(groupLabel(l, exercise.group)),
                               if (exercise.equipment case final value?)
                                 _CardLabel(equipmentLabel(l, value)),
+                              if (exercise.source == ExerciseSource.custom)
+                                _CardLabel(l.customExerciseBadge),
                             ],
                           ),
                         ],

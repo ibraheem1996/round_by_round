@@ -1,0 +1,542 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:round_by_round/app/sync/sync_service.dart';
+import 'package:round_by_round/core/storage/tables/pending_changes.dart';
+import 'package:round_by_round/core/storage/training_database.dart';
+import 'package:round_by_round/core/sync/firestore_sync_data_source.dart';
+import 'package:round_by_round/core/sync/pending_changes_data_source.dart';
+import 'package:round_by_round/core/sync/sync_metadata_data_source.dart';
+import 'package:round_by_round/features/exercises/data/custom_exercise_local_data_source.dart';
+import 'package:round_by_round/features/exercises/data/custom_exercise_mapper.dart';
+
+const _collection = CustomExerciseLocalDataSource.collection;
+const _first = 'custom_00000000000000000001';
+const _second = 'custom_00000000000000000002';
+const _third = 'custom_00000000000000000003';
+const _fourth = 'custom_00000000000000000004';
+
+void main() {
+  for (final rejectOld in [false, true]) {
+    testWidgets(
+      'keeps a newer revision when the old write ${rejectOld ? 'is rejected' : 'succeeds'}',
+      (tester) async {
+        final app = _Fixture();
+        addTearDown(app.close);
+        final oldWrite = Completer<bool>();
+        final newWrite = Completer<bool>();
+        app.cloud.onWrite = (_, _, id, payload) async =>
+            payload['name'] == 'Old' ? oldWrite.future : newWrite.future;
+
+        await app.savePending('a', _first, _payload('Old'));
+        app.start();
+        await tester.pump();
+        expect(app.cloud.operations, ['write a/$_first Old']);
+
+        await app.savePending('a', _first, _payload('New'));
+        final current = (await app.pending.readPendingChanges('a', 32)).single;
+        await tester.pump();
+        expect(app.cloud.operations, hasLength(1));
+        if (rejectOld) {
+          oldWrite.completeError(
+            const FirestoreSyncFailure('invalid-argument'),
+          );
+        } else {
+          oldWrite.complete(true);
+        }
+
+        await tester.pump();
+        expect(app.cloud.operations, [
+          'write a/$_first Old',
+          'pull a/$_collection null',
+          'write a/$_first New',
+        ]);
+        expect(await app.pending.isCurrentPendingChange(current), isTrue);
+        newWrite.complete(true);
+        await tester.pump();
+        expect(await app.pending.readPendingChanges('a', 32), isEmpty);
+      },
+    );
+  }
+
+  testWidgets(
+    'retains offline work and throttles push failures despite outbox notifications',
+    (tester) async {
+      final app = _Fixture()..internet.value = false;
+      addTearDown(app.close);
+      var fail = true;
+      app.cloud.onWrite = (_, _, id, _) async {
+        if (id == _second && fail) {
+          throw const FirestoreSyncFailure('unavailable');
+        }
+        return true;
+      };
+      app.cloud.onPull = (_, _, _) async => [
+        (
+          documentId: _third,
+          updatedAt: 50,
+          documentData: _payload('Cloud edit'),
+        ),
+      ];
+      for (final id in [_first, _second, _third]) {
+        await app.savePending('a', id, _payload(id));
+      }
+      final first = (await app.pending.readPendingChanges('a', 1)).single;
+      await app.pending.markAsBlocked(first);
+      app.start();
+      await tester.pump(const Duration(minutes: 1));
+
+      expect(app.cloud.operations, isEmpty);
+      expect(await app.pending.isCurrentPendingChange(first), isTrue);
+
+      app.internet.value = true;
+      await tester.pump();
+      expect(app.cloud.operations, [
+        'write a/$_first $_first',
+        'write a/$_second $_second',
+        'pull a/$_collection null',
+      ]);
+      expect(await app.read(_third), isNull);
+      expect(await app.metadata.readLastPulledAt('a', _collection), isNull);
+      await app.savePending('a', _fourth, _payload(_fourth));
+      await tester.pump(const Duration(seconds: 29));
+      expect(app.cloud.operations, hasLength(3));
+      await tester.pump(const Duration(seconds: 1));
+      expect(app.cloud.operations.last, 'write a/$_second $_second');
+      expect(app.cloud.operations, hasLength(4));
+
+      app.internet.value = false;
+      await tester.pump(const Duration(minutes: 2));
+      expect(app.cloud.operations, hasLength(4));
+      fail = false;
+      app.internet.value = true;
+      await tester.pump();
+      expect(app.cloud.operations.skip(4), [
+        'write a/$_second $_second',
+        'write a/$_third $_third',
+        'write a/$_fourth $_fourth',
+      ]);
+
+      await app.savePending('a', _first, _payload('Again'));
+      await tester.pump();
+      expect(app.cloud.operations.last, 'write a/$_first Again');
+    },
+  );
+
+  testWidgets('blocks a malformed outbox entry and continues the batch', (
+    tester,
+  ) async {
+    final app = _Fixture();
+    addTearDown(app.close);
+    await app.savePending('a', _first, _payload('Malformed'));
+    final invalid = (await app.pending.readPendingChanges('a', 1)).single;
+    await app.database.customStatement(
+      'UPDATE pending_changes SET payload = ? WHERE revision = ?',
+      ['{', invalid.revision],
+    );
+    await app.savePending('a', _second, _payload('Valid'));
+
+    app.start();
+    await tester.pump();
+
+    expect(app.cloud.operations, [
+      'write a/$_second Valid',
+      'pull a/$_collection null',
+    ]);
+    final blocked = await app.database
+        .select(app.database.pendingChanges)
+        .getSingle();
+    expect(blocked.revision, invalid.revision);
+    expect(blocked.status, PendingChangeStatus.blocked);
+  });
+
+  test('listens for connectivity until the sync service stops', () {
+    final app = _Fixture();
+    addTearDown(app.close);
+
+    expect(app.internet.isObserved, isTrue);
+    app.service.setLifecycle(AppLifecycleState.paused);
+    expect(app.internet.isObserved, isTrue);
+
+    app.service.stop();
+    expect(app.internet.isObserved, isFalse);
+  });
+
+  testWidgets(
+    'pauses networking when inactive and pulls only after backgrounding',
+    (tester) async {
+      final app = _Fixture();
+      addTearDown(app.close);
+      app.start();
+      await tester.pump();
+      expect(app.cloud.operations, ['pull a/$_collection null']);
+
+      app.service.setLifecycle(AppLifecycleState.inactive);
+      await app.savePending('a', _first, _payload('Saved'));
+      await tester.pump();
+
+      expect(app.cloud.operations, hasLength(1));
+
+      app.service.setLifecycle(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(app.cloud.operations, [
+        'pull a/$_collection null',
+        'write a/$_first Saved',
+      ]);
+
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+      ]) {
+        app.service.setLifecycle(state);
+      }
+      await tester.pump();
+      expect(app.cloud.operations, hasLength(2));
+
+      app.service.setLifecycle(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(app.cloud.operations, [
+        'pull a/$_collection null',
+        'write a/$_first Saved',
+        'pull a/$_collection null',
+      ]);
+    },
+  );
+
+  test('reactivates blocked once per session and discards a late result after account change', () async {
+    final app = _Fixture();
+    addTearDown(app.close);
+    final initialPull = Completer<void>();
+    final resumedPull = Completer<void>();
+    final nextAccountPull = Completer<void>();
+    final delayedWrite = Completer<bool>();
+    final replayStarted = Completer<void>();
+    var sendsForA = 0;
+    app.cloud.onWrite = (uid, _, _, _) async {
+      if (uid != 'a') return true;
+      sendsForA++;
+      if (sendsForA == 1) {
+        throw const FirestoreSyncFailure('invalid-argument');
+      }
+      replayStarted.complete();
+      return delayedWrite.future;
+    };
+    app.cloud.onPull = (uid, _, _) async {
+      if (uid == 'b') {
+        nextAccountPull.complete();
+      } else if (!initialPull.isCompleted) {
+        initialPull.complete();
+      } else {
+        resumedPull.complete();
+      }
+      return [];
+    };
+
+    await app.savePending('a', _first, _payload('A'));
+    final blocked = (await app.pending.readPendingChanges('a', 32)).single;
+    await app.pending.markAsBlocked(blocked);
+    await app.savePending('b', _second, _payload('B'));
+    app.start();
+    await initialPull.future;
+    expect(sendsForA, 1);
+    expect(await app.pending.hasLocalChange('a', _collection, _first), isTrue);
+
+    app.service.setAccount('a');
+    app.service.setLifecycle(AppLifecycleState.paused);
+    app.service.setLifecycle(AppLifecycleState.resumed);
+    await resumedPull.future;
+    expect(sendsForA, 1);
+    app.service.setAccount(null);
+    app.service.setAccount('a');
+    await replayStarted.future;
+    expect(sendsForA, 2);
+    expect(await app.pending.isCurrentPendingChange(blocked), isTrue);
+
+    app.currentUid = 'b';
+    app.service.setAccount('b');
+    expect(
+      (await app.pending.readPendingChanges('b', 32)).single.documentId,
+      _second,
+    );
+    expect(
+      app.cloud.operations.where((event) => event.startsWith('write b')),
+      isEmpty,
+    );
+    delayedWrite.complete(true);
+    await nextAccountPull.future;
+    expect(await app.pending.isCurrentPendingChange(blocked), isTrue);
+    expect(await app.pending.readPendingChanges('b', 32), isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 10)));
+
+  testWidgets(
+    'applies confirmed deletion and protects requests from malformed or live data',
+    (tester) async {
+      final app = _Fixture();
+      addTearDown(app.close);
+      app.cloud.onWrite = (_, _, _, _) async =>
+          throw const FirestoreSyncFailure('invalid-argument');
+      final tombstone = {
+        ..._payload('Deleted'),
+        'deletedAt': DateTime.utc(2026, 2),
+      };
+      await app.seed(_first, _payload('Local edit'));
+      await app.seed(_second, tombstone);
+      await app.seed(_third, _payload('Keep me'));
+      await app.savePending('a', _first, _payload('Local edit'));
+      await app.savePending('a', _second, tombstone);
+      await app.savePending('a', _third, _payload('Keep me'));
+      await app.metadata.saveLastPulledAt('a', _collection, 5);
+      var pulls = 0;
+      app.cloud.onPull = (_, _, _) async {
+        if (pulls++ > 0) {
+          return [
+            (
+              documentId: _fourth,
+              updatedAt: 25,
+              documentData: _payload('Updated'),
+            ),
+            (documentId: _first, updatedAt: null, documentData: tombstone),
+          ];
+        }
+        return [
+          (documentId: _second, updatedAt: 11, documentData: tombstone),
+          (
+            documentId: _third,
+            updatedAt: 20,
+            documentData: {...tombstone, 'name': 5},
+          ),
+          (documentId: _fourth, updatedAt: 12, documentData: _payload('New')),
+        ];
+      };
+
+      app.start();
+      await tester.pump();
+      expect(await app.metadata.readLastPulledAt('a', _collection), 5);
+      expect(
+        await app.pending.hasLocalChange('a', _collection, _first),
+        isTrue,
+      );
+      expect(
+        await app.pending.hasLocalChange('a', _collection, _second),
+        isFalse,
+      );
+      expect(
+        await app.pending.hasLocalChange('a', _collection, _third),
+        isTrue,
+      );
+      expect((await app.read(_first))?.name, 'Local edit');
+      expect(await app.read(_second), isNull);
+      expect((await app.read(_third))?.name, 'Keep me');
+
+      app.service.setLifecycle(AppLifecycleState.paused);
+      app.service.setLifecycle(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(app.cloud.operations.last, 'pull a/$_collection 5');
+      expect((await app.read(_fourth))?.name, 'Updated');
+      expect(await app.metadata.readLastPulledAt('a', _collection), 5);
+      expect(
+        await app.pending.hasLocalChange('a', _collection, _first),
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets(
+    'a rejected push can confirm a tombstone without moving the pull checkpoint',
+    (tester) async {
+      final app = _Fixture();
+      addTearDown(app.close);
+      await app.seed(_first, _payload('Local edit'));
+      await app.savePending('a', _first, _payload('Local edit'));
+      await app.metadata.saveLastPulledAt('a', _collection, 55);
+      app.cloud.onWrite = (_, _, _, _) async =>
+          throw const FirestoreSyncFailure('permission-denied');
+      app.cloud.onRead = (_, _, id) async => (
+        documentId: id,
+        updatedAt: 1000,
+        documentData: {
+          ..._payload('Tombstone'),
+          'deletedAt': DateTime.utc(2026, 2),
+        },
+      );
+
+      app.start();
+      await tester.pump();
+      expect(app.cloud.operations, [
+        'write a/$_first Local edit',
+        'read a/$_first',
+        'pull a/$_collection 55',
+      ]);
+      expect(await app.read(_first), isNull);
+      expect(
+        await app.pending.hasLocalChange('a', _collection, _first),
+        isFalse,
+      );
+      expect(await app.metadata.readLastPulledAt('a', _collection), 55);
+    },
+  );
+
+  testWidgets(
+    'a failed checkpoint rolls back its collection and retries only that collection',
+    (tester) async {
+      final app = _Fixture(otherCollection: 'other');
+      addTearDown(app.close);
+      await app.database.customStatement('''
+        CREATE TRIGGER fail_checkpoint BEFORE INSERT ON sync_metadata
+        WHEN new.collection = 'customExercises'
+        BEGIN
+          SELECT RAISE(ABORT, 'test checkpoint failure');
+        END
+      ''');
+      app.cloud.onPull = (_, collection, _) async => [
+        (
+          documentId: collection == _collection ? _first : _second,
+          updatedAt: 15,
+          documentData: _payload(collection),
+        ),
+      ];
+      app.start();
+      await tester.pump();
+      expect(await app.read(_first), isNull);
+      expect(await app.metadata.readLastPulledAt('a', _collection), isNull);
+      expect(await app.metadata.readLastPulledAt('a', 'other'), 15);
+      expect((await app.read(_second))?.name, 'other');
+      await app.database.customStatement('DROP TRIGGER fail_checkpoint');
+
+      await tester.pump(const Duration(seconds: 30));
+      expect(await app.metadata.readLastPulledAt('a', _collection), 15);
+      expect(app.cloud.operations, [
+        'pull a/$_collection null',
+        'pull a/other null',
+        'pull a/$_collection null',
+      ]);
+    },
+  );
+}
+
+Map<String, Object?> _payload(String name) => {
+  'name': name,
+  'group': 'cardio',
+  'trackingType': 'duration',
+  'equipment': null,
+  'note': null,
+  'createdAt': DateTime.utc(2026),
+  'deletedAt': null,
+};
+
+final class _Fixture {
+  _Fixture({String? otherCollection}) {
+    pending = PendingChangesDataSource(database);
+    metadata = SyncMetadataDataSource(database);
+    local = CustomExerciseLocalDataSource(
+      database,
+      pending,
+      CustomExerciseMapper(),
+    );
+    service = SyncService(
+      database: database,
+      outbox: pending,
+      metadata: metadata,
+      cloud: cloud,
+      collections: {
+        _collection: local.prepareIncoming,
+        ?otherCollection: local.prepareIncoming,
+      },
+      currentUserId: () => currentUid,
+      internetStatus: internet,
+    );
+  }
+
+  final database = TrainingDatabase(NativeDatabase.memory());
+  final cloud = _Cloud();
+  final internet = _InternetStatus();
+  late final PendingChangesDataSource pending;
+  late final SyncMetadataDataSource metadata;
+  late final CustomExerciseLocalDataSource local;
+  late final SyncService service;
+  String? currentUid = 'a';
+
+  void start() {
+    service.setAccount(currentUid);
+    service.setLifecycle(AppLifecycleState.resumed);
+  }
+
+  Future<void> savePending(String uid, String id, Map<String, Object?> data) =>
+      pending.savePendingChange(
+        uid: uid,
+        collection: _collection,
+        documentId: id,
+        documentData: data,
+      );
+
+  Future<CustomExerciseRow?> read(String id) =>
+      (database.select(database.customExercises)..where(
+            (row) =>
+                row.uid.equals('a') &
+                row.exerciseId.equals(id) &
+                row.deletedAt.isNull(),
+          ))
+          .getSingleOrNull();
+
+  Future<void> seed(String id, Map<String, Object?> data) =>
+      database.transaction(local.prepareIncoming('a', id, data)!.apply);
+
+  Future<void> close() async {
+    service.stop();
+    internet.dispose();
+    await database.close();
+  }
+}
+
+final class _InternetStatus extends ValueNotifier<bool> {
+  _InternetStatus() : super(true);
+
+  bool get isObserved => hasListeners;
+}
+
+final class _Cloud implements FirestoreSyncDataSource {
+  final operations = <String>[];
+  Future<bool> Function(String, String, String, Map<String, Object?>)? onWrite;
+  Future<List<CloudSyncDocument>> Function(String, String, int?)? onPull;
+  Future<CloudSyncDocument?> Function(String, String, String)? onRead;
+
+  @override
+  Future<bool> writeDocument({
+    required String uid,
+    required String collection,
+    required String documentId,
+    required Map<String, Object?> documentData,
+    required bool Function() canStartWrite,
+  }) async {
+    if (!canStartWrite()) return false;
+    operations.add('write $uid/$documentId ${documentData['name']}');
+    return await onWrite?.call(uid, collection, documentId, documentData) ??
+        true;
+  }
+
+  @override
+  Future<List<CloudSyncDocument>> pullDocuments(
+    String uid,
+    String collection,
+    int? lastPulledAt,
+  ) async {
+    operations.add('pull $uid/$collection $lastPulledAt');
+    return await onPull?.call(uid, collection, lastPulledAt) ?? [];
+  }
+
+  @override
+  Future<CloudSyncDocument?> readDocument(
+    String uid,
+    String collection,
+    String id,
+  ) async {
+    operations.add('read $uid/$id');
+    return await onRead?.call(uid, collection, id);
+  }
+}

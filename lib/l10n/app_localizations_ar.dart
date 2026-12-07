@@ -221,4 +221,72 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get exerciseLegs => 'الأرجل';
+
+  @override
+  String get customExerciseBadge => 'خاص';
+
+  @override
+  String get customExerciseCreate => 'إنشاء تمرين';
+
+  @override
+  String get customExerciseEdit => 'تعديل التمرين';
+
+  @override
+  String get customExerciseDelete => 'حذف التمرين';
+
+  @override
+  String get customExerciseDeleteConfirm =>
+      'هل تريد حذف هذا التمرين من المكتبة؟';
+
+  @override
+  String get customExerciseName => 'اسم التمرين';
+
+  @override
+  String get customExerciseGroup => 'مجموعة التمرين';
+
+  @override
+  String get customExerciseTracking => 'نوع التتبع';
+
+  @override
+  String get customExerciseSave => 'حفظ';
+
+  @override
+  String get customExerciseNote => 'ملاحظة شخصية';
+
+  @override
+  String get customExerciseRequired => 'مطلوب';
+
+  @override
+  String get customExerciseChoose => 'اختر';
+
+  @override
+  String get customExerciseUnspecifiedEquipment => 'غير محددة';
+
+  @override
+  String get customExerciseUnavailable =>
+      'هذا التمرين غير متاح على هذا الجهاز.';
+
+  @override
+  String get customExerciseActionFailed => 'تعذّر حفظ التغيير على هذا الجهاز.';
+
+  @override
+  String get trackingWeightReps => 'وزن وتكرارات';
+
+  @override
+  String get trackingRepsOnly => 'تكرارات فقط';
+
+  @override
+  String get trackingBodyweightAdded => 'وزن الجسم ووزن إضافي وتكرارات';
+
+  @override
+  String get trackingAssisted => 'وزن مساعدة وتكرارات';
+
+  @override
+  String get trackingDurationOptionalWeight => 'مدة ووزن اختياري';
+
+  @override
+  String get trackingDuration => 'مدة';
+
+  @override
+  String get trackingDurationDistance => 'مدة ومسافة';
 }

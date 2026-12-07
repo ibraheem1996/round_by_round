@@ -22,3 +22,15 @@ String equipmentLabel(AppLocalizations l, Equipment equipment) =>
       Equipment.kettlebell => l.equipmentKettlebell,
       Equipment.other => l.equipmentOther,
     };
+
+String trackingLabel(AppLocalizations l, ExerciseTrackingType type) =>
+    switch (type) {
+      ExerciseTrackingType.weightReps => l.trackingWeightReps,
+      ExerciseTrackingType.repsOnly => l.trackingRepsOnly,
+      ExerciseTrackingType.bodyweightAddedReps => l.trackingBodyweightAdded,
+      ExerciseTrackingType.assistedReps => l.trackingAssisted,
+      ExerciseTrackingType.durationOptionalWeight =>
+        l.trackingDurationOptionalWeight,
+      ExerciseTrackingType.duration => l.trackingDuration,
+      ExerciseTrackingType.durationDistance => l.trackingDurationDistance,
+    };

@@ -10,6 +10,7 @@ import 'package:round_by_round/features/exercises/presentation/details/exercise_
 
 import '../../support/mock_device_orientation.dart';
 import '../../support/test_auth_gateway.dart';
+import '../../support/test_custom_exercise_repository.dart';
 import '../../support/test_preferences.dart';
 
 void main() {
@@ -28,7 +29,11 @@ void main() {
         testApp(
           TestPreferences(completed: true),
           auth,
-          createExerciseCatalog: () => ExerciseCatalogCubit(repository),
+          createExerciseCatalog: (uid) => ExerciseCatalogCubit(
+            repository,
+            TestCustomExerciseRepository(),
+            uid,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -89,12 +94,16 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final auth = TestAuthGateway(userId: 'owner');
     addTearDown(auth.close);
-    final cubit = ExerciseCatalogCubit(repository);
+    final cubit = ExerciseCatalogCubit(
+      repository,
+      TestCustomExerciseRepository(),
+      'user',
+    );
     await tester.pumpWidget(
       testApp(
         TestPreferences(completed: true),
         auth,
-        createExerciseCatalog: () => cubit,
+        createExerciseCatalog: (_) => cubit,
       ),
     );
     await tester.pumpAndSettle();
@@ -129,6 +138,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(scaleFor(find.byType(Card).first), 2);
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('إنشاء تمرين'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'اسم التمرين'), findsOneWidget);
+    tester.view.physicalSize = const Size(610, 320);
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, 'حفظ');
+    await tester.scrollUntilVisible(
+      save,
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    expect(save.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -146,7 +171,11 @@ void main() {
         testApp(
           TestPreferences(completed: true),
           auth,
-          createExerciseCatalog: () => ExerciseCatalogCubit(failing),
+          createExerciseCatalog: (uid) => ExerciseCatalogCubit(
+            failing,
+            TestCustomExerciseRepository(),
+            uid,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -160,6 +189,99 @@ void main() {
       await tester.enterText(find.byType(TextField), 'zzzzzz');
       await tester.pumpAndSettle();
       expect(find.text('No matching exercises'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'creates, edits and deletes a custom exercise without losing a failed draft',
+    (tester) async {
+      final auth = TestAuthGateway(userId: 'owner');
+      final custom = TestCustomExerciseRepository()..failSave = true;
+      addTearDown(auth.close);
+      tester.platformDispatcher.localesTestValue = const [Locale('en')];
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(
+        testApp(
+          TestPreferences(completed: true),
+          auth,
+          customExercises: custom,
+          createExerciseCatalog: (uid) =>
+              ExerciseCatalogCubit(repository, custom, uid),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Create exercise'));
+      await tester.pumpAndSettle();
+      final name = find.widgetWithText(TextFormField, 'Exercise name');
+      final note = find.widgetWithText(TextFormField, 'Personal note');
+      await tester.enterText(name, 'Morning walk');
+      await tester.tap(find.widgetWithText(ListTile, 'Exercise group'));
+      await tester.pumpAndSettle();
+      final cardio = find.widgetWithText(ListTile, 'Cardio');
+      await tester.scrollUntilVisible(
+        cardio,
+        160,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.ensureVisible(cardio);
+      await tester.pumpAndSettle();
+      await tester.tap(cardio);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Tracking type'));
+      await tester.pumpAndSettle();
+      expect(find.text('Weight and reps'), findsNothing);
+      await tester.tap(find.text('Duration and distance'));
+      await tester.pumpAndSettle();
+      await tester.enterText(note, 'A private note');
+      final save = find.widgetWithText(FilledButton, 'Save');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Could not save the change on this device.'),
+        findsOneWidget,
+      );
+      expect(find.text('Morning walk'), findsOneWidget);
+      expect(find.text('A private note'), findsOneWidget);
+
+      custom.failSave = false;
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('211 exercises'), findsOneWidget);
+      expect(find.text('Custom'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Morning walk');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(Card, 'Morning walk'));
+      await tester.pumpAndSettle();
+      expect(find.text('A private note'), findsOneWidget);
+
+      await tester.tap(find.text('Edit exercise'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(note);
+      await tester.enterText(note, '');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('A private note'), findsNothing);
+
+      await tester.tap(find.text('Delete exercise'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Morning walk'), findsOneWidget);
+      await tester.tap(find.text('Delete exercise'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(TextButton, 'Delete exercise'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No matching exercises'), findsOneWidget);
+      expect(find.text('Morning walk'), findsOneWidget);
     },
   );
 }
