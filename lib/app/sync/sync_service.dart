@@ -511,7 +511,7 @@ final class SyncService {
     }
     LoggerService.error(
       'Training sync $context failed (${error.runtimeType}).',
-      null,
+      error,
       stack,
     );
     final reason = switch (operation) {

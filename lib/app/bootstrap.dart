@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/services/crashlytics_service.dart';
 import '../core/services/internet_connection_service.dart';
-import '../core/services/logger_service.dart';
 import '../core/storage/training_database.dart';
 import '../core/sync/firestore_sync_data_source.dart';
 import '../core/sync/pending_changes_data_source.dart';
@@ -36,6 +35,7 @@ void bootstrap() {
           firebaseInitialized = true;
           CrashlyticsService.configure();
         }
+        // await resetDatabase();
         final dependencies = configureDependencies();
         final intro = dependencies<OnboardingIntroCompletion>();
         final introCompleted = await intro.read();
@@ -81,11 +81,5 @@ void bootstrap() {
 }
 
 Future<void> _initializeFirebase() async {
-  final firebaseApp = await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  LoggerService.info(
-    'Firebase initialized for ${firebaseApp.options.projectId} '
-    '(${firebaseApp.options.appId}).',
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 }
