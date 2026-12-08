@@ -29,6 +29,14 @@ android {
         manifestPlaceholders["crashlyticsCollectionEnabled"] = "false"
     }
 
+    signingConfigs {
+    getByName("debug") {
+        storeFile = file(
+            "${System.getProperty("user.home")}/.android/debug.keystore"
+        )
+    }
+}
+
     buildTypes {
         release {
             manifestPlaceholders["crashlyticsCollectionEnabled"] = "true"
