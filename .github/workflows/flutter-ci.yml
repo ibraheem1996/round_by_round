@@ -129,12 +129,12 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
       - name: Distribute APK
-        env:
-          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
         run: |
+          APP_ID=$(jq -r '.client[0].client_info.mobilesdk_app_id' android/app/google-services.json)
+
           firebase appdistribution:distribute \
             build/app/outputs/flutter-apk/app-release.apk \
-            --app "$FIREBASE_APP_ID" \
+            --app "$APP_ID" \
             --groups "internal-testers" \
             --release-notes-file release-notes.txt
 
