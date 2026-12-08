@@ -106,5 +106,42 @@
   "trackingAssisted": "Assistance and reps",
   "trackingDurationOptionalWeight": "Duration and optional weight",
   "trackingDuration": "Duration",
-  "trackingDurationDistance": "Duration and distance"
+  "trackingDurationDistance": "Duration and distance",
+  "workoutStartTitle": "Workout",
+  "routinesTitle": "My routines",
+  "routineCount": "{count, plural, one{1 routine} other{{count} routines}}",
+  "@routineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "routineCreate": "Create routine",
+  "routineEdit": "Edit routine",
+  "routineDelete": "Delete routine",
+  "routineRetry": "Retry",
+  "routineSave": "Save",
+  "routineName": "Routine name",
+  "routineNameRequired": "Enter a routine name.",
+  "routineEmpty": "No routines yet",
+  "routineEmptyHint": "Create a routine to start planning your workouts.",
+  "routineListLoadFailed": "Couldn’t load your routines.",
+  "routineLoadFailed": "Couldn’t load this routine.",
+  "routineUnavailable": "This routine is unavailable.",
+  "routineSaveFailed": "Couldn’t save the routine. Try again.",
+  "routineDeleteFailed": "Couldn’t delete the routine. Try again.",
+  "routineDeleteConfirm": "Delete “{name}”?",
+  "@routineDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "routineDiscardTitle": "Discard changes?",
+  "routineDiscardConfirm": "Your changes to this routine haven’t been saved.",
+  "routineDiscard": "Discard",
+  "routineKeepEditing": "Keep editing"
 }

@@ -289,4 +289,88 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get trackingDurationDistance => 'مدة ومسافة';
+
+  @override
+  String get workoutStartTitle => 'تمرين';
+
+  @override
+  String get routinesTitle => 'روتيناتي';
+
+  @override
+  String routineCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString روتين',
+      many: '$countString روتينًا',
+      few: '$countString روتينات',
+      two: 'روتينان',
+      one: 'روتين واحد',
+      zero: 'لا روتينات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineCreate => 'إنشاء روتين';
+
+  @override
+  String get routineEdit => 'تعديل الروتين';
+
+  @override
+  String get routineDelete => 'حذف الروتين';
+
+  @override
+  String get routineRetry => 'إعادة المحاولة';
+
+  @override
+  String get routineSave => 'حفظ';
+
+  @override
+  String get routineName => 'اسم الروتين';
+
+  @override
+  String get routineNameRequired => 'أدخل اسم الروتين.';
+
+  @override
+  String get routineEmpty => 'لا توجد روتينات بعد';
+
+  @override
+  String get routineEmptyHint => 'أنشئ روتينًا لتبدأ بتخطيط تمارينك.';
+
+  @override
+  String get routineListLoadFailed => 'تعذّر تحميل روتيناتك.';
+
+  @override
+  String get routineLoadFailed => 'تعذّر تحميل هذا الروتين.';
+
+  @override
+  String get routineUnavailable => 'هذا الروتين غير متاح.';
+
+  @override
+  String get routineSaveFailed => 'تعذّر حفظ الروتين. حاول مرة أخرى.';
+
+  @override
+  String get routineDeleteFailed => 'تعذّر حذف الروتين. حاول مرة أخرى.';
+
+  @override
+  String routineDeleteConfirm(String name) {
+    return 'هل تريد حذف «$name»؟';
+  }
+
+  @override
+  String get routineDiscardTitle => 'تجاهل التغييرات؟';
+
+  @override
+  String get routineDiscardConfirm => 'لم تُحفظ تغييراتك على هذا الروتين.';
+
+  @override
+  String get routineDiscard => 'تجاهل';
+
+  @override
+  String get routineKeepEditing => 'متابعة التعديل';
 }

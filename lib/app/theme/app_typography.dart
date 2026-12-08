@@ -40,6 +40,15 @@ final class AppTypography {
 
   TextStyle get catalogCardLabel => _theme.textTheme.labelMedium!;
 
+  TextStyle get routeHeaderTitle =>
+      _theme.textTheme.titleLarge!.copyWith(fontWeight: FontWeight.w700);
+
+  TextStyle get routineSectionTitle =>
+      _theme.textTheme.headlineSmall!.copyWith(fontWeight: FontWeight.w800);
+
+  TextStyle get routineCardTitle =>
+      _theme.textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w700);
+
   TextStyle get weightPickerValue => _theme.textTheme.headlineMedium!.copyWith(
     fontSize: 32,
     fontWeight: FontWeight.w800,

@@ -6,6 +6,7 @@ abstract final class AppRoutes {
   static const onboarding = '/onboarding';
   static const login = '/login';
   static const exerciseCatalog = '/library';
+  static const training = '/training';
   static const accountSetup = '/account-setup';
 }
 

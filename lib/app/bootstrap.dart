@@ -16,6 +16,9 @@ import '../features/exercises/data/custom_exercise_local_data_source.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
 import '../features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import '../features/onboarding/data/onboarding_intro_completion.dart';
+import '../features/routines/data/routine_local_data_source.dart';
+import '../features/routines/presentation/cubit/routine_editor_cubit.dart';
+import '../features/routines/presentation/cubit/routine_list_cubit.dart';
 import '../firebase_options.dart';
 import 'app.dart';
 import 'di/app_dependencies.dart';
@@ -62,6 +65,8 @@ void bootstrap() {
                 CustomExerciseLocalDataSource.collection:
                     dependencies<CustomExerciseLocalDataSource>()
                         .prepareIncoming,
+                RoutineLocalDataSource.collection:
+                    dependencies<RoutineLocalDataSource>().prepareIncoming,
               },
               currentUserId: () => auth.currentUserId,
               internetStatus: internetConnection.status,
@@ -70,6 +75,10 @@ void bootstrap() {
                 dependencies<ExerciseCatalogCubit>(param1: uid),
             createCustomExercise: (uid) =>
                 dependencies<CustomExerciseCubit>(param1: uid),
+            createRoutineList: (uid) =>
+                dependencies<RoutineListCubit>(param1: uid),
+            createRoutineEditor: (uid, id) =>
+                dependencies<RoutineEditorCubit>(param1: uid, param2: id),
             createLogin: () => dependencies<LoginCubit>(),
             createAccountSetup: (uid) =>
                 dependencies<AccountSetupCubit>(param1: uid),

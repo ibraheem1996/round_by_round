@@ -1,0 +1,95 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../app/theme/app_typography.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/design_system/app_spacing.dart';
+import '../../../../shared/design_system/app_text_scale_limits.dart';
+import '../../domain/routine.dart';
+
+enum _RoutineAction { edit, delete }
+
+class RoutineCard extends StatelessWidget {
+  const RoutineCard({
+    required this.routine,
+    required this.onEdit,
+    required this.onDelete,
+    required this.deleting,
+    super.key,
+  });
+
+  final Routine routine;
+  final VoidCallback onEdit;
+  final VoidCallback? onDelete;
+  final bool deleting;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: AppTextScaleLimits.contentCard,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: AppSpacing.sectionGap,
+            end: AppSpacing.relatedItemGap,
+            top: AppSpacing.relatedItemGap,
+            bottom: AppSpacing.relatedItemGap,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppSpacing.relatedItemGap,
+                  ),
+                  child: Text(
+                    routine.name,
+                    style: context.appTypography.routineCardTitle,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.relatedItemGap),
+              if (deleting)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpacing.relatedItemGap),
+                  child: CircularProgressIndicator.adaptive(),
+                )
+              else
+                PopupMenuButton<_RoutineAction>(
+                  icon: const Icon(Icons.more_vert),
+                  iconColor: colors.onSurfaceVariant,
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: _RoutineAction.edit,
+                      child: Text(strings.routineEdit),
+                    ),
+                    PopupMenuItem(
+                      value: _RoutineAction.delete,
+                      enabled: onDelete != null,
+                      child: Text(
+                        strings.routineDelete,
+                        style: onDelete == null
+                            ? null
+                            : TextStyle(color: colors.error),
+                      ),
+                    ),
+                  ],
+                  onSelected: (action) {
+                    switch (action) {
+                      case _RoutineAction.edit:
+                        onEdit();
+                      case _RoutineAction.delete:
+                        onDelete?.call();
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

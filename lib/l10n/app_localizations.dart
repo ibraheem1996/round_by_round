@@ -608,6 +608,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Duration and distance'**
   String get trackingDurationDistance;
+
+  /// No description provided for @workoutStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get workoutStartTitle;
+
+  /// No description provided for @routinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My routines'**
+  String get routinesTitle;
+
+  /// No description provided for @routineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 routine} other{{count} routines}}'**
+  String routineCount(int count);
+
+  /// No description provided for @routineCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create routine'**
+  String get routineCreate;
+
+  /// No description provided for @routineEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit routine'**
+  String get routineEdit;
+
+  /// No description provided for @routineDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete routine'**
+  String get routineDelete;
+
+  /// No description provided for @routineRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get routineRetry;
+
+  /// No description provided for @routineSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get routineSave;
+
+  /// No description provided for @routineName.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine name'**
+  String get routineName;
+
+  /// No description provided for @routineNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a routine name.'**
+  String get routineNameRequired;
+
+  /// No description provided for @routineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No routines yet'**
+  String get routineEmpty;
+
+  /// No description provided for @routineEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a routine to start planning your workouts.'**
+  String get routineEmptyHint;
+
+  /// No description provided for @routineListLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your routines.'**
+  String get routineListLoadFailed;
+
+  /// No description provided for @routineLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load this routine.'**
+  String get routineLoadFailed;
+
+  /// No description provided for @routineUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This routine is unavailable.'**
+  String get routineUnavailable;
+
+  /// No description provided for @routineSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the routine. Try again.'**
+  String get routineSaveFailed;
+
+  /// No description provided for @routineDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t delete the routine. Try again.'**
+  String get routineDeleteFailed;
+
+  /// No description provided for @routineDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String routineDeleteConfirm(String name);
+
+  /// No description provided for @routineDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get routineDiscardTitle;
+
+  /// No description provided for @routineDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to this routine haven’t been saved.'**
+  String get routineDiscardConfirm;
+
+  /// No description provided for @routineDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get routineDiscard;
+
+  /// No description provided for @routineKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get routineKeepEditing;
 }
 
 class _AppLocalizationsDelegate

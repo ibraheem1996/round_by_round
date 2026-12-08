@@ -12,17 +12,24 @@ import '../features/exercises/presentation/custom/custom_exercise_page.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_page.dart';
 import '../features/exercises/presentation/details/exercise_detail_placeholder_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
+import '../features/routines/presentation/cubit/routine_editor_cubit.dart';
+import '../features/routines/presentation/cubit/routine_list_cubit.dart';
+import '../features/routines/presentation/routine_editor_page.dart';
 import '../l10n/app_localizations.dart';
 import 'app_route_guard.dart';
 import 'home_page.dart';
 import 'startup/app_entry_cubit.dart';
 import 'startup/app_entry_state.dart';
 import 'startup/startup_page.dart';
+import 'workout_start_page.dart';
 
 GoRouter createAppRouter({
   required AppEntryCubit entry,
   required ExerciseCatalogCubit Function(String uid) createExerciseCatalog,
   required CustomExerciseCubit Function(String uid) createCustomExercise,
+  required RoutineListCubit Function(String uid) createRoutineList,
+  required RoutineEditorCubit Function(String uid, String? routineId)
+  createRoutineEditor,
   required LoginCubit Function() createLogin,
   required AccountSetupCubit Function(String uid) createAccountSetup,
 }) {
@@ -47,7 +54,47 @@ GoRouter createAppRouter({
         path: AppRoutes.home,
         builder: (context, _) => HomePage(
           onOpenLibrary: () => context.push(AppRoutes.exerciseCatalog),
+          onOpenTraining: () => context.push(AppRoutes.training),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.training,
+        builder: (context, _) => _forReadyAccount(
+          (uid) => BlocProvider(
+            create: (_) => createRoutineList(uid)..load(),
+            child: WorkoutStartPage(
+              onCreate: () => context.pushNamed('routine-create'),
+              onEdit: (id) => context.pushNamed(
+                'routine-edit',
+                pathParameters: {'routineId': id},
+              ),
+            ),
+          ),
+        ),
+        routes: [
+          GoRoute(
+            name: 'routine-create',
+            path: 'routines/new',
+            builder: (_, _) => _forReadyAccount(
+              (uid) => BlocProvider(
+                create: (_) => createRoutineEditor(uid, null),
+                child: const RoutineEditorPage(),
+              ),
+            ),
+          ),
+          GoRoute(
+            name: 'routine-edit',
+            path: 'routines/:routineId/edit',
+            builder: (_, state) => _forReadyAccount(
+              (uid) => BlocProvider(
+                create: (_) =>
+                    createRoutineEditor(uid, state.pathParameters['routineId'])
+                      ..load(),
+                child: const RoutineEditorPage(),
+              ),
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.exerciseCatalog,

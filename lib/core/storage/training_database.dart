@@ -8,13 +8,16 @@ import 'package:path_provider/path_provider.dart';
 
 import 'tables/custom_exercises.dart';
 import 'tables/pending_changes.dart';
+import 'tables/routines.dart';
 import 'tables/sync_metadata.dart';
 
 part 'training_database.g.dart';
 
 /// The installation's training database. Every feature scopes data by account.
 @lazySingleton
-@DriftDatabase(tables: [CustomExercises, PendingChanges, SyncMetadata])
+@DriftDatabase(
+  tables: [CustomExercises, PendingChanges, SyncMetadata, Routines],
+)
 final class TrainingDatabase extends _$TrainingDatabase {
   TrainingDatabase(super.executor);
 

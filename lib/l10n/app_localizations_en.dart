@@ -290,4 +290,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackingDurationDistance => 'Duration and distance';
+
+  @override
+  String get workoutStartTitle => 'Workout';
+
+  @override
+  String get routinesTitle => 'My routines';
+
+  @override
+  String routineCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString routines',
+      one: '1 routine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineCreate => 'Create routine';
+
+  @override
+  String get routineEdit => 'Edit routine';
+
+  @override
+  String get routineDelete => 'Delete routine';
+
+  @override
+  String get routineRetry => 'Retry';
+
+  @override
+  String get routineSave => 'Save';
+
+  @override
+  String get routineName => 'Routine name';
+
+  @override
+  String get routineNameRequired => 'Enter a routine name.';
+
+  @override
+  String get routineEmpty => 'No routines yet';
+
+  @override
+  String get routineEmptyHint =>
+      'Create a routine to start planning your workouts.';
+
+  @override
+  String get routineListLoadFailed => 'Couldn’t load your routines.';
+
+  @override
+  String get routineLoadFailed => 'Couldn’t load this routine.';
+
+  @override
+  String get routineUnavailable => 'This routine is unavailable.';
+
+  @override
+  String get routineSaveFailed => 'Couldn’t save the routine. Try again.';
+
+  @override
+  String get routineDeleteFailed => 'Couldn’t delete the routine. Try again.';
+
+  @override
+  String routineDeleteConfirm(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get routineDiscardTitle => 'Discard changes?';
+
+  @override
+  String get routineDiscardConfirm =>
+      'Your changes to this routine haven’t been saved.';
+
+  @override
+  String get routineDiscard => 'Discard';
+
+  @override
+  String get routineKeepEditing => 'Keep editing';
 }

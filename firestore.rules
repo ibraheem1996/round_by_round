@@ -19,6 +19,31 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bodyWeightKg'])
         && validWeight();
 
+      match /routines/{routineId} {
+        function validRoutine() {
+          let routine = request.resource.data;
+          let fields = ['name', 'createdAt', 'deletedAt', 'updatedAt'];
+          return routineId.matches('routine_[A-Za-z0-9]{20}')
+            && routine.keys().hasAll(fields) && routine.keys().hasOnly(fields)
+            && routine.name is string
+            && routine.name.matches('(?s).*[^\\s\\p{Z}\\x{0085}\\x{FEFF}].*')
+            && routine.createdAt is timestamp
+            && (routine.deletedAt == null || routine.deletedAt is timestamp)
+            && routine.updatedAt is timestamp && routine.updatedAt == request.time;
+        }
+
+        function validUpdate() {
+          let changed = request.resource.data.diff(resource.data).affectedKeys();
+          return (resource.data.deletedAt == null && changed.hasOnly([
+            'name', 'deletedAt', 'updatedAt'
+          ])) || (resource.data.deletedAt != null && changed.hasOnly(['updatedAt']));
+        }
+
+        allow get, list: if isOwner();
+        allow create: if isOwner() && validRoutine();
+        allow update: if isOwner() && validRoutine() && validUpdate();
+      }
+
       match /customExercises/{exerciseId} {
         function validExercise() {
           let exercise = request.resource.data;

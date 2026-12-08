@@ -9,6 +9,8 @@ import '../features/account_setup/presentation/account_setup_cubit.dart';
 import '../features/authentication/presentation/login/login_cubit.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
 import '../features/exercises/presentation/custom/custom_exercise_cubit.dart';
+import '../features/routines/presentation/cubit/routine_editor_cubit.dart';
+import '../features/routines/presentation/cubit/routine_list_cubit.dart';
 import '../l10n/app_localizations.dart';
 import 'app_router.dart';
 import 'startup/app_entry_cubit.dart';
@@ -33,6 +35,8 @@ class MainApp extends StatefulWidget {
     required this.createExerciseCatalog,
     required this.createCustomExercise,
     required this.createAccountSetup,
+    required this.createRoutineList,
+    required this.createRoutineEditor,
     this.syncService,
     super.key,
     this.internetConnection,
@@ -40,6 +44,9 @@ class MainApp extends StatefulWidget {
 
   final ExerciseCatalogCubit Function(String uid) createExerciseCatalog;
   final CustomExerciseCubit Function(String uid) createCustomExercise;
+  final RoutineListCubit Function(String uid) createRoutineList;
+  final RoutineEditorCubit Function(String uid, String? routineId)
+  createRoutineEditor;
   final LoginCubit Function() createLogin;
   final AccountSetupCubit Function(String uid) createAccountSetup;
   final SyncService? syncService;
@@ -62,6 +69,8 @@ class _MainAppState extends State<MainApp> {
       entry: entry,
       createExerciseCatalog: widget.createExerciseCatalog,
       createCustomExercise: widget.createCustomExercise,
+      createRoutineList: widget.createRoutineList,
+      createRoutineEditor: widget.createRoutineEditor,
       createLogin: widget.createLogin,
       createAccountSetup: widget.createAccountSetup,
     );

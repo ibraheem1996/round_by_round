@@ -13,6 +13,7 @@
 - Read only task-relevant contract sections and dependencies. Never turn pending choices into decisions or silently override contracts. Product and technical contracts are living documents. Update the relevant contract in place when an approved decision changes requirements.
 
 ## 3. Engineering Rules
+- Before writing, changing, or reviewing any Dart code anywhere in the project, including tests, read and follow [`$dart-flutter-readability`](/Users/ibraheem_alhin/.agents/skills/dart-flutter-readability/SKILL.md). Read its required references in full before working on the code.
 - Use FVM and the approved stack: feature-first pragmatic clean architecture, Cubit, `get_it` + `injectable`, and `go_router`.
 - Presentation and Cubits depend on backend-agnostic contracts and models; Firebase, Firestore, and other provider-specific details remain inside Data implementations.
 - Bootstrap configures the Core Crashlytics service after Firebase. Enable reporting only in Release and preserve Flutter and Dart error handlers in Debug. Report handled errors explicitly with privacy-safe technical details. See the technical contract.
@@ -24,7 +25,7 @@
 - Use built-in widget accessibility. Do not add explicit `Semantics` wrappers.
 - Do not use `debugPrint` or direct console printing in application code.
 - Keep UI components in their owning feature. Extract them to Shared only when actual reuse across features or a clear cross-feature responsibility warrants it.
-- Use Freezed for Cubit states and immutable data models. Declare state variants with Freezed factories on an abstract class and generate the implementations with build_runner.
+- Use Freezed for Cubit states and immutable data models. Declare state variants with Freezed factories on an abstract class and generate the implementations with build_runner. In Routines, keep each Cubit and its State in separate files under `features/routines/presentation/cubit/`.
 - Add only needed files, packages, and abstractions. Do not hand-edit generated code.
 - Use `fvm flutter` / `fvm dart`; run relevant formatting, analysis, and tests. Report actual verification results and limitations.
 
