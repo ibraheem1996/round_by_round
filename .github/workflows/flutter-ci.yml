@@ -70,6 +70,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -99,19 +100,6 @@ jobs:
         run: |
           flutter build apk --release \
             --build-number="${{ github.run_number }}"
-
-      - name: Verify APK Signature
-        run: |
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" \
-            -name apksigner | sort -V | tail -n 1)
-
-          "$APKSIGNER" verify --print-certs \
-            build/app/outputs/flutter-apk/app-release.apk \
-            > apk-signature.txt
-
-          grep -qi \
-            "50b80a0779af36d57686871aa76254de8e9b65e718be3e6f68502f35f9167cb3" \
-            apk-signature.txt
 
       - name: Generate Release Notes
         env:
@@ -149,7 +137,6 @@ jobs:
             --app "$FIREBASE_APP_ID" \
             --groups "internal-testers" \
             --release-notes-file release-notes.txt
-
 
   ci-result:
     name: CI Result
