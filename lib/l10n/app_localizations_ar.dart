@@ -236,7 +236,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get customExerciseDeleteConfirm =>
-      'هل تريد حذف هذا التمرين من المكتبة؟';
+      'هل تريد حذف هذا التمرين من المكتبة وكل الروتينات؟';
 
   @override
   String get customExerciseName => 'اسم التمرين';
@@ -373,4 +373,52 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get routineKeepEditing => 'متابعة التعديل';
+
+  @override
+  String get exercisePickerTitle => 'اختر تمرينًا';
+
+  @override
+  String get exerciseAlreadyAdded => 'مضاف';
+
+  @override
+  String get routineExercisesTitle => 'التمارين';
+
+  @override
+  String get routineExercisesEmpty => 'لا توجد تمارين بعد.';
+
+  @override
+  String get routineAddExercise => 'إضافة تمرين';
+
+  @override
+  String get routineReplaceExercise => 'استبدال التمرين';
+
+  @override
+  String get routineRemoveExercise => 'إزالة التمرين';
+
+  @override
+  String get routineReorderExercise => 'إعادة ترتيب التمرين';
+
+  @override
+  String get routineMoveExerciseUp => 'نقل لأعلى';
+
+  @override
+  String get routineMoveExerciseDown => 'نقل لأسفل';
+
+  @override
+  String get routineExerciseUnavailable => 'التمرين غير متاح';
+
+  @override
+  String routineExerciseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تمرين',
+      many: '$count تمرينًا',
+      few: '$count تمارين',
+      two: 'تمرينان',
+      one: 'تمرين واحد',
+      zero: 'لا تمارين',
+    );
+    return '$_temp0';
+  }
 }

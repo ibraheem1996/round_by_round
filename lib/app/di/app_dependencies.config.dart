@@ -115,6 +115,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i59.FirebaseAuth>(),
       ),
     );
+    gh.lazySingleton<_i956.CustomExerciseLocalDataSource>(
+      () => _i956.CustomExerciseLocalDataSource(
+        database: gh<_i315.TrainingDatabase>(),
+        pending: gh<_i964.PendingChangesDataSource>(),
+        mapper: gh<_i856.CustomExerciseMapper>(),
+        routines: gh<_i915.RoutineLocalDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i401.AuthGateway>(
       () => _i457.FirebaseAuthGateway(
         gh<_i59.FirebaseAuth>(),
@@ -123,13 +131,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factoryParam<_i778.AccountSetupCubit, String, dynamic>(
       (uid, _) => _i778.AccountSetupCubit(gh<_i158.AccountRepository>(), uid),
-    );
-    gh.lazySingleton<_i956.CustomExerciseLocalDataSource>(
-      () => _i956.CustomExerciseLocalDataSource(
-        gh<_i315.TrainingDatabase>(),
-        gh<_i964.PendingChangesDataSource>(),
-        gh<_i856.CustomExerciseMapper>(),
-      ),
     );
     gh.lazySingleton<_i279.CustomExerciseRepository>(
       () => _i556.DriftCustomExerciseRepository(

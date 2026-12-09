@@ -6,6 +6,7 @@ import '../features/account_setup/presentation/account_setup_cubit.dart';
 import '../features/account_setup/presentation/account_setup_page.dart';
 import '../features/authentication/presentation/login/login_cubit.dart';
 import '../features/authentication/presentation/login/login_page.dart';
+import '../features/exercises/domain/exercise_definition.dart';
 import '../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
 import '../features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import '../features/exercises/presentation/custom/custom_exercise_page.dart';
@@ -33,6 +34,24 @@ GoRouter createAppRouter({
   required LoginCubit Function() createLogin,
   required AccountSetupCubit Function(String uid) createAccountSetup,
 }) {
+  Widget routineEditor({required BuildContext context, String? routineId}) {
+    return _forReadyAccount(
+      (uid) => BlocProvider(
+        create: (_) => createRoutineEditor(uid, routineId)..load(),
+        child: _WithExerciseNames(
+          createCatalog: () => createExerciseCatalog(uid),
+          builder: (exerciseNames) => RoutineEditorPage(
+            exerciseNames: exerciseNames,
+            onPickExercise: (excludedExerciseIds) => context.pushNamed<String>(
+              'exercise-picker',
+              extra: excludedExerciseIds,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   return GoRouter(
     redirect: (_, state) =>
         appRouteRedirect(state.uri, entry.state.destination),
@@ -62,11 +81,15 @@ GoRouter createAppRouter({
         builder: (context, _) => _forReadyAccount(
           (uid) => BlocProvider(
             create: (_) => createRoutineList(uid)..load(),
-            child: WorkoutStartPage(
-              onCreate: () => context.pushNamed('routine-create'),
-              onEdit: (id) => context.pushNamed(
-                'routine-edit',
-                pathParameters: {'routineId': id},
+            child: _WithExerciseNames(
+              createCatalog: () => createExerciseCatalog(uid),
+              builder: (exerciseNames) => WorkoutStartPage(
+                exerciseNames: exerciseNames,
+                onCreate: () => context.pushNamed('routine-create'),
+                onEdit: (id) => context.pushNamed(
+                  'routine-edit',
+                  pathParameters: {'routineId': id},
+                ),
               ),
             ),
           ),
@@ -75,23 +98,14 @@ GoRouter createAppRouter({
           GoRoute(
             name: 'routine-create',
             path: 'routines/new',
-            builder: (_, _) => _forReadyAccount(
-              (uid) => BlocProvider(
-                create: (_) => createRoutineEditor(uid, null),
-                child: const RoutineEditorPage(),
-              ),
-            ),
+            builder: (context, _) => routineEditor(context: context),
           ),
           GoRoute(
             name: 'routine-edit',
             path: 'routines/:routineId/edit',
-            builder: (_, state) => _forReadyAccount(
-              (uid) => BlocProvider(
-                create: (_) =>
-                    createRoutineEditor(uid, state.pathParameters['routineId'])
-                      ..load(),
-                child: const RoutineEditorPage(),
-              ),
+            builder: (context, state) => routineEditor(
+              context: context,
+              routineId: state.pathParameters['routineId'],
             ),
           ),
         ],
@@ -117,6 +131,24 @@ GoRouter createAppRouter({
                 ),
               ),
             ),
+          ),
+          GoRoute(
+            name: 'exercise-picker',
+            path: 'pick',
+            builder: (_, state) {
+              final extra = state.extra;
+              final excludedExerciseIds = extra is Set<String>
+                  ? extra
+                  : const <String>{};
+              return _forReadyAccount(
+                (uid) => BlocProvider(
+                  create: (_) => createExerciseCatalog(uid)..load(),
+                  child: ExerciseCatalogPage(
+                    excludedExerciseIds: excludedExerciseIds,
+                  ),
+                ),
+              );
+            },
           ),
           GoRoute(
             name: 'exercise-details',
@@ -238,3 +270,37 @@ Widget _forReadyAccount(Widget Function(String uid) build) =>
           ? const StartupPage(checkingAccount: true)
           : KeyedSubtree(key: ValueKey(uid), child: build(uid)),
     );
+
+/// Resolves live catalog names for routine surfaces without sharing picker filters.
+class _WithExerciseNames extends StatelessWidget {
+  const _WithExerciseNames({
+    required this.createCatalog,
+    required this.builder,
+  });
+
+  final ExerciseCatalogCubit Function() createCatalog;
+  final Widget Function(Map<String, String> exerciseNames) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => createCatalog()..load(),
+      child:
+          BlocSelector<
+            ExerciseCatalogCubit,
+            ExerciseCatalogState,
+            List<ExerciseDefinition>
+          >(
+            selector: (state) => state.results,
+            builder: (context, definitions) {
+              final languageCode = Localizations.localeOf(context).languageCode;
+              final exerciseNames = {
+                for (final exercise in definitions)
+                  exercise.exerciseId: exercise.displayName(languageCode),
+              };
+              return builder(exerciseNames);
+            },
+          ),
+    );
+  }
+}

@@ -1,6 +1,6 @@
 # Round by Round
 
-A Flutter workout tracker for Android and iOS with Arabic and English interfaces. The current app includes onboarding, sign-in, initial body-weight setup, the bundled exercise library, custom exercises, and routine management by name. Training changes are saved in Drift and synced through Firestore.
+A Flutter workout tracker for Android and iOS with Arabic and English interfaces. The current app includes onboarding, sign-in, initial body-weight setup, the bundled exercise library, custom exercises, and routine management with ordered exercises. Training changes are saved in Drift and synced through Firestore.
 
 ## Local development
 

@@ -12,6 +12,8 @@ abstract class RoutineEditorState with _$RoutineEditorState {
   const factory RoutineEditorState.editing({
     required String initialName,
     required String name,
+    @Default([]) List<String> initialExerciseIds,
+    @Default([]) List<String> exerciseIds,
     @Default(RoutineSaveStatus.idle) RoutineSaveStatus status,
   }) = RoutineEditing;
 }

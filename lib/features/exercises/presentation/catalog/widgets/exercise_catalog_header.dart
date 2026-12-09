@@ -9,7 +9,9 @@ import '../exercise_catalog_cubit.dart';
 import 'exercise_catalog_filters.dart';
 
 class ExerciseCatalogHeader extends StatefulWidget {
-  const ExerciseCatalogHeader({super.key});
+  const ExerciseCatalogHeader({this.showTitle = true, super.key});
+
+  final bool showTitle;
 
   @override
   State<ExerciseCatalogHeader> createState() => _ExerciseCatalogHeaderState();
@@ -37,7 +39,8 @@ class _ExerciseCatalogHeaderState extends State<ExerciseCatalogHeader> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.relatedItemGap,
         children: [
-          Text(l.allExercises, style: context.appTypography.pageTitle),
+          if (widget.showTitle)
+            Text(l.allExercises, style: context.appTypography.pageTitle),
           MediaQuery.withClampedTextScaling(
             maxScaleFactor: AppTextScaleLimits.textField,
             child: TextField(

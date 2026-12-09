@@ -9,10 +9,19 @@ final class TestRoutineRepository implements RoutineRepository {
   Future<Routine?> get(String uid, String routineId) async => null;
 
   @override
-  Future<void> create(String uid, String name) async {}
+  Future<void> create({
+    required String uid,
+    required String name,
+    List<String> exerciseIds = const [],
+  }) async {}
 
   @override
-  Future<void> rename(String uid, String routineId, String name) async {}
+  Future<void> update({
+    required String uid,
+    required String routineId,
+    required String name,
+    required List<String> exerciseIds,
+  }) async {}
 
   @override
   Future<void> remove(String uid, String routineId) async {}

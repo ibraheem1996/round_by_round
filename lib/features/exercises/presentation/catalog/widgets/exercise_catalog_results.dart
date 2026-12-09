@@ -14,12 +14,14 @@ class ExerciseCatalogResults extends StatelessWidget {
     required this.state,
     required this.onRetry,
     required this.onExercisePressed,
+    required this.excludedExerciseIds,
     super.key,
   });
 
   final ExerciseCatalogState state;
   final VoidCallback onRetry;
   final ValueChanged<String> onExercisePressed;
+  final Set<String> excludedExerciseIds;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +50,9 @@ class ExerciseCatalogResults extends StatelessWidget {
       itemBuilder: (context, index) {
         final exercise = results[index];
         final group = exercise.group;
+        final isAlreadyAdded = excludedExerciseIds.contains(
+          exercise.exerciseId,
+        );
         final startsGroup =
             state.grouped &&
             exercise.source == ExerciseSource.builtIn &&
@@ -72,7 +77,10 @@ class ExerciseCatalogResults extends StatelessWidget {
               ),
             ExerciseCatalogCard(
               exercise: exercise,
-              onTap: () => onExercisePressed(exercise.exerciseId),
+              isAlreadyAdded: isAlreadyAdded,
+              onTap: isAlreadyAdded
+                  ? null
+                  : () => onExercisePressed(exercise.exerciseId),
             ),
           ],
         );

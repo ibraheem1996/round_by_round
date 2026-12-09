@@ -10,18 +10,25 @@ import 'package:injectable/injectable.dart';
 import '../../../core/services/crashlytics_service.dart';
 import '../../../core/storage/training_database.dart';
 import '../../../core/sync/pending_changes_data_source.dart';
+import '../../routines/data/routine_local_data_source.dart';
 import '../domain/exercise_definition.dart';
 import 'custom_exercise_mapper.dart';
 
 @lazySingleton
 final class CustomExerciseLocalDataSource {
-  CustomExerciseLocalDataSource(this._database, this._pending, this._mapper);
+  CustomExerciseLocalDataSource({
+    required this._database,
+    required this._pending,
+    required this._mapper,
+    required this._routines,
+  });
 
   static const collection = 'customExercises';
 
   final TrainingDatabase _database;
   final PendingChangesDataSource _pending;
   final CustomExerciseMapper _mapper;
+  final RoutineLocalDataSource _routines;
 
   Stream<List<StoredCustomExercise>> watchAll(String uid) {
     final query = _database.select(_database.customExercises)
@@ -69,27 +76,41 @@ final class CustomExerciseLocalDataSource {
               createdAt: Value(exercise.createdAt!.microsecondsSinceEpoch),
             ),
           );
-    } else {
-      await _updateActive(uid, exercise.exerciseId, fields);
+      return;
     }
+
+    final storedExercise = await _read(uid, exercise.exerciseId);
+    if (storedExercise == null || storedExercise.deletedAt != null) {
+      throw StateError('Custom exercise is no longer available');
+    }
+    final storedActivity = ExerciseGroup.values
+        .byName(storedExercise.exerciseGroup)
+        .activity;
+    if (storedExercise.trackingType != exercise.trackingType.name ||
+        storedActivity != exercise.activity) {
+      throw ArgumentError('Exercise tracking type and activity are immutable');
+    }
+    await _updateActive(uid, exercise.exerciseId, fields);
   });
 
   Future<void> remove(
     String uid,
     String id,
     void Function() requireActiveUser,
-  ) => _saveAndEnqueue(
-    uid,
-    id,
-    requireActiveUser,
-    () => _updateActive(
+  ) => _saveAndEnqueue(uid, id, requireActiveUser, () async {
+    await _updateActive(
       uid,
       id,
       CustomExercisesCompanion(
         deletedAt: Value(DateTime.now().microsecondsSinceEpoch),
       ),
-    ),
-  );
+    );
+    await _routines.removeDeletedExerciseReferences(
+      uid: uid,
+      exerciseId: id,
+      isRemoteDeletion: false,
+    );
+  });
 
   /// Validates the snapshot before the sync transaction decides whether to write it.
   ({bool isDeleted, Future<void> Function() apply})? prepareIncoming(
@@ -102,15 +123,24 @@ final class CustomExerciseLocalDataSource {
     final isDeleted = incomingExercise.deletedAt.value != null;
     return (
       isDeleted: isDeleted,
-      apply: () => _database
-          .into(_database.customExercises)
-          .insert(
-            incomingExercise,
-            onConflict: DoUpdate(
-              (_) => incomingExercise,
-              where: isDeleted ? null : (table) => table.deletedAt.isNull(),
-            ),
-          ),
+      apply: () async {
+        await _database
+            .into(_database.customExercises)
+            .insert(
+              incomingExercise,
+              onConflict: DoUpdate(
+                (_) => incomingExercise,
+                where: isDeleted ? null : (table) => table.deletedAt.isNull(),
+              ),
+            );
+        if (isDeleted) {
+          await _routines.removeDeletedExerciseReferences(
+            uid: uid,
+            exerciseId: id,
+            isRemoteDeletion: true,
+          );
+        }
+      },
     );
   }
 

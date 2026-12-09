@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Routine {
 
- String get routineId; String get name;
+ String get routineId; String get name; List<String> get exerciseIds;
 /// Create a copy of Routine
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $RoutineCopyWith<Routine> get copyWith => _$RoutineCopyWithImpl<Routine>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Routine;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Routine&&(identical(other.routineId, _this.routineId) || other.routineId == _this.routineId)&&(identical(other.name, _this.name) || other.name == _this.name));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Routine&&(identical(other.routineId, _this.routineId) || other.routineId == _this.routineId)&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.exerciseIds, _this.exerciseIds));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Routine;
-  return Object.hash(runtimeType,_this.routineId,_this.name);
+  return Object.hash(runtimeType,_this.routineId,_this.name,const DeepCollectionEquality().hash(_this.exerciseIds));
 }
 
 @override
 String toString() {
   final _this = this as Routine;
-  return 'Routine(routineId: ${_this.routineId}, name: ${_this.name})';
+  return 'Routine(routineId: ${_this.routineId}, name: ${_this.name}, exerciseIds: ${_this.exerciseIds})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $RoutineCopyWith<$Res>  {
   factory $RoutineCopyWith(Routine value, $Res Function(Routine) _then) = _$RoutineCopyWithImpl;
 @useResult
 $Res call({
- String routineId, String name
+ String routineId, String name, List<String> exerciseIds
 });
 
 
@@ -68,11 +68,12 @@ class _$RoutineCopyWithImpl<$Res>
 
 /// Create a copy of Routine
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? routineId = null,Object? name = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? routineId = null,Object? name = null,Object? exerciseIds = null,}) {
   return _then(Routine(
 routineId: null == routineId ? _self.routineId : routineId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,
+as String,exerciseIds: null == exerciseIds ? _self.exerciseIds : exerciseIds // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 
@@ -157,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String routineId,  String name)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String routineId,  String name,  List<String> exerciseIds)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Routine() when $default != null:
-return $default(_that.routineId,_that.name);case _:
+return $default(_that.routineId,_that.name,_that.exerciseIds);case _:
   return orElse();
 
 }
@@ -178,10 +179,10 @@ return $default(_that.routineId,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String routineId,  String name)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String routineId,  String name,  List<String> exerciseIds)  $default,) {final _that = this;
 switch (_that) {
 case _Routine():
-return $default(_that.routineId,_that.name);case _:
+return $default(_that.routineId,_that.name,_that.exerciseIds);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +199,10 @@ return $default(_that.routineId,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String routineId,  String name)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String routineId,  String name,  List<String> exerciseIds)?  $default,) {final _that = this;
 switch (_that) {
 case _Routine() when $default != null:
-return $default(_that.routineId,_that.name);case _:
+return $default(_that.routineId,_that.name,_that.exerciseIds);case _:
   return null;
 
 }
@@ -213,11 +214,18 @@ return $default(_that.routineId,_that.name);case _:
 
 
 class _Routine implements Routine {
-  const _Routine({required this.routineId, required this.name});
+  const _Routine({required this.routineId, required this.name,  List<String> exerciseIds = const []}): _exerciseIds = exerciseIds;
   
 
 @override final  String routineId;
 @override final  String name;
+ final  List<String> _exerciseIds;
+@override@JsonKey() List<String> get exerciseIds {
+  if (_exerciseIds is EqualUnmodifiableListView) return _exerciseIds;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_exerciseIds);
+}
+
 
 /// Create a copy of Routine
 /// with the given fields replaced by the non-null parameter values.
@@ -229,18 +237,18 @@ _$RoutineCopyWith<_Routine> get copyWith => __$RoutineCopyWithImpl<_Routine>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Routine&&(identical(other.routineId, routineId) || other.routineId == routineId)&&(identical(other.name, name) || other.name == name));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Routine&&(identical(other.routineId, routineId) || other.routineId == routineId)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.exerciseIds, _exerciseIds));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,routineId,name);
+    return Object.hash(runtimeType,routineId,name,const DeepCollectionEquality().hash(_exerciseIds));
 }
 
 @override
 String toString() {
-    return 'Routine(routineId: $routineId, name: $name)';
+    return 'Routine(routineId: $routineId, name: $name, exerciseIds: $exerciseIds)';
 }
 
 
@@ -251,7 +259,7 @@ abstract mixin class _$RoutineCopyWith<$Res> implements $RoutineCopyWith<$Res> {
   factory _$RoutineCopyWith(_Routine value, $Res Function(_Routine) _then) = __$RoutineCopyWithImpl;
 @override @useResult
 $Res call({
- String routineId, String name
+ String routineId, String name, List<String> exerciseIds
 });
 
 
@@ -268,11 +276,12 @@ class __$RoutineCopyWithImpl<$Res>
 
 /// Create a copy of Routine
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? routineId = null,Object? name = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? routineId = null,Object? name = null,Object? exerciseIds = null,}) {
   return _then(_Routine(
 routineId: null == routineId ? _self.routineId : routineId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,
+as String,exerciseIds: null == exerciseIds ? _self._exerciseIds : exerciseIds // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 

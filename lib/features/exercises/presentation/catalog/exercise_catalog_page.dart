@@ -9,29 +9,38 @@ import 'widgets/exercise_catalog_header.dart';
 import 'widgets/exercise_catalog_results.dart';
 
 class ExerciseCatalogPage extends StatelessWidget {
-  const ExerciseCatalogPage({super.key});
+  const ExerciseCatalogPage({this.excludedExerciseIds, super.key});
+
+  /// A non-null set opens the catalog as a single-exercise picker.
+  final Set<String>? excludedExerciseIds;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
 
+    final isPicker = excludedExerciseIds != null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.exerciseLibrary),
+        title: Text(isPicker ? l.exercisePickerTitle : l.exerciseLibrary),
         actions: [
-          IconButton(
-            tooltip: l.customExerciseCreate,
-            icon: const Icon(Icons.add),
-            onPressed: () => context.pushNamed('exercise-create'),
-          ),
+          if (!isPicker)
+            IconButton(
+              tooltip: l.customExerciseCreate,
+              icon: const Icon(Icons.add),
+              onPressed: () => context.pushNamed('exercise-create'),
+            ),
         ],
       ),
-      body: const AppPageFrame(
+      body: AppPageFrame(
         child: CustomScrollView(
-          key: PageStorageKey('exercise-catalog'),
+          key: PageStorageKey(
+            isPicker ? 'exercise-picker' : 'exercise-catalog',
+          ),
           slivers: [
-            SliverToBoxAdapter(child: ExerciseCatalogHeader()),
-            _CatalogResults(),
+            SliverToBoxAdapter(
+              child: ExerciseCatalogHeader(showTitle: !isPicker),
+            ),
+            _CatalogResults(excludedExerciseIds: excludedExerciseIds),
           ],
         ),
       ),
@@ -40,7 +49,9 @@ class ExerciseCatalogPage extends StatelessWidget {
 }
 
 class _CatalogResults extends StatelessWidget {
-  const _CatalogResults();
+  const _CatalogResults({required this.excludedExerciseIds});
+
+  final Set<String>? excludedExerciseIds;
 
   @override
   Widget build(BuildContext context) {
@@ -50,10 +61,17 @@ class _CatalogResults extends StatelessWidget {
       builder: (context, state) => ExerciseCatalogResults(
         state: state,
         onRetry: cubit.load,
-        onExercisePressed: (id) => context.pushNamed(
-          'exercise-details',
-          pathParameters: {'exerciseId': id},
-        ),
+        excludedExerciseIds: excludedExerciseIds ?? const {},
+        onExercisePressed: (id) {
+          if (excludedExerciseIds != null) {
+            if (ModalRoute.isCurrentOf(context) == true) context.pop(id);
+            return;
+          }
+          context.pushNamed(
+            'exercise-details',
+            pathParameters: {'exerciseId': id},
+          );
+        },
       ),
     );
   }

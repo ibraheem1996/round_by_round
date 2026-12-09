@@ -5,9 +5,18 @@ abstract interface class RoutineRepository {
 
   Future<Routine?> get(String uid, String routineId);
 
-  Future<void> create(String uid, String name);
+  Future<void> create({
+    required String uid,
+    required String name,
+    List<String> exerciseIds = const [],
+  });
 
-  Future<void> rename(String uid, String routineId, String name);
+  Future<void> update({
+    required String uid,
+    required String routineId,
+    required String name,
+    required List<String> exerciseIds,
+  });
 
   Future<void> remove(String uid, String routineId);
 }

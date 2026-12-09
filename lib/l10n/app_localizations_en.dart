@@ -236,7 +236,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customExerciseDeleteConfirm =>
-      'Remove this exercise from the library?';
+      'Remove this exercise from the library and all routines?';
 
   @override
   String get customExerciseName => 'Exercise name';
@@ -372,4 +372,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get routineKeepEditing => 'Keep editing';
+
+  @override
+  String get exercisePickerTitle => 'Choose an exercise';
+
+  @override
+  String get exerciseAlreadyAdded => 'Added';
+
+  @override
+  String get routineExercisesTitle => 'Exercises';
+
+  @override
+  String get routineExercisesEmpty => 'No exercises yet.';
+
+  @override
+  String get routineAddExercise => 'Add exercise';
+
+  @override
+  String get routineReplaceExercise => 'Replace exercise';
+
+  @override
+  String get routineRemoveExercise => 'Remove exercise';
+
+  @override
+  String get routineReorderExercise => 'Reorder exercise';
+
+  @override
+  String get routineMoveExerciseUp => 'Move up';
+
+  @override
+  String get routineMoveExerciseDown => 'Move down';
+
+  @override
+  String get routineExerciseUnavailable => 'Exercise unavailable';
+
+  @override
+  String routineExerciseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count exercises',
+      one: '1 exercise',
+    );
+    return '$_temp0';
+  }
 }

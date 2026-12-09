@@ -108,6 +108,18 @@ class _ExerciseFormState extends State<_ExerciseForm> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final busy = widget.busy;
+    final exercise = widget.exercise;
+    final List<ExerciseGroup> groupOptions;
+    if (exercise == null) {
+      groupOptions = ExerciseGroup.values;
+    } else if (exercise.activity == ExerciseActivity.cardio) {
+      groupOptions = const [];
+    } else {
+      groupOptions = ExerciseGroup.values
+          .where((group) => group.activity == exercise.activity)
+          .toList();
+    }
+
     return Form(
       key: _form,
       child: ListView(
@@ -132,7 +144,7 @@ class _ExerciseFormState extends State<_ExerciseForm> {
           const SizedBox(height: AppSpacing.relatedItemGap),
           _choice<ExerciseGroup>(
             label: l.customExerciseGroup,
-            options: ExerciseGroup.values,
+            options: groupOptions,
             selected: _group,
             optionLabel: (value) => groupLabel(l, value),
             onChanged: (value) => setState(() {
@@ -143,7 +155,9 @@ class _ExerciseFormState extends State<_ExerciseForm> {
           ),
           _choice<ExerciseTrackingType>(
             label: l.customExerciseTracking,
-            options: _group?.trackingTypes ?? const [],
+            options: exercise == null
+                ? _group?.trackingTypes ?? const []
+                : const [],
             selected: _tracking,
             optionLabel: (value) => trackingLabel(l, value),
             onChanged: (value) => setState(() => _tracking = value),
@@ -216,7 +230,7 @@ class _ExerciseFormState extends State<_ExerciseForm> {
               ? TextStyle(color: Theme.of(context).colorScheme.error)
               : null,
         ),
-        trailing: const Icon(Icons.expand_more),
+        trailing: options.isEmpty ? null : const Icon(Icons.expand_more),
         onTap: widget.busy || options.isEmpty
             ? null
             : () async {

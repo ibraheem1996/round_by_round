@@ -20,9 +20,15 @@ void main() {
     final firstSession = _Storage(TrainingDatabase(NativeDatabase(file)));
 
     final repository = firstSession.repository;
-    await repository.create(_uid, '  Strength  ');
+    const benchPress = 'builtin:barbell_bench_press';
+    const treadmillRun = 'builtin:treadmill_run';
+    await repository.create(
+      uid: _uid,
+      name: '  Strength  ',
+      exerciseIds: [benchPress, treadmillRun],
+    );
     final older = (await repository.watchAll(_uid).first).single;
-    await repository.create(_uid, 'Strength');
+    await repository.create(uid: _uid, name: 'Strength');
     final initialList = await repository.watchAll(_uid).first;
     expect(initialList.map((routine) => routine.name), [
       'Strength',
@@ -37,7 +43,12 @@ void main() {
         .singleWhere(
           (pendingChange) => pendingChange.documentId == older.routineId,
         );
-    await repository.rename(_uid, older.routineId, '  Strength B  ');
+    await repository.update(
+      uid: _uid,
+      routineId: older.routineId,
+      name: '  Strength B  ',
+      exerciseIds: [treadmillRun, benchPress],
+    );
     expect(await firstSession.outbox.removeSyncedChange(oldRevision), 0);
     await firstSession.database.close();
 
@@ -45,14 +56,25 @@ void main() {
     addTearDown(reopened.database.close);
     expect(await reopened.repository.watchAll(_uid).first, [
       newer,
-      older.copyWith(name: 'Strength B'),
+      older.copyWith(
+        name: 'Strength B',
+        exerciseIds: [treadmillRun, benchPress],
+      ),
     ]);
     await reopened.repository.remove(_uid, newer.routineId);
     expect(await reopened.repository.watchAll(_uid).first, [
-      older.copyWith(name: 'Strength B'),
+      older.copyWith(
+        name: 'Strength B',
+        exerciseIds: [treadmillRun, benchPress],
+      ),
     ]);
     await expectLater(
-      reopened.repository.rename(_uid, newer.routineId, 'Revive'),
+      reopened.repository.update(
+        uid: _uid,
+        routineId: newer.routineId,
+        name: 'Revive',
+        exerciseIds: [],
+      ),
       throwsStateError,
     );
 
@@ -66,6 +88,7 @@ void main() {
     expect(reopened.outbox.decodeDocumentData(renamed), {
       ...firstSession.outbox.decodeDocumentData(oldRevision),
       'name': 'Strength B',
+      'exerciseIds': [treadmillRun, benchPress],
     });
     expect(
       reopened.outbox.decodeDocumentData(removed)['deletedAt'],
@@ -95,7 +118,7 @@ void main() {
       final storage = _Storage(TrainingDatabase(NativeDatabase.memory()));
       addTearDown(storage.database.close);
       await expectLater(
-        storage.repository.create(_uid, ' \t '),
+        storage.repository.create(uid: _uid, name: ' \t '),
         throwsArgumentError,
       );
 
@@ -106,7 +129,7 @@ void main() {
       END
     ''');
       await expectLater(
-        storage.repository.create(_uid, 'Unsaved'),
+        storage.repository.create(uid: _uid, name: 'Unsaved'),
         throwsA(isA<SqliteException>()),
       );
       expect(await storage.repository.watchAll(_uid).first, isEmpty);
@@ -119,15 +142,25 @@ void main() {
         uid: _uid,
         routineId: 'routine_00000000000000000001',
         name: 'Saved',
+        exerciseIds: const ['builtin:row'],
         requireActiveUser: () {},
       );
       var checks = 0;
+      await expectLater(
+        storage.repository.create(
+          uid: _uid,
+          name: 'Duplicate',
+          exerciseIds: const ['builtin:row', 'builtin:row'],
+        ),
+        throwsArgumentError,
+      );
       final outboxBefore = await storage.outbox.readPendingChanges(_uid, 32);
       await expectLater(
-        storage.local.rename(
+        storage.local.update(
           uid: _uid,
           routineId: 'routine_00000000000000000001',
           name: 'Unsaved',
+          exerciseIds: const ['builtin:pull_up'],
           requireActiveUser: () {
             if (++checks == 2) storage.auth.emitSession('account-b');
             if (storage.auth.currentUserId != _uid) {
@@ -165,6 +198,25 @@ void main() {
         storage.local.prepareIncoming(_uid, id, {...live, 'revision': 1}),
         isNull,
       );
+
+      for (final invalidExerciseIds in [
+        null,
+        ['builtin:row', 'builtin:row'],
+        ['custom_bad-id'],
+        [42],
+      ]) {
+        expect(
+          storage.local.prepareIncoming(_uid, id, {
+            ...live,
+            'exerciseIds': invalidExerciseIds,
+          }),
+          isNull,
+        );
+      }
+
+      final legacy = storage.local.prepareIncoming(_uid, id, live)!;
+      await storage.database.transaction(legacy.apply);
+      expect((await storage.repository.get(_uid, id))!.exerciseIds, isEmpty);
 
       final deleted = storage.local.prepareIncoming(_uid, id, {
         ...live,

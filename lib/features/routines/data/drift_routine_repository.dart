@@ -22,13 +22,9 @@ final class DriftRoutineRepository implements RoutineRepository {
   @override
   Stream<List<Routine>> watchAll(String uid) async* {
     _requireActiveUser(uid);
-    await for (final storedRoutines in _local.watchActiveRoutines(uid: uid)) {
+    await for (final routines in _local.watchActiveRoutines(uid: uid)) {
       _requireActiveUser(uid);
-
-      final routines = storedRoutines.map(
-        (storedRoutine) => _mapper.toRoutine(storedRoutine),
-      );
-      yield routines.toList(growable: false);
+      yield routines;
     }
   }
 
@@ -37,19 +33,24 @@ final class DriftRoutineRepository implements RoutineRepository {
     _requireActiveUser(uid);
     if (!_mapper.isValidId(routineId)) return null;
 
-    final storedRoutine = await _local.findActiveRoutine(
+    final routine = await _local.findActiveRoutine(
       uid: uid,
       routineId: routineId,
     );
     _requireActiveUser(uid);
 
-    return storedRoutine == null ? null : _mapper.toRoutine(storedRoutine);
+    return routine;
   }
 
   @override
-  Future<void> create(String uid, String name) async {
+  Future<void> create({
+    required String uid,
+    required String name,
+    List<String> exerciseIds = const [],
+  }) async {
     _requireActiveUser(uid);
     final trimmedName = _requireName(name);
+    _requireValidExerciseIds(exerciseIds);
     final random = Random.secure();
     final routineIdSuffix = List.generate(
       20,
@@ -59,20 +60,28 @@ final class DriftRoutineRepository implements RoutineRepository {
       uid: uid,
       routineId: 'routine_$routineIdSuffix',
       name: trimmedName,
+      exerciseIds: exerciseIds,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }
 
   @override
-  Future<void> rename(String uid, String routineId, String name) async {
+  Future<void> update({
+    required String uid,
+    required String routineId,
+    required String name,
+    required List<String> exerciseIds,
+  }) async {
     _requireActiveUser(uid);
     _requireId(routineId);
     final trimmedName = _requireName(name);
+    _requireValidExerciseIds(exerciseIds);
 
-    await _local.rename(
+    await _local.update(
       uid: uid,
       routineId: routineId,
       name: trimmedName,
+      exerciseIds: exerciseIds,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }
@@ -95,6 +104,12 @@ final class DriftRoutineRepository implements RoutineRepository {
   void _requireId(String routineId) {
     if (!_mapper.isValidId(routineId)) {
       throw ArgumentError('Invalid routine ID');
+    }
+  }
+
+  void _requireValidExerciseIds(List<String> exerciseIds) {
+    if (!_mapper.hasValidExerciseIds(exerciseIds)) {
+      throw ArgumentError('Invalid or duplicate exercise ID');
     }
   }
 

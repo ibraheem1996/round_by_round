@@ -17,10 +17,12 @@ class ExerciseCatalogCard extends StatelessWidget {
   const ExerciseCatalogCard({
     required this.exercise,
     required this.onTap,
+    this.isAlreadyAdded = false,
     super.key,
   });
   final ExerciseDefinition exercise;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool isAlreadyAdded;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +80,8 @@ class ExerciseCatalogCard extends StatelessWidget {
                               _CardLabel(groupLabel(l, exercise.group)),
                               if (exercise.equipment case final value?)
                                 _CardLabel(equipmentLabel(l, value)),
+                              if (isAlreadyAdded)
+                                _CardLabel(l.exerciseAlreadyAdded),
                               if (exercise.source == ExerciseSource.custom)
                                 _CardLabel(l.customExerciseBadge),
                             ],
@@ -85,13 +89,14 @@ class ExerciseCatalogCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Icon(
-                      Directionality.of(context) == TextDirection.rtl
-                          ? Icons.chevron_left
-                          : Icons.chevron_right,
-                      color: colors.onSurfaceVariant,
-                      applyTextScaling: false,
-                    ),
+                    if (onTap != null)
+                      Icon(
+                        Directionality.of(context) == TextDirection.rtl
+                            ? Icons.chevron_left
+                            : Icons.chevron_right,
+                        color: colors.onSurfaceVariant,
+                        applyTextScaling: false,
+                      ),
                   ],
                 );
               },

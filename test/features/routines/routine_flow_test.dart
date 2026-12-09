@@ -2,15 +2,23 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
+import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
+import 'package:round_by_round/features/exercises/presentation/catalog/widgets/exercise_catalog_card.dart';
 import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/features/routines/domain/routine_repository.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_card.dart';
+import 'package:round_by_round/features/routines/presentation/widgets/routine_exercises_section.dart';
 
 import '../../support/mock_device_orientation.dart';
 import '../../support/test_auth_gateway.dart';
+import '../../support/test_custom_exercise_repository.dart';
 import '../../support/test_preferences.dart';
 
 void main() {
+  setUpAll(_catalog.loadAll);
+
   testWidgets('retries the routine list after its stream ends with an error', (
     tester,
   ) async {
@@ -69,6 +77,109 @@ void main() {
   });
 
   testWidgets(
+    'picks one exercise at a time, preserves drafts, and saves the edited order',
+    (tester) async {
+      mockDeviceOrientation('PortraitUp');
+      final routines = _Routines();
+      final custom = TestCustomExerciseRepository();
+      const customId = 'custom_00000000000000000001';
+      const benchId = 'builtin:barbell_bench_press';
+      const treadmillId = 'builtin:treadmill_run';
+      const customName = 'Evening track intervals';
+      const customExercise = ExerciseDefinition(
+        exerciseId: customId,
+        source: ExerciseSource.custom,
+        customName: customName,
+        aliases: [],
+        activity: ExerciseActivity.cardio,
+        trackingType: ExerciseTrackingType.duration,
+        group: ExerciseGroup.cardio,
+        sortOrder: 0,
+      );
+      await custom.save('account-a', customExercise, create: true);
+      await _openWorkout(tester, routines, customExercises: custom);
+
+      await _tap(tester, find.text('Create routine'));
+      await tester.enterText(find.byType(TextFormField), 'Mixed routine');
+      await _tap(tester, find.text('Add exercise'));
+      expect(find.text('Choose an exercise'), findsOneWidget);
+      await _searchForExercise(tester, 'Barbell Bench Press');
+      await _tap(tester, find.byKey(const ValueKey(benchId)));
+      expect(find.text('Mixed routine'), findsOneWidget);
+
+      await _tap(tester, find.text('Add exercise'));
+      await _searchForExercise(tester, 'Barbell Bench Press');
+      final alreadyAddedCard = find.descendant(
+        of: find.byKey(const ValueKey(benchId)),
+        matching: find.byType(ExerciseCatalogCard),
+      );
+      expect(
+        tester.widget<ExerciseCatalogCard>(alreadyAddedCard).onTap,
+        isNull,
+      );
+      expect(find.text('Added'), findsOneWidget);
+      await tester.tap(alreadyAddedCard);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose an exercise'), findsOneWidget);
+
+      await _searchForExercise(tester, customName);
+      await _tap(tester, find.byKey(const ValueKey(customId)));
+      expect(find.text(customName), findsOneWidget);
+      await _tap(tester, find.text('Add exercise'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(RoutineExerciseTile), findsNWidgets(2));
+
+      await _openExerciseMenu(tester, benchId);
+      await _tap(tester, find.text('Replace exercise'));
+      await _searchForExercise(tester, customName);
+      expect(find.text('Added'), findsOneWidget);
+      await _searchForExercise(tester, 'treadmill');
+      await _tap(tester, find.byKey(const ValueKey(treadmillId)));
+      expect(_exerciseTileOrder(tester), [treadmillId, customId]);
+
+      final dragHandle = find.descendant(
+        of: find.byKey(const ValueKey(treadmillId)),
+        matching: find.byIcon(Icons.drag_handle),
+      );
+      final dragStart = tester.getCenter(dragHandle);
+      final nextTile = tester.getCenter(find.byKey(const ValueKey(customId)));
+      final dragDistance = nextTile.dy - dragStart.dy;
+      final drag = await tester.startGesture(dragStart);
+      for (var step = 0; step < 6; step++) {
+        await drag.moveBy(Offset(0, dragDistance / 4));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(_exerciseTileOrder(tester), [customId, treadmillId]);
+
+      await _openExerciseMenu(tester, treadmillId);
+      await _tap(tester, find.text('Move up'));
+      expect(_exerciseTileOrder(tester), [treadmillId, customId]);
+
+      await _openExerciseMenu(tester, treadmillId);
+      await _tap(tester, find.text('Remove exercise'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await _tap(tester, find.text('Keep editing'));
+      await _tap(tester, find.text('Save'));
+
+      expect(routines.routines.single.exerciseIds, [customId]);
+      expect(find.text('1 exercise'), findsOneWidget);
+      expect(find.text(customName), findsOneWidget);
+      await custom.save(
+        'account-a',
+        customExercise.copyWith(customName: 'Renamed intervals'),
+        create: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Renamed intervals'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'lays out long names and confirms or cancels delete across responsive constraints',
     (tester) async {
       mockDeviceOrientation('PortraitUp');
@@ -80,7 +191,11 @@ void main() {
       addTearDown(tester.view.reset);
       const longName = 'تمارين الجزء العلوي من الجسم لليوم الأول من الأسبوع';
       final routines = _Routines([
-        const Routine(routineId: 'first', name: longName),
+        const Routine(
+          routineId: 'first',
+          name: longName,
+          exerciseIds: ['builtin:barbell_bench_press'],
+        ),
       ]);
       await _openWorkout(tester, routines, language: 'ar');
       final card = find.byType(RoutineCard);
@@ -89,6 +204,7 @@ void main() {
       );
       expect(tester.getSize(card).width, lessThan(320));
       expect(find.text(longName), findsOneWidget);
+      expect(find.text('ضغط صدر — بار — مستوٍ'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       await _tap(tester, menu);
@@ -115,6 +231,7 @@ void main() {
       await tester.ensureVisible(find.text('حفظ'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'تمرين جديد');
+
       await _tap(tester, find.text('حفظ'));
 
       mockDeviceOrientation('LandscapeLeft');
@@ -141,18 +258,52 @@ void main() {
   );
 }
 
+final _catalog = AssetExerciseCatalogRepository();
+
+Future<void> _searchForExercise(WidgetTester tester, String query) async {
+  await tester.enterText(find.byType(TextField), query);
+  tester.testTextInput.hide();
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openExerciseMenu(WidgetTester tester, String exerciseId) async {
+  final tile = find.byKey(ValueKey(exerciseId));
+  final menu = find.descendant(
+    of: tile,
+    matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+  );
+  await _tap(tester, menu);
+}
+
+List<String> _exerciseTileOrder(WidgetTester tester) {
+  final section = tester.widget<RoutineExercisesSection>(
+    find.byType(RoutineExercisesSection),
+  );
+  return section.exerciseIds;
+}
+
 Future<void> _openWorkout(
   WidgetTester tester,
   _Routines routines, {
   String language = 'en',
+  TestCustomExerciseRepository? customExercises,
 }) async {
   final auth = TestAuthGateway(userId: 'account-a');
   addTearDown(auth.close);
   addTearDown(routines.changes.close);
   tester.platformDispatcher.localesTestValue = [Locale(language)];
   addTearDown(tester.platformDispatcher.clearAllTestValues);
+  final custom = customExercises ?? TestCustomExerciseRepository();
   await tester.pumpWidget(
-    testApp(TestPreferences(completed: true), auth, routines: routines),
+    testApp(
+      TestPreferences(completed: true),
+      auth,
+      routines: routines,
+      customExercises: custom,
+      createExerciseCatalog: (uid) =>
+          ExerciseCatalogCubit(_catalog, custom, uid),
+    ),
   );
   await tester.pumpAndSettle();
   await _tap(tester, find.text(language == 'ar' ? 'تمرين' : 'Workout'));
@@ -196,19 +347,38 @@ class _Routines implements RoutineRepository {
   }
 
   @override
-  Future<void> create(String uid, String name) async {
+  Future<void> create({
+    required String uid,
+    required String name,
+    List<String> exerciseIds = const [],
+  }) async {
     createCalls++;
     await beforeCreate?.call();
-    routines.insert(0, Routine(routineId: 'created-$createCalls', name: name));
+    routines.insert(
+      0,
+      Routine(
+        routineId: 'created-$createCalls',
+        name: name,
+        exerciseIds: exerciseIds,
+      ),
+    );
     changes.add(List.of(routines));
   }
 
   @override
-  Future<void> rename(String uid, String routineId, String name) async {
+  Future<void> update({
+    required String uid,
+    required String routineId,
+    required String name,
+    required List<String> exerciseIds,
+  }) async {
     final index = routines.indexWhere(
       (routine) => routine.routineId == routineId,
     );
-    routines[index] = routines[index].copyWith(name: name);
+    routines[index] = routines[index].copyWith(
+      name: name,
+      exerciseIds: exerciseIds,
+    );
     changes.add(List.of(routines));
   }
 

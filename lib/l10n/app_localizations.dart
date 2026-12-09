@@ -504,7 +504,7 @@ abstract class AppLocalizations {
   /// No description provided for @customExerciseDeleteConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Remove this exercise from the library?'**
+  /// **'Remove this exercise from the library and all routines?'**
   String get customExerciseDeleteConfirm;
 
   /// No description provided for @customExerciseName.
@@ -740,6 +740,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep editing'**
   String get routineKeepEditing;
+
+  /// No description provided for @exercisePickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an exercise'**
+  String get exercisePickerTitle;
+
+  /// No description provided for @exerciseAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get exerciseAlreadyAdded;
+
+  /// No description provided for @routineExercisesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises'**
+  String get routineExercisesTitle;
+
+  /// No description provided for @routineExercisesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises yet.'**
+  String get routineExercisesEmpty;
+
+  /// No description provided for @routineAddExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exercise'**
+  String get routineAddExercise;
+
+  /// No description provided for @routineReplaceExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace exercise'**
+  String get routineReplaceExercise;
+
+  /// No description provided for @routineRemoveExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove exercise'**
+  String get routineRemoveExercise;
+
+  /// No description provided for @routineReorderExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder exercise'**
+  String get routineReorderExercise;
+
+  /// No description provided for @routineMoveExerciseUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get routineMoveExerciseUp;
+
+  /// No description provided for @routineMoveExerciseDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get routineMoveExerciseDown;
+
+  /// No description provided for @routineExerciseUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise unavailable'**
+  String get routineExerciseUnavailable;
+
+  /// No description provided for @routineExerciseCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 exercise} other{{count} exercises}}'**
+  String routineExerciseCount(int count);
 }
 
 class _AppLocalizationsDelegate

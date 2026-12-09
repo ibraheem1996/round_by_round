@@ -10,10 +10,19 @@ import '../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../shared/widgets/app_page_frame.dart';
 import 'cubit/routine_editor_cubit.dart';
 import 'cubit/routine_editor_state.dart';
+import 'widgets/routine_exercises_section.dart';
 import 'widgets/routine_name_field.dart';
 
 class RoutineEditorPage extends StatefulWidget {
-  const RoutineEditorPage({super.key});
+  const RoutineEditorPage({
+    required this.exerciseNames,
+    required this.onPickExercise,
+    super.key,
+  });
+
+  final Map<String, String> exerciseNames;
+  final Future<String?> Function(Set<String> excludedExerciseIds)
+  onPickExercise;
 
   @override
   State<RoutineEditorPage> createState() => _RoutineEditorPageState();
@@ -21,6 +30,36 @@ class RoutineEditorPage extends StatefulWidget {
 
 class _RoutineEditorPageState extends State<RoutineEditorPage> {
   bool _confirmingExit = false;
+  bool _pickingExercise = false;
+
+  Future<void> _pickExercise({String? replacingExerciseId}) async {
+    if (_pickingExercise ||
+        _confirmingExit ||
+        ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
+
+    final editor = context.read<RoutineEditorCubit>();
+    final draft = editor.state;
+    if (draft is! RoutineEditing || editor.isSaving) return;
+
+    _pickingExercise = true;
+    try {
+      FocusScope.of(context).unfocus();
+      final exerciseId = await widget.onPickExercise(draft.exerciseIds.toSet());
+      if (!mounted ||
+          ModalRoute.isCurrentOf(context) != true ||
+          exerciseId == null) {
+        return;
+      }
+      editor.selectExercise(
+        exerciseId: exerciseId,
+        replacingExerciseId: replacingExerciseId,
+      );
+    } finally {
+      _pickingExercise = false;
+    }
+  }
 
   Future<void> _requestExit() async {
     final editor = context.read<RoutineEditorCubit>();
@@ -96,91 +135,108 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
           child: Scaffold(
             body: AppPageFrame(
               maxContentWidth: 600,
-              child: ListView(
-                children: [
-                  OverflowBar(
-                    alignment: MainAxisAlignment.spaceBetween,
-                    overflowAlignment: OverflowBarAlignment.end,
-                    spacing: AppSpacing.relatedItemGap,
-                    overflowSpacing: AppSpacing.relatedItemGap,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            onPressed: isSaving ? null : _requestExit,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                            icon: const BackButtonIcon(),
-                            tooltip: MaterialLocalizations.of(context)
-                                .backButtonTooltip,
-                          ),
-                          Flexible(
-                            child: Text(
-                              title,
-                              style: context.appTypography.routeHeaderTitle,
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: OverflowBar(
+                      alignment: MainAxisAlignment.spaceBetween,
+                      overflowAlignment: OverflowBarAlignment.end,
+                      spacing: AppSpacing.relatedItemGap,
+                      overflowSpacing: AppSpacing.relatedItemGap,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: isSaving ? null : _requestExit,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              icon: const BackButtonIcon(),
+                              tooltip: MaterialLocalizations.of(context)
+                                  .backButtonTooltip,
                             ),
-                          ),
-                        ],
-                      ),
-                      if (state is RoutineEditing)
-                        MediaQuery.withClampedTextScaling(
-                          maxScaleFactor: AppTextScaleLimits.compactButton,
-                          child: FilledButton.icon(
-                            onPressed: isSaving ? null : _submit,
-                            style: FilledButton.styleFrom(
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: BorderRadius.all(
-                                  Radius.circular(
-                                    AppRadius.primaryButtonRadius,
+                            Flexible(
+                              child: Text(
+                                title,
+                                style: context.appTypography.routeHeaderTitle,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (state is RoutineEditing)
+                          MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: AppTextScaleLimits.compactButton,
+                            child: FilledButton.icon(
+                              onPressed: isSaving ? null : _submit,
+                              style: FilledButton.styleFrom(
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(
+                                      AppRadius.primaryButtonRadius,
+                                    ),
                                   ),
                                 ),
                               ),
+                              icon: Icon(
+                                Icons.check,
+                                size: AppIconSizes.buttonAction(context),
+                              ),
+                              label: Text(strings.routineSave),
                             ),
-                            icon: Icon(
-                              Icons.check,
-                              size: AppIconSizes.buttonAction(context),
-                            ),
-                            label: Text(strings.routineSave),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sectionGap),
-                  state.map<Widget>(
-                    loading: (_) => const Center(
-                      child: CircularProgressIndicator.adaptive(),
-                    ),
-                    loadFailed: (_) => _ReadIssue(
-                      message: strings.routineLoadFailed,
-                      onRetry: editor.load,
-                    ),
-                    unavailable: (_) => _ReadIssue(
-                      message: strings.routineUnavailable,
-                      onRetry: editor.load,
-                    ),
-                    editing: (draft) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: AppSpacing.relatedItemGap,
-                      children: [
-                        RoutineNameField(
-                          draft: draft,
-                          onChanged: editor.changeName,
-                          onSubmitted: _submit,
-                        ),
-                        if (isSaving) const LinearProgressIndicator(),
-                        if (draft.status == RoutineSaveStatus.failed)
-                          Text(
-                            strings.routineSaveFailed,
-                            style: context.appTypography.supportingBody
-                                .copyWith(
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
                           ),
                       ],
                     ),
                   ),
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: AppSpacing.sectionGap),
+                  ),
+                  SliverToBoxAdapter(
+                    child: state.map<Widget>(
+                      loading: (_) => const Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      ),
+                      loadFailed: (_) => _ReadIssue(
+                        message: strings.routineLoadFailed,
+                        onRetry: editor.load,
+                      ),
+                      unavailable: (_) => _ReadIssue(
+                        message: strings.routineUnavailable,
+                        onRetry: editor.load,
+                      ),
+                      editing: (draft) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.relatedItemGap,
+                        children: [
+                          RoutineNameField(
+                            draft: draft,
+                            onChanged: editor.changeName,
+                            onSubmitted: _submit,
+                          ),
+                          if (isSaving) const LinearProgressIndicator(),
+                          if (draft.status == RoutineSaveStatus.failed)
+                            Text(
+                              strings.routineSaveFailed,
+                              style: context.appTypography.supportingBody
+                                  .copyWith(
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (state is RoutineEditing)
+                    RoutineExercisesSection(
+                      exerciseIds: state.exerciseIds,
+                      exerciseNames: widget.exerciseNames,
+                      isSaving: isSaving,
+                      onAdd: _pickExercise,
+                      onReplace: (exerciseId) =>
+                          _pickExercise(replacingExerciseId: exerciseId),
+                      onRemove: editor.removeExercise,
+                      onMove: editor.moveExercise,
+                    ),
                 ],
               ),
             ),

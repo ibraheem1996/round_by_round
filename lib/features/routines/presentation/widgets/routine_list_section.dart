@@ -14,11 +14,13 @@ import 'routine_card.dart';
 
 class RoutineListSection extends StatelessWidget {
   const RoutineListSection({
+    required this.exerciseNames,
     required this.onCreate,
     required this.onEdit,
     super.key,
   });
 
+  final Map<String, String> exerciseNames;
   final VoidCallback onCreate;
   final ValueChanged<String> onEdit;
 
@@ -126,6 +128,7 @@ class RoutineListSection extends StatelessWidget {
                     return RoutineCard(
                       key: ValueKey(routine.routineId),
                       routine: routine,
+                      exerciseNames: exerciseNames,
                       onEdit: () => onEdit(routine.routineId),
                       onDelete: deletingId == null
                           ? () => _confirmDelete(

@@ -12,6 +12,8 @@ import 'package:round_by_round/core/sync/pending_changes_data_source.dart';
 import 'package:round_by_round/core/sync/sync_metadata_data_source.dart';
 import 'package:round_by_round/features/exercises/data/custom_exercise_local_data_source.dart';
 import 'package:round_by_round/features/exercises/data/custom_exercise_mapper.dart';
+import 'package:round_by_round/features/routines/data/routine_local_data_source.dart';
+import 'package:round_by_round/features/routines/data/routine_mapper.dart';
 
 const _collection = CustomExerciseLocalDataSource.collection;
 const _first = 'custom_00000000000000000001';
@@ -435,9 +437,10 @@ final class _Fixture {
     pending = PendingChangesDataSource(database);
     metadata = SyncMetadataDataSource(database);
     local = CustomExerciseLocalDataSource(
-      database,
-      pending,
-      CustomExerciseMapper(),
+      database: database,
+      pending: pending,
+      mapper: CustomExerciseMapper(),
+      routines: RoutineLocalDataSource(database, pending, RoutineMapper()),
     );
     service = SyncService(
       database: database,

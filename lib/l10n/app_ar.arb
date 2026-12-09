@@ -67,7 +67,7 @@
   "customExerciseCreate": "إنشاء تمرين",
   "customExerciseEdit": "تعديل التمرين",
   "customExerciseDelete": "حذف التمرين",
-  "customExerciseDeleteConfirm": "هل تريد حذف هذا التمرين من المكتبة؟",
+  "customExerciseDeleteConfirm": "هل تريد حذف هذا التمرين من المكتبة وكل الروتينات؟",
   "customExerciseName": "اسم التمرين",
   "customExerciseGroup": "مجموعة التمرين",
   "customExerciseTracking": "نوع التتبع",
@@ -106,5 +106,17 @@
   "routineDiscardTitle": "تجاهل التغييرات؟",
   "routineDiscardConfirm": "لم تُحفظ تغييراتك على هذا الروتين.",
   "routineDiscard": "تجاهل",
-  "routineKeepEditing": "متابعة التعديل"
+  "routineKeepEditing": "متابعة التعديل",
+  "exercisePickerTitle": "اختر تمرينًا",
+  "exerciseAlreadyAdded": "مضاف",
+  "routineExercisesTitle": "التمارين",
+  "routineExercisesEmpty": "لا توجد تمارين بعد.",
+  "routineAddExercise": "إضافة تمرين",
+  "routineReplaceExercise": "استبدال التمرين",
+  "routineRemoveExercise": "إزالة التمرين",
+  "routineReorderExercise": "إعادة ترتيب التمرين",
+  "routineMoveExerciseUp": "نقل لأعلى",
+  "routineMoveExerciseDown": "نقل لأسفل",
+  "routineExerciseUnavailable": "التمرين غير متاح",
+  "routineExerciseCount": "{count, plural, zero{لا تمارين} one{تمرين واحد} two{تمرينان} few{{count} تمارين} many{{count} تمرينًا} other{{count} تمرين}}"
 }

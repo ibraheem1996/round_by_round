@@ -259,6 +259,14 @@ void main() {
 
       await tester.tap(find.text('Edit exercise'));
       await tester.pumpAndSettle();
+      final trackingTile = tester.widget<ListTile>(
+        find.widgetWithText(ListTile, 'Tracking type'),
+      );
+      expect(trackingTile.onTap, isNull);
+      final groupTile = tester.widget<ListTile>(
+        find.widgetWithText(ListTile, 'Exercise group'),
+      );
+      expect(groupTile.onTap, isNull);
       await tester.ensureVisible(note);
       await tester.enterText(note, '');
       await tester.ensureVisible(save);

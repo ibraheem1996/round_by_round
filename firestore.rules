@@ -23,8 +23,11 @@ service cloud.firestore {
         function validRoutine() {
           let routine = request.resource.data;
           let fields = ['name', 'createdAt', 'deletedAt', 'updatedAt'];
+          let exerciseIds = routine.get('exerciseIds', []);
           return routineId.matches('routine_[A-Za-z0-9]{20}')
-            && routine.keys().hasAll(fields) && routine.keys().hasOnly(fields)
+            && routine.keys().hasAll(fields) && routine.keys().hasOnly(fields.concat(['exerciseIds']))
+            && exerciseIds is list && exerciseIds.toSet().size() == exerciseIds.size()
+            && (routine.deletedAt == null || exerciseIds.size() == 0)
             && routine.name is string
             && routine.name.matches('(?s).*[^\\s\\p{Z}\\x{0085}\\x{FEFF}].*')
             && routine.createdAt is timestamp
@@ -34,13 +37,20 @@ service cloud.firestore {
 
         function validUpdate() {
           let changed = request.resource.data.diff(resource.data).affectedKeys();
-          return (resource.data.deletedAt == null && changed.hasOnly([
-            'name', 'deletedAt', 'updatedAt'
-          ])) || (resource.data.deletedAt != null && changed.hasOnly(['updatedAt']));
+          let hasExercises = 'exerciseIds' in request.resource.data;
+          let hadExercises = 'exerciseIds' in resource.data;
+          return (!hadExercises || hasExercises) && (
+            (resource.data.deletedAt == null && hasExercises
+              && changed.hasOnly(['name', 'deletedAt', 'updatedAt', 'exerciseIds']))
+            || (resource.data.deletedAt != null && (
+              changed.hasOnly(['updatedAt'])
+              || (!hadExercises && changed.hasOnly(['updatedAt', 'exerciseIds']))
+            ))
+          );
         }
 
         allow get, list: if isOwner();
-        allow create: if isOwner() && validRoutine();
+        allow create: if isOwner() && 'exerciseIds' in request.resource.data && validRoutine();
         allow update: if isOwner() && validRoutine() && validUpdate();
       }
 
@@ -71,9 +81,10 @@ service cloud.firestore {
 
         function validUpdate() {
           let changed = request.resource.data.diff(resource.data).affectedKeys();
-          return (resource.data.deletedAt == null && changed.hasOnly([
-            'name', 'group', 'trackingType', 'equipment', 'note', 'deletedAt', 'updatedAt'
-          ])) || (resource.data.deletedAt != null && changed.hasOnly(['updatedAt']));
+          return (resource.data.deletedAt == null
+            && (request.resource.data.group == 'cardio') == (resource.data.group == 'cardio')
+            && changed.hasOnly(['name', 'group', 'equipment', 'note', 'deletedAt', 'updatedAt']))
+            || (resource.data.deletedAt != null && changed.hasOnly(['updatedAt']));
         }
 
         allow get, list: if isOwner();

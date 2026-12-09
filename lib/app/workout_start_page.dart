@@ -10,11 +10,13 @@ import 'theme/app_typography.dart';
 
 class WorkoutStartPage extends StatelessWidget {
   const WorkoutStartPage({
+    required this.exerciseNames,
     required this.onCreate,
     required this.onEdit,
     super.key,
   });
 
+  final Map<String, String> exerciseNames;
   final VoidCallback onCreate;
   final ValueChanged<String> onEdit;
 
@@ -56,7 +58,11 @@ class WorkoutStartPage extends StatelessWidget {
                 ),
               ),
             ),
-            RoutineListSection(onCreate: onCreate, onEdit: onEdit),
+            RoutineListSection(
+              exerciseNames: exerciseNames,
+              onCreate: onCreate,
+              onEdit: onEdit,
+            ),
           ],
         ),
       ),

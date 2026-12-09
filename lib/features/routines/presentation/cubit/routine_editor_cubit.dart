@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
@@ -38,6 +39,8 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
           RoutineEditorState.editing(
             initialName: routine.name,
             name: routine.name,
+            initialExerciseIds: routine.exerciseIds,
+            exerciseIds: routine.exerciseIds,
           ),
         );
       }
@@ -54,8 +57,10 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
   };
 
   bool get hasUnsavedChanges => switch (state) {
-    RoutineEditing(:final name, :final initialName, :final status) =>
-      name != initialName && status != RoutineSaveStatus.saved,
+    RoutineEditing draft =>
+      draft.status != RoutineSaveStatus.saved &&
+          (draft.name != draft.initialName ||
+              !listEquals(draft.exerciseIds, draft.initialExerciseIds)),
     _ => false,
   };
 
@@ -63,6 +68,46 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     final current = state;
     if (current is! RoutineEditing || isSaving) return;
     emit(current.copyWith(name: name, status: RoutineSaveStatus.idle));
+  }
+
+  void selectExercise({
+    required String exerciseId,
+    String? replacingExerciseId,
+  }) {
+    final current = state;
+    if (current is! RoutineEditing ||
+        isSaving ||
+        current.exerciseIds.contains(exerciseId)) {
+      return;
+    }
+
+    final exerciseIds = [...current.exerciseIds];
+    if (replacingExerciseId == null) {
+      exerciseIds.add(exerciseId);
+    } else {
+      final position = exerciseIds.indexOf(replacingExerciseId);
+      if (position < 0) return;
+      exerciseIds[position] = exerciseId;
+    }
+    emit(current.copyWith(exerciseIds: exerciseIds));
+  }
+
+  void removeExercise(String exerciseId) {
+    final current = state;
+    if (current is! RoutineEditing || isSaving) return;
+    final exerciseIds = [...current.exerciseIds];
+    if (!exerciseIds.remove(exerciseId)) return;
+    emit(current.copyWith(exerciseIds: exerciseIds));
+  }
+
+  void moveExercise({required int fromIndex, required int toIndex}) {
+    final current = state;
+    if (current is! RoutineEditing || isSaving || fromIndex == toIndex) return;
+
+    final exerciseIds = [...current.exerciseIds];
+    final exerciseId = exerciseIds.removeAt(fromIndex);
+    exerciseIds.insert(toIndex, exerciseId);
+    emit(current.copyWith(exerciseIds: exerciseIds));
   }
 
   Future<void> save() async {
@@ -82,9 +127,18 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     final routineId = this.routineId;
     try {
       if (routineId == null) {
-        await _repository.create(_uid, current.name);
+        await _repository.create(
+          uid: _uid,
+          name: current.name,
+          exerciseIds: current.exerciseIds,
+        );
       } else {
-        await _repository.rename(_uid, routineId, current.name);
+        await _repository.update(
+          uid: _uid,
+          routineId: routineId,
+          name: current.name,
+          exerciseIds: current.exerciseIds,
+        );
       }
     } catch (_) {
       if (!isClosed) emit(current.copyWith(status: RoutineSaveStatus.failed));

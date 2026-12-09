@@ -63,6 +63,7 @@ final class DriftCustomExerciseRepository implements CustomExerciseRepository {
         name == null ||
         name.isEmpty ||
         exercise.createdAt == null ||
+        exercise.activity != exercise.group.activity ||
         !exercise.group.trackingTypes.contains(exercise.trackingType)) {
       throw ArgumentError('Invalid custom exercise');
     }

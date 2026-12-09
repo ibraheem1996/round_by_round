@@ -11,6 +11,7 @@ enum _RoutineAction { edit, delete }
 class RoutineCard extends StatelessWidget {
   const RoutineCard({
     required this.routine,
+    required this.exerciseNames,
     required this.onEdit,
     required this.onDelete,
     required this.deleting,
@@ -18,6 +19,7 @@ class RoutineCard extends StatelessWidget {
   });
 
   final Routine routine;
+  final Map<String, String> exerciseNames;
   final VoidCallback onEdit;
   final VoidCallback? onDelete;
   final bool deleting;
@@ -26,6 +28,9 @@ class RoutineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
+    final previewNames = routine.exerciseIds.take(3).map((exerciseId) {
+      return exerciseNames[exerciseId] ?? "";
+    });
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: AppTextScaleLimits.contentCard,
       child: Card(
@@ -45,9 +50,26 @@ class RoutineCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                     vertical: AppSpacing.relatedItemGap,
                   ),
-                  child: Text(
-                    routine.name,
-                    style: context.appTypography.routineCardTitle,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.compactItemGap,
+                    children: [
+                      Text(
+                        routine.name,
+                        style: context.appTypography.routineCardTitle,
+                      ),
+                      Text(
+                        strings.routineExerciseCount(
+                          routine.exerciseIds.length,
+                        ),
+                        style: context.appTypography.supportingBody,
+                      ),
+                      if (previewNames.isNotEmpty)
+                        Text(
+                          previewNames.join(' · '),
+                          style: context.appTypography.supportingBody,
+                        ),
+                    ],
                   ),
                 ),
               ),

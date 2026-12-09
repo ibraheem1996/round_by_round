@@ -9,9 +9,11 @@ import 'package:injectable/injectable.dart';
 
 import '../../../core/services/crashlytics_service.dart';
 import '../../../core/services/logger_service.dart';
+import '../../../core/storage/tables/pending_changes.dart';
 import '../../../core/storage/tables/routines.dart';
 import '../../../core/storage/training_database.dart';
 import '../../../core/sync/pending_changes_data_source.dart';
+import '../domain/routine.dart';
 import 'routine_mapper.dart';
 
 @lazySingleton
@@ -24,43 +26,81 @@ final class RoutineLocalDataSource {
   final PendingChangesDataSource _pending;
   final RoutineMapper _mapper;
 
-  Stream<List<StoredRoutine>> watchActiveRoutines({required String uid}) {
-    final query = _database.select(_database.routines)
-      ..where((table) => table.uid.equals(uid) & table.deletedAt.isNull())
-      ..orderBy([
-        (table) => OrderingTerm.desc(table.createdAt),
-        (table) => OrderingTerm.asc(table.routineId),
-      ]);
-    return _reportReadFailure(query.watch());
+  Stream<List<Routine>> watchActiveRoutines({required String uid}) {
+    final query = _selectActiveRoutines(uid: uid);
+    final routineUpdates = query.watch().map(_readJoinedRoutines);
+    return routineUpdates.handleError((Object error, StackTrace stack) {
+      _reportStorageFailure(error, stack, reading: true);
+      Error.throwWithStackTrace(error, stack);
+    });
   }
 
-  Future<StoredRoutine?> findActiveRoutine({
+  Future<Routine?> findActiveRoutine({
     required String uid,
     required String routineId,
   }) async {
-    final query = _database.select(_database.routines)
-      ..where(
-        (table) =>
-            _matchesRoutine(table: table, uid: uid, routineId: routineId) &
-            table.deletedAt.isNull(),
-      );
+    final query = _selectActiveRoutines(uid: uid)
+      ..where(_database.routines.routineId.equals(routineId));
     try {
-      return await query.getSingleOrNull();
+      final storedRoutines = await query.get();
+      final routines = _readJoinedRoutines(storedRoutines);
+      return routines.firstOrNull;
     } catch (error, stack) {
       _reportStorageFailure(error, stack, reading: true);
       rethrow;
     }
   }
 
+  JoinedSelectStatement<HasResultSet, dynamic> _selectActiveRoutines({
+    required String uid,
+  }) {
+    final routines = _database.routines;
+    final routineExercises = _database.routineExercises;
+    return _database.select(routines).join([
+        leftOuterJoin(
+          routineExercises,
+          routineExercises.uid.equalsExp(routines.uid) &
+              routineExercises.routineId.equalsExp(routines.routineId),
+        ),
+      ])
+      ..where(routines.uid.equals(uid) & routines.deletedAt.isNull())
+      ..orderBy([
+        OrderingTerm.desc(routines.createdAt),
+        OrderingTerm.asc(routines.routineId),
+        OrderingTerm.asc(routineExercises.position),
+      ]);
+  }
+
+  List<Routine> _readJoinedRoutines(List<TypedResult> storedRoutines) {
+    final exerciseIdsByRoutine = <StoredRoutine, List<String>>{};
+    for (final storedResult in storedRoutines) {
+      final routine = storedResult.readTable(_database.routines);
+      final exercise = storedResult.readTableOrNull(_database.routineExercises);
+      final exerciseIds = exerciseIdsByRoutine.putIfAbsent(routine, () => []);
+      if (exercise != null) exerciseIds.add(exercise.exerciseId);
+    }
+
+    return [
+      for (final entry in exerciseIdsByRoutine.entries)
+        Routine(
+          routineId: entry.key.routineId,
+          name: entry.key.name,
+          exerciseIds: entry.value,
+        ),
+    ];
+  }
+
   Future<void> create({
     required String uid,
     required String routineId,
     required String name,
+    required List<String> exerciseIds,
     required void Function() requireActiveUser,
   }) {
     return _saveAndEnqueue(
       uid: uid,
       routineId: routineId,
+      exerciseIds: exerciseIds,
       requireActiveUser: requireActiveUser,
       writeRoutine: () async {
         final newRoutine = RoutinesCompanion.insert(
@@ -74,15 +114,17 @@ final class RoutineLocalDataSource {
     );
   }
 
-  Future<void> rename({
+  Future<void> update({
     required String uid,
     required String routineId,
     required String name,
+    required List<String> exerciseIds,
     required void Function() requireActiveUser,
   }) {
     return _saveAndEnqueue(
       uid: uid,
       routineId: routineId,
+      exerciseIds: exerciseIds,
       requireActiveUser: requireActiveUser,
       writeRoutine: () {
         final updatedFields = RoutinesCompanion(name: Value(name));
@@ -103,6 +145,7 @@ final class RoutineLocalDataSource {
     return _saveAndEnqueue(
       uid: uid,
       routineId: routineId,
+      exerciseIds: const [],
       requireActiveUser: requireActiveUser,
       writeRoutine: () {
         final deletedAt = DateTime.now().microsecondsSinceEpoch;
@@ -129,25 +172,61 @@ final class RoutineLocalDataSource {
     );
     if (incomingRoutine == null) return null;
 
-    final isDeleted = incomingRoutine.deletedAt.value != null;
+    final routine = incomingRoutine.routine;
+    final isDeleted = routine.deletedAt.value != null;
 
-    Future<void> applyIncomingRoutine() {
-      // A live document cannot revive a locally deleted routine.
-      final onConflict = DoUpdate<$RoutinesTable, StoredRoutine>(
-        (_) => incomingRoutine,
-        where: isDeleted ? null : (oldTable) => oldTable.deletedAt.isNull(),
+    Future<void> applyIncomingRoutine() async {
+      final storedRoutine = await _readRoutine(uid: uid, routineId: routineId);
+      if (!isDeleted && storedRoutine?.deletedAt != null) return;
+
+      await _database.into(_database.routines).insertOnConflictUpdate(routine);
+      await _replaceExerciseReferences(
+        uid: uid,
+        routineId: routineId,
+        exerciseIds: incomingRoutine.exerciseIds,
       );
-      return _database
-          .into(_database.routines)
-          .insert(incomingRoutine, onConflict: onConflict);
     }
 
     return (isDeleted: isDeleted, apply: applyIncomingRoutine);
   }
 
+  /// Called after recording the custom exercise tombstone in the same transaction.
+  Future<void> removeDeletedExerciseReferences({
+    required String uid,
+    required String exerciseId,
+    required bool isRemoteDeletion,
+  }) async {
+    final deletion = _database.delete(_database.routineExercises)
+      ..where(
+        (table) => table.uid.equals(uid) & table.exerciseId.equals(exerciseId),
+      );
+    final removedReferences = await deletion.goAndReturn();
+
+    for (final reference in removedReferences) {
+      final routineId = reference.routineId;
+      var status = PendingChangeStatus.pending;
+      if (isRemoteDeletion) {
+        final localChange = await _pending.findLocalChange(
+          uid: uid,
+          collection: collection,
+          documentId: routineId,
+        );
+        if (localChange == null) continue;
+        status = localChange.status;
+      }
+
+      await _enqueueStoredRoutine(
+        uid: uid,
+        routineId: routineId,
+        status: status,
+      );
+    }
+  }
+
   Future<void> _saveAndEnqueue({
     required String uid,
     required String routineId,
+    required List<String> exerciseIds,
     required void Function() requireActiveUser,
     required Future<void> Function() writeRoutine,
   }) async {
@@ -155,20 +234,15 @@ final class RoutineLocalDataSource {
       await _database.transaction(() async {
         requireActiveUser();
         await writeRoutine();
-
-        final query = _database.select(_database.routines)
-          ..where(
-            (table) =>
-                _matchesRoutine(table: table, uid: uid, routineId: routineId),
-          );
-        final savedRoutine = await query.getSingle();
-        final syncPayload = _mapper.toSyncPayload(savedRoutine);
-
-        await _pending.savePendingChange(
+        await _replaceExerciseReferences(
           uid: uid,
-          collection: collection,
-          documentId: routineId,
-          documentData: syncPayload,
+          routineId: routineId,
+          exerciseIds: exerciseIds,
+        );
+        await _enqueueStoredRoutine(
+          uid: uid,
+          routineId: routineId,
+          status: PendingChangeStatus.pending,
         );
         requireActiveUser();
       });
@@ -176,6 +250,89 @@ final class RoutineLocalDataSource {
       _reportStorageFailure(error, stack, reading: false);
       rethrow;
     }
+  }
+
+  Future<void> _replaceExerciseReferences({
+    required String uid,
+    required String routineId,
+    required List<String> exerciseIds,
+  }) async {
+    final deletion = _database.delete(_database.routineExercises)
+      ..where(
+        (table) => table.uid.equals(uid) & table.routineId.equals(routineId),
+      );
+    await deletion.go();
+    if (exerciseIds.isEmpty) return;
+
+    // An absent definition may arrive later. Only a tombstone removes the reference.
+    final customExercises = _database.customExercises;
+    final deletedExerciseQuery = _database.selectOnly(customExercises)
+      ..addColumns([customExercises.exerciseId])
+      ..where(
+        customExercises.uid.equals(uid) &
+            customExercises.deletedAt.isNotNull() &
+            customExercises.exerciseId.isIn(exerciseIds),
+      );
+    final deletedExercises = await deletedExerciseQuery.get();
+    final deletedExerciseIds = {
+      for (final exercise in deletedExercises)
+        exercise.read(customExercises.exerciseId)!,
+    };
+
+    final references = <RoutineExercisesCompanion>[];
+    for (final (position, exerciseId) in exerciseIds.indexed) {
+      if (deletedExerciseIds.contains(exerciseId)) continue;
+      references.add(
+        RoutineExercisesCompanion.insert(
+          uid: uid,
+          routineId: routineId,
+          exerciseId: exerciseId,
+          position: position,
+        ),
+      );
+    }
+    await _database.batch((batch) {
+      batch.insertAll(_database.routineExercises, references);
+    });
+  }
+
+  Future<void> _enqueueStoredRoutine({
+    required String uid,
+    required String routineId,
+    required PendingChangeStatus status,
+  }) async {
+    final routine = await _readRoutine(uid: uid, routineId: routineId);
+    if (routine == null) throw StateError('Routine was not saved');
+
+    final query = _database.select(_database.routineExercises)
+      ..where(
+        (table) => table.uid.equals(uid) & table.routineId.equals(routineId),
+      )
+      ..orderBy([(table) => OrderingTerm.asc(table.position)]);
+    final references = await query.get();
+    final payload = _mapper.toSyncPayload(
+      routine: routine,
+      exerciseIds: [for (final reference in references) reference.exerciseId],
+    );
+    await _pending.savePendingChange(
+      uid: uid,
+      collection: collection,
+      documentId: routineId,
+      documentData: payload,
+      status: status,
+    );
+  }
+
+  Future<StoredRoutine?> _readRoutine({
+    required String uid,
+    required String routineId,
+  }) {
+    final query = _database.select(_database.routines)
+      ..where(
+        (table) =>
+            _matchesRoutine(table: table, uid: uid, routineId: routineId),
+      );
+    return query.getSingleOrNull();
   }
 
   Future<void> _updateActiveRoutine({
@@ -201,15 +358,6 @@ final class RoutineLocalDataSource {
     required String routineId,
   }) {
     return table.uid.equals(uid) & table.routineId.equals(routineId);
-  }
-
-  Stream<List<StoredRoutine>> _reportReadFailure(
-    Stream<List<StoredRoutine>> routineUpdates,
-  ) {
-    return routineUpdates.handleError((Object error, StackTrace stack) {
-      _reportStorageFailure(error, stack, reading: true);
-      Error.throwWithStackTrace(error, stack);
-    });
   }
 
   void _reportStorageFailure(

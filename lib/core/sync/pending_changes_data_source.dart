@@ -22,6 +22,7 @@ final class PendingChangesDataSource {
     required String collection,
     required String documentId,
     required Map<String, Object?> documentData,
+    PendingChangeStatus status = PendingChangeStatus.pending,
   }) async {
     final documentJson = jsonEncode(
       documentData,
@@ -48,7 +49,7 @@ final class PendingChangesDataSource {
             documentId: documentId,
             payload: documentJson,
             revision: revision,
-            status: PendingChangeStatus.pending,
+            status: status,
           ),
         );
   }
@@ -116,6 +117,21 @@ final class PendingChangesDataSource {
         table.documentId.equals(documentId);
 
     return _hasMatchingChange(condition);
+  }
+
+  Future<PendingChange?> findLocalChange({
+    required String uid,
+    required String collection,
+    required String documentId,
+  }) {
+    final query = _database.select(_database.pendingChanges)
+      ..where(
+        (table) =>
+            table.uid.equals(uid) &
+            table.collection.equals(collection) &
+            table.documentId.equals(documentId),
+      );
+    return query.getSingleOrNull();
   }
 
   Future<int> removeSyncedChange(PendingChange pendingChange) {
