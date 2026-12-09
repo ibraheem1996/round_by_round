@@ -22,13 +22,13 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
   bool _loadInProgress = false;
 
   Future<void> load() async {
-    final id = routineId;
-    if (id == null || isClosed || _loadInProgress) return;
+    final routineId = this.routineId;
+    if (routineId == null || isClosed || _loadInProgress) return;
 
     _loadInProgress = true;
     emit(const RoutineEditorState.loading());
     try {
-      final routine = await _repository.get(_uid, id);
+      final routine = await _repository.get(_uid, routineId);
       if (isClosed) return;
 
       if (routine == null) {
@@ -59,10 +59,10 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     _ => false,
   };
 
-  void changeName(String value) {
+  void changeName(String name) {
     final current = state;
     if (current is! RoutineEditing || isSaving) return;
-    emit(current.copyWith(name: value, status: RoutineSaveStatus.idle));
+    emit(current.copyWith(name: name, status: RoutineSaveStatus.idle));
   }
 
   Future<void> save() async {
@@ -79,12 +79,12 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     }
 
     emit(current.copyWith(status: RoutineSaveStatus.saving));
-    final id = routineId;
+    final routineId = this.routineId;
     try {
-      if (id == null) {
+      if (routineId == null) {
         await _repository.create(_uid, current.name);
       } else {
-        await _repository.rename(_uid, id, current.name);
+        await _repository.rename(_uid, routineId, current.name);
       }
     } catch (_) {
       if (!isClosed) emit(current.copyWith(status: RoutineSaveStatus.failed));

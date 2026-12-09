@@ -86,7 +86,10 @@ switch (_that) {
 case RoutineListLoading():
 return loading(_that);case RoutineListLoadFailed():
 return loadFailed(_that);case RoutineListReady():
-return ready(_that);}
+return ready(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -151,7 +154,10 @@ switch (_that) {
 case RoutineListLoading():
 return loading();case RoutineListLoadFailed():
 return loadFailed();case RoutineListReady():
-return ready(_that.routines,_that.deletingId,_that.deleteFailed);}
+return ready(_that.routines,_that.deletingId,_that.deleteFailed);case _:
+  throw StateError('Unexpected subclass');
+
+}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -246,7 +252,7 @@ String toString() {
 
 
 class RoutineListReady implements RoutineListState {
-  const RoutineListReady( List<Routine> routines, {this.deletingId, this.deleteFailed = false}): _routines = routines;
+  const RoutineListReady({required  List<Routine> routines, this.deletingId, this.deleteFailed = false}): _routines = routines;
   
 
  final  List<Routine> _routines;
@@ -310,7 +316,7 @@ class _$RoutineListReadyCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? routines = null,Object? deletingId = freezed,Object? deleteFailed = null,}) {
   return _then(RoutineListReady(
-null == routines ? _self._routines : routines // ignore: cast_nullable_to_non_nullable
+routines: null == routines ? _self._routines : routines // ignore: cast_nullable_to_non_nullable
 as List<Routine>,deletingId: freezed == deletingId ? _self.deletingId : deletingId // ignore: cast_nullable_to_non_nullable
 as String?,deleteFailed: null == deleteFailed ? _self.deleteFailed : deleteFailed // ignore: cast_nullable_to_non_nullable
 as bool,

@@ -33,18 +33,20 @@ final class DriftCustomExerciseRepository implements CustomExerciseRepository {
   @override
   Stream<List<ExerciseDefinition>> watchAll(String uid) async* {
     _requireActiveUser(uid);
-    await for (final rows in _local.watchAll(uid)) {
+    await for (final storedExercises in _local.watchAll(uid)) {
       _requireActiveUser(uid);
-      yield rows.map(_mapper.toDefinition).toList(growable: false);
+      yield storedExercises.map(_mapper.toDefinition).toList(growable: false);
     }
   }
 
   @override
   Stream<ExerciseDefinition?> watch(String uid, String exerciseId) async* {
     _requireActiveUser(uid);
-    await for (final row in _local.watch(uid, exerciseId)) {
+    await for (final storedExercise in _local.watch(uid, exerciseId)) {
       _requireActiveUser(uid);
-      yield row == null ? null : _mapper.toDefinition(row);
+      yield storedExercise == null
+          ? null
+          : _mapper.toDefinition(storedExercise);
     }
   }
 

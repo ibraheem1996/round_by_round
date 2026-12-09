@@ -11,6 +11,18 @@ import '../../support/test_auth_gateway.dart';
 import '../../support/test_preferences.dart';
 
 void main() {
+  testWidgets('retries the routine list after its stream ends with an error', (
+    tester,
+  ) async {
+    mockDeviceOrientation('PortraitUp');
+    final routines = _Routines()..failNextListRead = true;
+    await _openWorkout(tester, routines);
+
+    expect(find.text('Couldn’t load your routines.'), findsOneWidget);
+    await _tap(tester, find.text('Retry'));
+    expect(find.text('No routines yet'), findsOneWidget);
+  });
+
   testWidgets('opens Workout and protects the draft on failure and back', (
     tester,
   ) async {

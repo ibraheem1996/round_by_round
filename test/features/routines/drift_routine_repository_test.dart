@@ -33,10 +33,10 @@ void main() {
     expect(newer.routineId, isNot(older.routineId));
     expect(await repository.get(_uid, older.routineId), older);
 
-    final oldRevision = (await firstSession.outbox.readPendingChanges(
-      _uid,
-      32,
-    )).singleWhere((row) => row.documentId == older.routineId);
+    final oldRevision = (await firstSession.outbox.readPendingChanges(_uid, 32))
+        .singleWhere(
+          (pendingChange) => pendingChange.documentId == older.routineId,
+        );
     await repository.rename(_uid, older.routineId, '  Strength B  ');
     expect(await firstSession.outbox.removeSyncedChange(oldRevision), 0);
     await firstSession.database.close();
@@ -58,10 +58,10 @@ void main() {
 
     final requests = await reopened.outbox.readPendingChanges(_uid, 32);
     final renamed = requests.singleWhere(
-      (row) => row.documentId == older.routineId,
+      (pendingChange) => pendingChange.documentId == older.routineId,
     );
     final removed = requests.singleWhere(
-      (row) => row.documentId == newer.routineId,
+      (pendingChange) => pendingChange.documentId == newer.routineId,
     );
     expect(reopened.outbox.decodeDocumentData(renamed), {
       ...firstSession.outbox.decodeDocumentData(oldRevision),
@@ -116,19 +116,19 @@ void main() {
         'DROP TRIGGER reject_routine_enqueue',
       );
       await storage.local.create(
-        _uid,
-        'routine_00000000000000000001',
-        'Saved',
-        () {},
+        uid: _uid,
+        routineId: 'routine_00000000000000000001',
+        name: 'Saved',
+        requireActiveUser: () {},
       );
       var checks = 0;
       final outboxBefore = await storage.outbox.readPendingChanges(_uid, 32);
       await expectLater(
         storage.local.rename(
-          _uid,
-          'routine_00000000000000000001',
-          'Unsaved',
-          () {
+          uid: _uid,
+          routineId: 'routine_00000000000000000001',
+          name: 'Unsaved',
+          requireActiveUser: () {
             if (++checks == 2) storage.auth.emitSession('account-b');
             if (storage.auth.currentUserId != _uid) {
               throw StateError('Account changed');

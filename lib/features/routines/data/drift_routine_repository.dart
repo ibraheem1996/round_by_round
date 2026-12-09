@@ -22,9 +22,13 @@ final class DriftRoutineRepository implements RoutineRepository {
   @override
   Stream<List<Routine>> watchAll(String uid) async* {
     _requireActiveUser(uid);
-    await for (final rows in _local.watchAll(uid)) {
+    await for (final storedRoutines in _local.watchActiveRoutines(uid: uid)) {
       _requireActiveUser(uid);
-      yield rows.map(_mapper.toRoutine).toList(growable: false);
+
+      final routines = storedRoutines.map(
+        (storedRoutine) => _mapper.toRoutine(storedRoutine),
+      );
+      yield routines.toList(growable: false);
     }
   }
 
@@ -33,9 +37,13 @@ final class DriftRoutineRepository implements RoutineRepository {
     _requireActiveUser(uid);
     if (!_mapper.isValidId(routineId)) return null;
 
-    final row = await _local.get(uid, routineId);
+    final storedRoutine = await _local.findActiveRoutine(
+      uid: uid,
+      routineId: routineId,
+    );
     _requireActiveUser(uid);
-    return row == null ? null : _mapper.toRoutine(row);
+
+    return storedRoutine == null ? null : _mapper.toRoutine(storedRoutine);
   }
 
   @override
@@ -43,15 +51,15 @@ final class DriftRoutineRepository implements RoutineRepository {
     _requireActiveUser(uid);
     final trimmedName = _requireName(name);
     final random = Random.secure();
-    final suffix = List.generate(
+    final routineIdSuffix = List.generate(
       20,
       (_) => _idCharacters[random.nextInt(_idCharacters.length)],
     ).join();
     await _local.create(
-      uid,
-      'routine_$suffix',
-      trimmedName,
-      () => _requireActiveUser(uid),
+      uid: uid,
+      routineId: 'routine_$routineIdSuffix',
+      name: trimmedName,
+      requireActiveUser: () => _requireActiveUser(uid),
     );
   }
 
@@ -59,11 +67,13 @@ final class DriftRoutineRepository implements RoutineRepository {
   Future<void> rename(String uid, String routineId, String name) async {
     _requireActiveUser(uid);
     _requireId(routineId);
+    final trimmedName = _requireName(name);
+
     await _local.rename(
-      uid,
-      routineId,
-      _requireName(name),
-      () => _requireActiveUser(uid),
+      uid: uid,
+      routineId: routineId,
+      name: trimmedName,
+      requireActiveUser: () => _requireActiveUser(uid),
     );
   }
 
@@ -71,15 +81,21 @@ final class DriftRoutineRepository implements RoutineRepository {
   Future<void> remove(String uid, String routineId) async {
     _requireActiveUser(uid);
     _requireId(routineId);
-    await _local.remove(uid, routineId, () => _requireActiveUser(uid));
+    await _local.softDelete(
+      uid: uid,
+      routineId: routineId,
+      requireActiveUser: () => _requireActiveUser(uid),
+    );
   }
 
   void _requireActiveUser(String uid) {
     if (_auth.currentUserId != uid) throw StateError('Account changed');
   }
 
-  void _requireId(String id) {
-    if (!_mapper.isValidId(id)) throw ArgumentError('Invalid routine ID');
+  void _requireId(String routineId) {
+    if (!_mapper.isValidId(routineId)) {
+      throw ArgumentError('Invalid routine ID');
+    }
   }
 
   String _requireName(String name) {

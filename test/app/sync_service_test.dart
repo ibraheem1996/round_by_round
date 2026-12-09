@@ -475,12 +475,12 @@ final class _Fixture {
         documentData: data,
       );
 
-  Future<CustomExerciseRow?> read(String id) =>
+  Future<StoredCustomExercise?> read(String exerciseId) =>
       (database.select(database.customExercises)..where(
-            (row) =>
-                row.uid.equals('a') &
-                row.exerciseId.equals(id) &
-                row.deletedAt.isNull(),
+            (table) =>
+                table.uid.equals('a') &
+                table.exerciseId.equals(exerciseId) &
+                table.deletedAt.isNull(),
           ))
           .getSingleOrNull();
 

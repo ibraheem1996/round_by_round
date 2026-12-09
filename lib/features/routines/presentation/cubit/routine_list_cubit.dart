@@ -17,10 +17,16 @@ final class RoutineListCubit extends Cubit<RoutineListState> {
   StreamSubscription<List<Routine>>? _subscription;
 
   Future<void> load() async {
-    if (state is RoutineListLoading && _subscription != null) return;
+    if (isClosed || (state is RoutineListLoading && _subscription != null)) {
+      return;
+    }
+
     emit(const RoutineListState.loading());
-    await _subscription?.cancel();
-    if (isClosed) return;
+    final previousSubscription = _subscription;
+    if (previousSubscription != null) {
+      await previousSubscription.cancel();
+      if (isClosed) return;
+    }
 
     _subscription = _repository
         .watchAll(_uid)
@@ -31,12 +37,13 @@ final class RoutineListCubit extends Cubit<RoutineListState> {
             if (current is RoutineListReady) {
               emit(current.copyWith(routines: routines));
             } else {
-              emit(RoutineListState.ready(routines));
+              emit(RoutineListState.ready(routines: routines));
             }
           },
           onError: (Object _) {
             if (!isClosed) emit(const RoutineListState.loadFailed());
           },
+          onDone: () => _subscription = null,
         );
   }
 
@@ -60,7 +67,7 @@ final class RoutineListCubit extends Cubit<RoutineListState> {
 
   @override
   Future<void> close() async {
-    await _subscription?.cancel();
-    await super.close();
+    final cancellation = _subscription?.cancel();
+    await Future.wait<void>([super.close(), ?cancellation]);
   }
 }

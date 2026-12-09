@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-@DataClassName('RoutineRow')
+@DataClassName('StoredRoutine')
 class Routines extends Table {
   TextColumn get uid => text()();
   TextColumn get routineId => text()();

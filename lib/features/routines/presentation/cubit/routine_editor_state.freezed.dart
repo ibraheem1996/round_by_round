@@ -88,7 +88,10 @@ case RoutineEditorLoading():
 return loading(_that);case RoutineEditorLoadFailed():
 return loadFailed(_that);case RoutineEditorUnavailable():
 return unavailable(_that);case RoutineEditing():
-return editing(_that);}
+return editing(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -156,7 +159,10 @@ case RoutineEditorLoading():
 return loading();case RoutineEditorLoadFailed():
 return loadFailed();case RoutineEditorUnavailable():
 return unavailable();case RoutineEditing():
-return editing(_that.initialName,_that.name,_that.status);}
+return editing(_that.initialName,_that.name,_that.status);case _:
+  throw StateError('Unexpected subclass');
+
+}
 }
 /// A variant of `when` that fallback to returning `null`
 ///

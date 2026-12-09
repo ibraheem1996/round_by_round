@@ -9,34 +9,38 @@ final class RoutineMapper {
   static final _idPattern = RegExp(r'^routine_[A-Za-z0-9]{20}$');
   static const _fields = {'name', 'createdAt', 'deletedAt'};
 
-  bool isValidId(String id) => id.length == 28 && _idPattern.hasMatch(id);
+  bool isValidId(String routineId) {
+    return routineId.length == 28 && _idPattern.hasMatch(routineId);
+  }
 
-  Routine toRoutine(RoutineRow row) =>
-      Routine(routineId: row.routineId, name: row.name);
+  Routine toRoutine(StoredRoutine storedRoutine) =>
+      Routine(routineId: storedRoutine.routineId, name: storedRoutine.name);
 
-  Map<String, Object?> toSyncData(RoutineRow row) {
-    final deletedAt = row.deletedAt;
+  Map<String, Object?> toSyncPayload(StoredRoutine storedRoutine) {
+    final deletedAt = storedRoutine.deletedAt;
     return {
-      'name': row.name,
-      'createdAt': _date(row.createdAt),
-      'deletedAt': deletedAt == null ? null : _date(deletedAt),
+      'name': storedRoutine.name,
+      'createdAt': _utcDateFromMicroseconds(storedRoutine.createdAt),
+      'deletedAt': deletedAt == null
+          ? null
+          : _utcDateFromMicroseconds(deletedAt),
     };
   }
 
-  RoutinesCompanion? fromRemoteData(
-    String uid,
-    String id,
-    Map<String, Object?> data,
-  ) {
-    if (!isValidId(id) ||
-        data.length != _fields.length ||
-        !_fields.every(data.containsKey)) {
+  RoutinesCompanion? decodeRemoteRoutine({
+    required String uid,
+    required String routineId,
+    required Map<String, Object?> documentData,
+  }) {
+    if (!isValidId(routineId) ||
+        documentData.length != _fields.length ||
+        !_fields.every(documentData.containsKey)) {
       return null;
     }
 
-    final name = data['name'];
-    final createdAt = data['createdAt'];
-    final deletedAt = data['deletedAt'];
+    final name = documentData['name'];
+    final createdAt = documentData['createdAt'];
+    final deletedAt = documentData['deletedAt'];
     if (name is! String ||
         name.trim().isEmpty ||
         createdAt is! DateTime ||
@@ -46,13 +50,13 @@ final class RoutineMapper {
 
     return RoutinesCompanion.insert(
       uid: uid,
-      routineId: id,
+      routineId: routineId,
       name: name,
       createdAt: createdAt.microsecondsSinceEpoch,
       deletedAt: Value((deletedAt as DateTime?)?.microsecondsSinceEpoch),
     );
   }
 
-  DateTime _date(int micros) =>
-      DateTime.fromMicrosecondsSinceEpoch(micros, isUtc: true);
+  DateTime _utcDateFromMicroseconds(int microseconds) =>
+      DateTime.fromMicrosecondsSinceEpoch(microseconds, isUtc: true);
 }

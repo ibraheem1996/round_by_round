@@ -24,19 +24,26 @@ final class RoutineLocalDataSource {
   final PendingChangesDataSource _pending;
   final RoutineMapper _mapper;
 
-  Stream<List<RoutineRow>> watchAll(String uid) {
+  Stream<List<StoredRoutine>> watchActiveRoutines({required String uid}) {
     final query = _database.select(_database.routines)
-      ..where((row) => row.uid.equals(uid) & row.deletedAt.isNull())
+      ..where((table) => table.uid.equals(uid) & table.deletedAt.isNull())
       ..orderBy([
-        (row) => OrderingTerm.desc(row.createdAt),
-        (row) => OrderingTerm.asc(row.routineId),
+        (table) => OrderingTerm.desc(table.createdAt),
+        (table) => OrderingTerm.asc(table.routineId),
       ]);
     return _reportReadFailure(query.watch());
   }
 
-  Future<RoutineRow?> get(String uid, String id) async {
+  Future<StoredRoutine?> findActiveRoutine({
+    required String uid,
+    required String routineId,
+  }) async {
     final query = _database.select(_database.routines)
-      ..where((row) => _matches(row, uid, id) & row.deletedAt.isNull());
+      ..where(
+        (table) =>
+            _matchesRoutine(table: table, uid: uid, routineId: routineId) &
+            table.deletedAt.isNull(),
+      );
     try {
       return await query.getSingleOrNull();
     } catch (error, stack) {
@@ -45,94 +52,123 @@ final class RoutineLocalDataSource {
     }
   }
 
-  Future<void> create(
-    String uid,
-    String id,
-    String name,
-    void Function() requireActiveUser,
-  ) => _saveAndEnqueue(uid, id, requireActiveUser, () async {
-    await _database
-        .into(_database.routines)
-        .insert(
-          RoutinesCompanion.insert(
-            uid: uid,
-            routineId: id,
-            name: name,
-            createdAt: DateTime.now().microsecondsSinceEpoch,
-          ),
+  Future<void> create({
+    required String uid,
+    required String routineId,
+    required String name,
+    required void Function() requireActiveUser,
+  }) {
+    return _saveAndEnqueue(
+      uid: uid,
+      routineId: routineId,
+      requireActiveUser: requireActiveUser,
+      writeRoutine: () async {
+        final newRoutine = RoutinesCompanion.insert(
+          uid: uid,
+          routineId: routineId,
+          name: name,
+          createdAt: DateTime.now().microsecondsSinceEpoch,
         );
-  });
+        await _database.into(_database.routines).insert(newRoutine);
+      },
+    );
+  }
 
-  Future<void> rename(
-    String uid,
-    String id,
-    String name,
-    void Function() requireActiveUser,
-  ) => _saveAndEnqueue(
-    uid,
-    id,
-    requireActiveUser,
-    () => _updateActive(uid, id, RoutinesCompanion(name: Value(name))),
-  );
+  Future<void> rename({
+    required String uid,
+    required String routineId,
+    required String name,
+    required void Function() requireActiveUser,
+  }) {
+    return _saveAndEnqueue(
+      uid: uid,
+      routineId: routineId,
+      requireActiveUser: requireActiveUser,
+      writeRoutine: () {
+        final updatedFields = RoutinesCompanion(name: Value(name));
+        return _updateActiveRoutine(
+          uid: uid,
+          routineId: routineId,
+          updatedFields: updatedFields,
+        );
+      },
+    );
+  }
 
-  Future<void> remove(
-    String uid,
-    String id,
-    void Function() requireActiveUser,
-  ) => _saveAndEnqueue(
-    uid,
-    id,
-    requireActiveUser,
-    () => _updateActive(
-      uid,
-      id,
-      RoutinesCompanion(
-        deletedAt: Value(DateTime.now().microsecondsSinceEpoch),
-      ),
-    ),
-  );
+  Future<void> softDelete({
+    required String uid,
+    required String routineId,
+    required void Function() requireActiveUser,
+  }) {
+    return _saveAndEnqueue(
+      uid: uid,
+      routineId: routineId,
+      requireActiveUser: requireActiveUser,
+      writeRoutine: () {
+        final deletedAt = DateTime.now().microsecondsSinceEpoch;
+        final updatedFields = RoutinesCompanion(deletedAt: Value(deletedAt));
+        return _updateActiveRoutine(
+          uid: uid,
+          routineId: routineId,
+          updatedFields: updatedFields,
+        );
+      },
+    );
+  }
 
   /// Validates a remote document before the shared sync transaction applies it.
   ({bool isDeleted, Future<void> Function() apply})? prepareIncoming(
     String uid,
-    String id,
-    Map<String, Object?> data,
+    String routineId,
+    Map<String, Object?> documentData,
   ) {
-    final row = _mapper.fromRemoteData(uid, id, data);
-    if (row == null) return null;
-    final isDeleted = row.deletedAt.value != null;
-    return (
-      isDeleted: isDeleted,
-      apply: () => _database
-          .into(_database.routines)
-          .insert(
-            row,
-            onConflict: DoUpdate(
-              (_) => row,
-              where: isDeleted ? null : (stored) => stored.deletedAt.isNull(),
-            ),
-          ),
+    final incomingRoutine = _mapper.decodeRemoteRoutine(
+      uid: uid,
+      routineId: routineId,
+      documentData: documentData,
     );
+    if (incomingRoutine == null) return null;
+
+    final isDeleted = incomingRoutine.deletedAt.value != null;
+
+    Future<void> applyIncomingRoutine() {
+      // A live document cannot revive a locally deleted routine.
+      final onConflict = DoUpdate<$RoutinesTable, StoredRoutine>(
+        (_) => incomingRoutine,
+        where: isDeleted ? null : (oldTable) => oldTable.deletedAt.isNull(),
+      );
+      return _database
+          .into(_database.routines)
+          .insert(incomingRoutine, onConflict: onConflict);
+    }
+
+    return (isDeleted: isDeleted, apply: applyIncomingRoutine);
   }
 
-  Future<void> _saveAndEnqueue(
-    String uid,
-    String id,
-    void Function() requireActiveUser,
-    Future<void> Function() write,
-  ) async {
+  Future<void> _saveAndEnqueue({
+    required String uid,
+    required String routineId,
+    required void Function() requireActiveUser,
+    required Future<void> Function() writeRoutine,
+  }) async {
     try {
       await _database.transaction(() async {
         requireActiveUser();
-        await write();
+        await writeRoutine();
+
         final query = _database.select(_database.routines)
-          ..where((row) => _matches(row, uid, id));
-        final row = await query.getSingle();
+          ..where(
+            (table) =>
+                _matchesRoutine(table: table, uid: uid, routineId: routineId),
+          );
+        final savedRoutine = await query.getSingle();
+        final syncPayload = _mapper.toSyncPayload(savedRoutine);
+
         await _pending.savePendingChange(
           uid: uid,
           collection: collection,
-          documentId: id,
-          documentData: _mapper.toSyncData(row),
+          documentId: routineId,
+          documentData: syncPayload,
         );
         requireActiveUser();
       });
@@ -142,26 +178,39 @@ final class RoutineLocalDataSource {
     }
   }
 
-  Future<void> _updateActive(
-    String uid,
-    String id,
-    RoutinesCompanion fields,
-  ) async {
+  Future<void> _updateActiveRoutine({
+    required String uid,
+    required String routineId,
+    required RoutinesCompanion updatedFields,
+  }) async {
     final query = _database.update(_database.routines)
-      ..where((row) => _matches(row, uid, id) & row.deletedAt.isNull());
-    if (await query.write(fields) != 1) {
+      ..where(
+        (table) =>
+            _matchesRoutine(table: table, uid: uid, routineId: routineId) &
+            table.deletedAt.isNull(),
+      );
+    final updatedCount = await query.write(updatedFields);
+    if (updatedCount != 1) {
       throw StateError('Routine is no longer available');
     }
   }
 
-  Expression<bool> _matches(Routines row, String uid, String id) =>
-      row.uid.equals(uid) & row.routineId.equals(id);
+  Expression<bool> _matchesRoutine({
+    required Routines table,
+    required String uid,
+    required String routineId,
+  }) {
+    return table.uid.equals(uid) & table.routineId.equals(routineId);
+  }
 
-  Stream<T> _reportReadFailure<T>(Stream<T> rows) =>
-      rows.handleError((Object error, StackTrace stack) {
-        _reportStorageFailure(error, stack, reading: true);
-        Error.throwWithStackTrace(error, stack);
-      });
+  Stream<List<StoredRoutine>> _reportReadFailure(
+    Stream<List<StoredRoutine>> routineUpdates,
+  ) {
+    return routineUpdates.handleError((Object error, StackTrace stack) {
+      _reportStorageFailure(error, stack, reading: true);
+      Error.throwWithStackTrace(error, stack);
+    });
+  }
 
   void _reportStorageFailure(
     Object error,

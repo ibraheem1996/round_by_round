@@ -5,7 +5,7 @@ part 'routine_editor_state.freezed.dart';
 enum RoutineSaveStatus { idle, invalid, saving, failed, saved }
 
 @freezed
-sealed class RoutineEditorState with _$RoutineEditorState {
+abstract class RoutineEditorState with _$RoutineEditorState {
   const factory RoutineEditorState.loading() = RoutineEditorLoading;
   const factory RoutineEditorState.loadFailed() = RoutineEditorLoadFailed;
   const factory RoutineEditorState.unavailable() = RoutineEditorUnavailable;

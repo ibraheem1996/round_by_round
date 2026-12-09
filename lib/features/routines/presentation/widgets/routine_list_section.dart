@@ -91,11 +91,11 @@ class RoutineListSection extends StatelessWidget {
                 ),
               ),
             ),
-            switch (state) {
-              RoutineListLoading() => const SliverToBoxAdapter(
+            state.map<Widget>(
+              loading: (_) => const SliverToBoxAdapter(
                 child: Center(child: CircularProgressIndicator.adaptive()),
               ),
-              RoutineListLoadFailed() => SliverToBoxAdapter(
+              loadFailed: (_) => SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -110,10 +110,14 @@ class RoutineListSection extends StatelessWidget {
                   ],
                 ),
               ),
-              RoutineListReady(:final routines) when routines.isEmpty =>
-                const SliverToBoxAdapter(child: _EmptyRoutines()),
-              RoutineListReady(:final routines, :final deletingId) =>
-                SliverList.separated(
+              ready: (readyState) {
+                final routines = readyState.routines;
+                if (routines.isEmpty) {
+                  return const SliverToBoxAdapter(child: _EmptyRoutines());
+                }
+
+                final deletingId = readyState.deletingId;
+                return SliverList.separated(
                   itemCount: routines.length,
                   separatorBuilder: (_, _) =>
                       const SizedBox(height: AppSpacing.relatedItemGap),
@@ -124,20 +128,27 @@ class RoutineListSection extends StatelessWidget {
                       routine: routine,
                       onEdit: () => onEdit(routine.routineId),
                       onDelete: deletingId == null
-                          ? () => _confirmDelete(context, routine)
+                          ? () => _confirmDelete(
+                              context: context,
+                              routine: routine,
+                            )
                           : null,
                       deleting: deletingId == routine.routineId,
                     );
                   },
-                ),
-            },
+                );
+              },
+            ),
           ],
         );
       },
     );
   }
 
-  Future<void> _confirmDelete(BuildContext context, Routine routine) async {
+  Future<void> _confirmDelete({
+    required BuildContext context,
+    required Routine routine,
+  }) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {

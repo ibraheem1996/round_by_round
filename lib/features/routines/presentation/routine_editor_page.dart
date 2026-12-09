@@ -87,9 +87,9 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
         final title = editor.routineId == null
             ? strings.routineCreate
             : strings.routineEdit;
-        final saving = editor.isSaving;
+        final isSaving = editor.isSaving;
         return PopScope(
-          canPop: !saving && !editor.hasUnsavedChanges,
+          canPop: !isSaving && !editor.hasUnsavedChanges,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _requestExit();
           },
@@ -108,7 +108,7 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            onPressed: saving ? null : _requestExit,
+                            onPressed: isSaving ? null : _requestExit,
                             color: Theme.of(context)
                                 .colorScheme
                                 .onSurfaceVariant,
@@ -128,7 +128,7 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
                         MediaQuery.withClampedTextScaling(
                           maxScaleFactor: AppTextScaleLimits.compactButton,
                           child: FilledButton.icon(
-                            onPressed: saving ? null : _submit,
+                            onPressed: isSaving ? null : _submit,
                             style: FilledButton.styleFrom(
                               shape: const RoundedRectangleBorder(
                                 borderRadius: BorderRadius.all(
@@ -148,29 +148,29 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sectionGap),
-                  switch (state) {
-                    RoutineEditorLoading() => const Center(
+                  state.map<Widget>(
+                    loading: (_) => const Center(
                       child: CircularProgressIndicator.adaptive(),
                     ),
-                    RoutineEditorLoadFailed() => _ReadIssue(
+                    loadFailed: (_) => _ReadIssue(
                       message: strings.routineLoadFailed,
                       onRetry: editor.load,
                     ),
-                    RoutineEditorUnavailable() => _ReadIssue(
+                    unavailable: (_) => _ReadIssue(
                       message: strings.routineUnavailable,
                       onRetry: editor.load,
                     ),
-                    RoutineEditing() => Column(
+                    editing: (draft) => Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSpacing.relatedItemGap,
                       children: [
                         RoutineNameField(
-                          draft: state,
+                          draft: draft,
                           onChanged: editor.changeName,
                           onSubmitted: _submit,
                         ),
-                        if (saving) const LinearProgressIndicator(),
-                        if (state.status == RoutineSaveStatus.failed)
+                        if (isSaving) const LinearProgressIndicator(),
+                        if (draft.status == RoutineSaveStatus.failed)
                           Text(
                             strings.routineSaveFailed,
                             style: context.appTypography.supportingBody
@@ -180,7 +180,7 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
                           ),
                       ],
                     ),
-                  },
+                  ),
                 ],
               ),
             ),

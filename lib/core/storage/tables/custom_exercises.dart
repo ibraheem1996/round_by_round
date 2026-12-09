@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-@DataClassName('CustomExerciseRow')
+@DataClassName('StoredCustomExercise')
 class CustomExercises extends Table {
   TextColumn get uid => text()();
   TextColumn get exerciseId => text()();

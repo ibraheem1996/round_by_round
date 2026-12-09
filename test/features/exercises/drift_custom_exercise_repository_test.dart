@@ -165,12 +165,14 @@ void main() {
     );
     final batch = await reopened.pending.readPendingChanges('account-a', 32);
     expect(
-      batch.map((row) => row.documentId),
+      batch.map((pendingChange) => pendingChange.documentId),
       unorderedEquals([edited.exerciseId, removed.exerciseId]),
     );
     expect(
       reopened.pending.decodeDocumentData(
-        batch.singleWhere((row) => row.documentId == removed.exerciseId),
+        batch.singleWhere(
+          (pendingChange) => pendingChange.documentId == removed.exerciseId,
+        ),
       )['deletedAt'],
       isA<DateTime>(),
     );

@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-@DataClassName('SyncMetadataRow')
+@DataClassName('SyncCheckpoint')
 class SyncMetadata extends Table {
   TextColumn get uid => text()();
   TextColumn get collection => text()();

@@ -23,24 +23,25 @@ final class CustomExerciseLocalDataSource {
   final PendingChangesDataSource _pending;
   final CustomExerciseMapper _mapper;
 
-  Stream<List<CustomExerciseRow>> watchAll(String uid) {
+  Stream<List<StoredCustomExercise>> watchAll(String uid) {
     final query = _database.select(_database.customExercises)
-      ..where((row) => row.uid.equals(uid) & row.deletedAt.isNull());
+      ..where((table) => table.uid.equals(uid) & table.deletedAt.isNull());
     return _reportReadFailure(query.watch());
   }
 
-  Stream<CustomExerciseRow?> watch(String uid, String id) => _reportReadFailure(
-    (_database.select(_database.customExercises)..where(
-          (row) =>
-              row.uid.equals(uid) &
-              row.exerciseId.equals(id) &
-              row.deletedAt.isNull(),
-        ))
-        .watchSingleOrNull(),
-  );
+  Stream<StoredCustomExercise?> watch(String uid, String exerciseId) {
+    final query = _database.select(_database.customExercises)
+      ..where(
+        (table) =>
+            table.uid.equals(uid) &
+            table.exerciseId.equals(exerciseId) &
+            table.deletedAt.isNull(),
+      );
+    return _reportReadFailure(query.watchSingleOrNull());
+  }
 
-  Stream<T> _reportReadFailure<T>(Stream<T> rows) =>
-      rows.handleError((Object error, StackTrace stack) {
+  Stream<T> _reportReadFailure<T>(Stream<T> exerciseUpdates) =>
+      exerciseUpdates.handleError((Object error, StackTrace stack) {
         _reportStorageFailure(error, stack, reading: true);
         Error.throwWithStackTrace(error, stack);
       });
@@ -96,18 +97,18 @@ final class CustomExerciseLocalDataSource {
     String id,
     Map<String, Object?> data,
   ) {
-    final row = _mapper.fromRemoteData(uid, id, data);
-    if (row == null) return null;
-    final isDeleted = row.deletedAt.value != null;
+    final incomingExercise = _mapper.fromRemoteData(uid, id, data);
+    if (incomingExercise == null) return null;
+    final isDeleted = incomingExercise.deletedAt.value != null;
     return (
       isDeleted: isDeleted,
       apply: () => _database
           .into(_database.customExercises)
           .insert(
-            row,
+            incomingExercise,
             onConflict: DoUpdate(
-              (_) => row,
-              where: isDeleted ? null : (stored) => stored.deletedAt.isNull(),
+              (_) => incomingExercise,
+              where: isDeleted ? null : (table) => table.deletedAt.isNull(),
             ),
           ),
     );
@@ -123,13 +124,15 @@ final class CustomExerciseLocalDataSource {
       await _database.transaction(() async {
         requireActiveUser();
         await write();
-        final row = await _read(uid, id);
-        if (row == null) throw StateError('Custom exercise was not saved');
+        final savedExercise = await _read(uid, id);
+        if (savedExercise == null) {
+          throw StateError('Custom exercise was not saved');
+        }
         await _pending.savePendingChange(
           uid: uid,
           collection: collection,
           documentId: id,
-          documentData: _mapper.toSyncData(row),
+          documentData: _mapper.toSyncData(savedExercise),
         );
         requireActiveUser();
       });
@@ -168,10 +171,10 @@ final class CustomExerciseLocalDataSource {
   ) async {
     final updated =
         await (_database.update(_database.customExercises)..where(
-              (row) =>
-                  row.uid.equals(uid) &
-                  row.exerciseId.equals(id) &
-                  row.deletedAt.isNull(),
+              (table) =>
+                  table.uid.equals(uid) &
+                  table.exerciseId.equals(id) &
+                  table.deletedAt.isNull(),
             ))
             .write(fields);
     if (updated != 1) {
@@ -179,9 +182,11 @@ final class CustomExerciseLocalDataSource {
     }
   }
 
-  Future<CustomExerciseRow?> _read(String uid, String id) {
+  Future<StoredCustomExercise?> _read(String uid, String exerciseId) {
     final query = _database.select(_database.customExercises)
-      ..where((row) => row.uid.equals(uid) & row.exerciseId.equals(id));
+      ..where(
+        (table) => table.uid.equals(uid) & table.exerciseId.equals(exerciseId),
+      );
     return query.getSingleOrNull();
   }
 }
