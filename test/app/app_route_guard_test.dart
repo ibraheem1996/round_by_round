@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:round_by_round/app/app_route_guard.dart';
+import 'package:round_by_round/app/navigation/app_route_guard.dart';
 import 'package:round_by_round/app/startup/app_entry_state.dart';
 
 void main() {

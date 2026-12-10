@@ -1,4 +1,4 @@
-import 'startup/app_entry_state.dart';
+import '../startup/app_entry_state.dart';
 
 abstract final class AppRoutes {
   static const home = '/';

@@ -1,13 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
 import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
 import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
+import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_page.dart';
 import 'package:round_by_round/features/exercises/presentation/catalog/widgets/exercise_catalog_card.dart';
 import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/features/routines/domain/routine_repository.dart';
+import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_cubit.dart';
+import 'package:round_by_round/features/routines/presentation/routine_editor_page.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_card.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_exercises_section.dart';
 
@@ -75,6 +80,71 @@ void main() {
     expect(find.text('Discard me'), findsNothing);
     expect(find.text('1 routine'), findsOneWidget);
   });
+
+  testWidgets(
+    'opens protected links and clears the editor and picker on account change',
+    (tester) async {
+      mockDeviceOrientation('PortraitUp');
+      final gateway = TestAuthGateway(userId: 'account-a');
+      final customExercises = TestCustomExerciseRepository();
+      addTearDown(gateway.close);
+      tester.platformDispatcher.localesTestValue = const [Locale('en')];
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(
+        testApp(
+          TestPreferences(completed: true),
+          gateway,
+          customExercises: customExercises,
+          createExerciseCatalog: (uid) =>
+              ExerciseCatalogCubit(_catalog, customExercises, uid),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final home = find.text('Round by Round');
+      final router = GoRouter.of(tester.element(home));
+      router.go('/library/pick');
+      await tester.pumpAndSettle();
+      expect(find.text('Choose an exercise'), findsOneWidget);
+      expect(find.text('210 exercises'), findsOneWidget);
+
+      router.go('/training/routines/new');
+      await tester.pumpAndSettle();
+      final editorPage = find.byType(RoutineEditorPage);
+      final nameField = find.byType(TextFormField);
+      final previousEditor = tester
+          .element(editorPage)
+          .read<RoutineEditorCubit>();
+      await tester.enterText(nameField, 'Previous account draft');
+      await _tap(tester, find.text('Add exercise'));
+      final pickerPage = find.byType(ExerciseCatalogPage);
+      final previousPicker = tester
+          .element(pickerPage)
+          .read<ExerciseCatalogCubit>();
+      expect(router.canPop(), isTrue);
+
+      gateway.emitSession('account-b');
+      await tester.pumpAndSettle();
+      // Let the catalog's subscription cancellation finish outside fake time.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      expect(home, findsOneWidget);
+      expect(router.canPop(), isFalse);
+      expect(
+        find.byType(ExerciseCatalogPage, skipOffstage: false),
+        findsNothing,
+      );
+      expect(previousEditor.isClosed, isTrue);
+      expect(previousPicker.isClosed, isTrue);
+
+      router.go('/training/routines/new');
+      await tester.pumpAndSettle();
+      final newNameField = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
+      expect(newNameField.controller.text, isEmpty);
+    },
+  );
 
   testWidgets(
     'picks one exercise at a time, preserves drafts, and saves the edited order',

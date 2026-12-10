@@ -5,7 +5,7 @@ import '../features/routines/presentation/routine_list_section.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/design_system/app_spacing.dart';
 import '../shared/widgets/app_page_frame.dart';
-import 'app_route_guard.dart';
+import 'navigation/app_route_guard.dart';
 import 'theme/app_typography.dart';
 
 class WorkoutStartPage extends StatelessWidget {
