@@ -95,8 +95,7 @@ void main() {
           TestPreferences(completed: true),
           gateway,
           customExercises: customExercises,
-          createExerciseCatalog: (uid) =>
-              ExerciseCatalogCubit(_catalog, customExercises, uid),
+          exerciseCatalog: _catalog,
         ),
       );
       await tester.pumpAndSettle();
@@ -143,6 +142,63 @@ void main() {
         find.byType(EditableText),
       );
       expect(newNameField.controller.text, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'resolves a missing definition live for the active account without changing the draft',
+    (tester) async {
+      mockDeviceOrientation('PortraitUp');
+      const exerciseId = 'custom_00000000000000000001';
+      const routineId = 'existing-routine';
+      const definition = ExerciseDefinition(
+        exerciseId: exerciseId,
+        source: ExerciseSource.custom,
+        customName: 'Intervals arrived',
+        aliases: [],
+        activity: ExerciseActivity.cardio,
+        trackingType: ExerciseTrackingType.durationDistance,
+        group: ExerciseGroup.cardio,
+        sortOrder: 0,
+      );
+      final customExercises = TestCustomExerciseRepository();
+      final routines = _Routines([
+        const Routine(
+          routineId: routineId,
+          name: 'Existing routine',
+          exerciseIds: [exerciseId],
+        ),
+      ]);
+      await _openWorkout(tester, routines, customExercises: customExercises);
+
+      final routineCard = find.byKey(const ValueKey(routineId));
+      final menu = find.descendant(
+        of: routineCard,
+        matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+      );
+      await _tap(tester, menu);
+      await _tap(tester, find.text('Edit routine'));
+      await tester.enterText(find.byType(TextFormField), 'Work in progress');
+      expect(find.text('Exercise unavailable'), findsOneWidget);
+      expect(_exerciseTileOrder(tester), [exerciseId]);
+
+      await customExercises.save('account-b', definition, create: true);
+      await tester.pumpAndSettle();
+      expect(find.text('Exercise unavailable'), findsOneWidget);
+
+      await customExercises.save('account-a', definition, create: true);
+      await tester.pumpAndSettle();
+      final exerciseTile = tester.widget<RoutineExerciseTile>(
+        find.byKey(const ValueKey(exerciseId)),
+      );
+      expect(exerciseTile.definition, definition);
+      expect(find.text('Intervals arrived'), findsOneWidget);
+      expect(find.text('Work in progress'), findsOneWidget);
+      expect(_exerciseTileOrder(tester), [exerciseId]);
+
+      await _tap(tester, find.text('Save'));
+      expect(routines.routines.single.exerciseIds, [exerciseId]);
+      expect(find.text('Intervals arrived'), findsOneWidget);
     },
   );
 
@@ -371,8 +427,7 @@ Future<void> _openWorkout(
       auth,
       routines: routines,
       customExercises: custom,
-      createExerciseCatalog: (uid) =>
-          ExerciseCatalogCubit(_catalog, custom, uid),
+      exerciseCatalog: _catalog,
     ),
   );
   await tester.pumpAndSettle();

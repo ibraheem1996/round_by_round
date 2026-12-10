@@ -13,6 +13,8 @@ import 'package:round_by_round/features/account_setup/presentation/account_setup
 import 'package:round_by_round/features/authentication/auth_gateway.dart';
 import 'package:round_by_round/features/authentication/presentation/login/login_cubit.dart';
 import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_catalog_repository.dart';
+import 'package:round_by_round/features/exercises/exercise_definition_reader.dart';
 import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
 import 'package:round_by_round/features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import 'package:round_by_round/features/onboarding/data/onboarding_intro_completion.dart';
@@ -82,6 +84,7 @@ Widget testApp(
   TestAuthGateway gateway, {
   Future<void> Function()? beforeInitialize,
   AccountRepository? accounts,
+  ExerciseCatalogRepository? exerciseCatalog,
   ExerciseCatalogCubit Function(String uid)? createExerciseCatalog,
   TestCustomExerciseRepository? customExercises,
   RoutineRepository? routines,
@@ -92,12 +95,17 @@ Widget testApp(
     final completed = await intro.read();
     final repository = accounts ?? TestAccountRepository();
     final custom = customExercises ?? TestCustomExerciseRepository();
+    final catalog = exerciseCatalog ?? AssetExerciseCatalogRepository();
     final routineRepository = routines ?? TestRoutineRepository();
     final dependencies = GetIt.asNewInstance()
+      ..registerLazySingleton<ExerciseDefinitionReader>(
+        () =>
+            ExerciseDefinitionReader(catalog: catalog, customExercises: custom),
+      )
       ..registerFactoryParam<ExerciseCatalogCubit, String, Object?>(
         (uid, _) =>
             createExerciseCatalog?.call(uid) ??
-            ExerciseCatalogCubit(AssetExerciseCatalogRepository(), custom, uid),
+            ExerciseCatalogCubit(catalog, custom, uid),
       )
       ..registerFactoryParam<CustomExerciseCubit, String, Object?>(
         (uid, _) => CustomExerciseCubit(custom, uid),

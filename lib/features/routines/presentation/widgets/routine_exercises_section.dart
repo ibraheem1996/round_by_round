@@ -6,11 +6,12 @@ import '../../../../shared/design_system/app_icon_sizes.dart';
 import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
+import '../../../exercises/domain/exercise_definition.dart';
 
 class RoutineExercisesSection extends StatelessWidget {
   const RoutineExercisesSection({
     required this.exerciseIds,
-    required this.exerciseNames,
+    required this.exerciseDefinitions,
     required this.isSaving,
     required this.onAdd,
     required this.onReplace,
@@ -20,7 +21,7 @@ class RoutineExercisesSection extends StatelessWidget {
   });
 
   final List<String> exerciseIds;
-  final Map<String, String> exerciseNames;
+  final Map<String, ExerciseDefinition> exerciseDefinitions;
   final bool isSaving;
   final VoidCallback onAdd;
   final ValueChanged<String> onReplace;
@@ -85,9 +86,7 @@ class RoutineExercisesSection extends StatelessWidget {
               final exerciseId = exerciseIds[index];
               return RoutineExerciseTile(
                 key: ValueKey(exerciseId),
-                name:
-                    exerciseNames[exerciseId] ??
-                    strings.routineExerciseUnavailable,
+                definition: exerciseDefinitions[exerciseId],
                 position: index,
                 isSaving: isSaving,
                 onReplace: () => onReplace(exerciseId),
@@ -110,7 +109,7 @@ enum _ExerciseAction { replace, moveUp, moveDown, remove }
 
 class RoutineExerciseTile extends StatelessWidget {
   const RoutineExerciseTile({
-    required this.name,
+    required this.definition,
     required this.position,
     required this.isSaving,
     required this.onReplace,
@@ -120,7 +119,7 @@ class RoutineExerciseTile extends StatelessWidget {
     super.key,
   });
 
-  final String name;
+  final ExerciseDefinition? definition;
   final int position;
   final bool isSaving;
   final VoidCallback onReplace;
@@ -132,6 +131,10 @@ class RoutineExerciseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final name =
+        definition?.displayName(languageCode) ??
+        strings.routineExerciseUnavailable;
     final actionColor = isSaving
         ? theme.disabledColor
         : theme.colorScheme.onSurfaceVariant;

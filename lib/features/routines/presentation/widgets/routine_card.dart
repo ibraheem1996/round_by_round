@@ -4,6 +4,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
+import '../../../exercises/domain/exercise_definition.dart';
 import '../../domain/routine.dart';
 
 enum _RoutineAction { edit, delete }
@@ -11,7 +12,7 @@ enum _RoutineAction { edit, delete }
 class RoutineCard extends StatelessWidget {
   const RoutineCard({
     required this.routine,
-    required this.exerciseNames,
+    required this.exerciseDefinitions,
     required this.onEdit,
     required this.onDelete,
     required this.deleting,
@@ -19,7 +20,7 @@ class RoutineCard extends StatelessWidget {
   });
 
   final Routine routine;
-  final Map<String, String> exerciseNames;
+  final Map<String, ExerciseDefinition> exerciseDefinitions;
   final VoidCallback onEdit;
   final VoidCallback? onDelete;
   final bool deleting;
@@ -28,8 +29,9 @@ class RoutineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
+    final languageCode = Localizations.localeOf(context).languageCode;
     final previewNames = routine.exerciseIds.take(3).map((exerciseId) {
-      return exerciseNames[exerciseId] ?? "";
+      return exerciseDefinitions[exerciseId]?.displayName(languageCode) ?? '';
     });
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: AppTextScaleLimits.contentCard,

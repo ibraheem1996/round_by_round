@@ -42,6 +42,7 @@ import '../../features/exercises/domain/custom_exercise_repository.dart'
     as _i279;
 import '../../features/exercises/domain/exercise_catalog_repository.dart'
     as _i897;
+import '../../features/exercises/exercise_definition_reader.dart' as _i1018;
 import '../../features/exercises/presentation/catalog/exercise_catalog_cubit.dart'
     as _i58;
 import '../../features/exercises/presentation/custom/custom_exercise_cubit.dart'
@@ -148,6 +149,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i514.LoginCubit>(
       () => _i514.LoginCubit(gh<_i401.AuthGateway>()),
+    );
+    gh.lazySingleton<_i1018.ExerciseDefinitionReader>(
+      () => _i1018.ExerciseDefinitionReader(
+        catalog: gh<_i897.ExerciseCatalogRepository>(),
+        customExercises: gh<_i279.CustomExerciseRepository>(),
+      ),
     );
     gh.factoryParam<_i601.RoutineEditorCubit, String, String?>(
       (_uid, routineId) => _i601.RoutineEditorCubit(

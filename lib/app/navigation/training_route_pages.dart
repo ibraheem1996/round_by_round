@@ -2,11 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 
-import '../../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
+import '../../features/exercises/exercise_definition_reader.dart';
 import '../../features/routines/presentation/cubit/routine_editor_cubit.dart';
 import '../../features/routines/presentation/cubit/routine_list_cubit.dart';
 import '../../features/routines/presentation/routine_editor_page.dart';
-import '../routine_exercise_names.dart';
+import '../../features/routines/presentation/routine_exercise_definitions.dart';
 import '../workout_start_page.dart';
 import 'ready_account_scope.dart';
 
@@ -22,11 +22,11 @@ Widget buildWorkoutStartPage({
         routineList.load();
         return routineList;
       },
-      child: _provideRoutineExerciseNames(
-        dependencies: dependencies,
+      child: RoutineExerciseDefinitions(
+        reader: dependencies<ExerciseDefinitionReader>(),
         uid: uid,
-        builder: (exerciseNames) => WorkoutStartPage(
-          exerciseNames: exerciseNames,
+        builder: (exerciseDefinitions) => WorkoutStartPage(
+          exerciseDefinitions: exerciseDefinitions,
           onCreate: onCreate,
           onEdit: onEdit,
         ),
@@ -51,29 +51,14 @@ Widget buildRoutineEditorPage({
         routineEditor.load();
         return routineEditor;
       },
-      child: _provideRoutineExerciseNames(
-        dependencies: dependencies,
+      child: RoutineExerciseDefinitions(
+        reader: dependencies<ExerciseDefinitionReader>(),
         uid: uid,
-        builder: (exerciseNames) => RoutineEditorPage(
-          exerciseNames: exerciseNames,
+        builder: (exerciseDefinitions) => RoutineEditorPage(
+          exerciseDefinitions: exerciseDefinitions,
           onPickExercise: onPickExercise,
         ),
       ),
     ),
-  );
-}
-
-Widget _provideRoutineExerciseNames({
-  required GetIt dependencies,
-  required String uid,
-  required Widget Function(Map<String, String> exerciseNames) builder,
-}) {
-  return BlocProvider(
-    create: (_) {
-      final catalog = dependencies<ExerciseCatalogCubit>(param1: uid);
-      catalog.load();
-      return catalog;
-    },
-    child: RoutineExerciseNames(builder: builder),
   );
 }

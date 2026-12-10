@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/exercises/domain/exercise_definition.dart';
 import '../features/routines/presentation/routine_list_section.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/design_system/app_spacing.dart';
@@ -10,13 +11,13 @@ import 'theme/app_typography.dart';
 
 class WorkoutStartPage extends StatelessWidget {
   const WorkoutStartPage({
-    required this.exerciseNames,
+    required this.exerciseDefinitions,
     required this.onCreate,
     required this.onEdit,
     super.key,
   });
 
-  final Map<String, String> exerciseNames;
+  final Map<String, ExerciseDefinition> exerciseDefinitions;
   final VoidCallback onCreate;
   final ValueChanged<String> onEdit;
 
@@ -59,7 +60,7 @@ class WorkoutStartPage extends StatelessWidget {
               ),
             ),
             RoutineListSection(
-              exerciseNames: exerciseNames,
+              exerciseDefinitions: exerciseDefinitions,
               onCreate: onCreate,
               onEdit: onEdit,
             ),

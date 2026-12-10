@@ -8,6 +8,7 @@ import '../../../shared/design_system/app_radius.dart';
 import '../../../shared/design_system/app_spacing.dart';
 import '../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../shared/widgets/app_page_frame.dart';
+import '../../exercises/domain/exercise_definition.dart';
 import 'cubit/routine_editor_cubit.dart';
 import 'cubit/routine_editor_state.dart';
 import 'widgets/routine_exercises_section.dart';
@@ -15,12 +16,12 @@ import 'widgets/routine_name_field.dart';
 
 class RoutineEditorPage extends StatefulWidget {
   const RoutineEditorPage({
-    required this.exerciseNames,
+    required this.exerciseDefinitions,
     required this.onPickExercise,
     super.key,
   });
 
-  final Map<String, String> exerciseNames;
+  final Map<String, ExerciseDefinition> exerciseDefinitions;
   final Future<String?> Function(Set<String> excludedExerciseIds)
   onPickExercise;
 
@@ -229,7 +230,7 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
                   if (state is RoutineEditing)
                     RoutineExercisesSection(
                       exerciseIds: state.exerciseIds,
-                      exerciseNames: widget.exerciseNames,
+                      exerciseDefinitions: widget.exerciseDefinitions,
                       isSaving: isSaving,
                       onAdd: _pickExercise,
                       onReplace: (exerciseId) =>

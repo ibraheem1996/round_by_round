@@ -7,6 +7,7 @@ import '../../../shared/design_system/app_icon_sizes.dart';
 import '../../../shared/design_system/app_radius.dart';
 import '../../../shared/design_system/app_spacing.dart';
 import '../../../shared/design_system/app_text_scale_limits.dart';
+import '../../exercises/domain/exercise_definition.dart';
 import '../domain/routine.dart';
 import 'cubit/routine_list_cubit.dart';
 import 'cubit/routine_list_state.dart';
@@ -14,13 +15,13 @@ import 'widgets/routine_card.dart';
 
 class RoutineListSection extends StatelessWidget {
   const RoutineListSection({
-    required this.exerciseNames,
+    required this.exerciseDefinitions,
     required this.onCreate,
     required this.onEdit,
     super.key,
   });
 
-  final Map<String, String> exerciseNames;
+  final Map<String, ExerciseDefinition> exerciseDefinitions;
   final VoidCallback onCreate;
   final ValueChanged<String> onEdit;
 
@@ -130,7 +131,7 @@ class RoutineListSection extends StatelessWidget {
                     return RoutineCard(
                       key: ValueKey(routine.routineId),
                       routine: routine,
-                      exerciseNames: exerciseNames,
+                      exerciseDefinitions: exerciseDefinitions,
                       onEdit: () => onEdit(routine.routineId),
                       onDelete: deletingId == null
                           ? () => _confirmDelete(
