@@ -78,7 +78,7 @@ final class DriftCustomExerciseRepository implements CustomExerciseRepository {
   @override
   Future<void> remove(String uid, String exerciseId) async {
     _requireActiveUser(uid);
-    await _local.remove(uid, exerciseId, () => _requireActiveUser(uid));
+    await _local.remove(uid:  uid,exerciseId:  exerciseId,requireActiveUser:  () => _requireActiveUser(uid));
   }
 
   void _requireActiveUser(String uid) {

@@ -73,10 +73,17 @@ final class RoutineLocalDataSource {
 
   List<Routine> _readJoinedRoutines(List<TypedResult> storedRoutines) {
     final exerciseIdsByRoutine = <StoredRoutine, List<String>>{};
+
     for (final storedResult in storedRoutines) {
       final routine = storedResult.readTable(_database.routines);
+
       final exercise = storedResult.readTableOrNull(_database.routineExercises);
-      final exerciseIds = exerciseIdsByRoutine.putIfAbsent(routine, () => []);
+
+      if (!exerciseIdsByRoutine.containsKey(routine)) {
+        exerciseIdsByRoutine[routine] = [];
+      }
+
+      final exerciseIds = exerciseIdsByRoutine[routine]!;
       if (exercise != null) exerciseIds.add(exercise.exerciseId);
     }
 
@@ -274,10 +281,13 @@ final class RoutineLocalDataSource {
             customExercises.exerciseId.isIn(exerciseIds),
       );
     final deletedExercises = await deletedExerciseQuery.get();
-    final deletedExerciseIds = {
-      for (final exercise in deletedExercises)
-        exercise.read(customExercises.exerciseId)!,
-    };
+    final deletedExerciseIds = <String>{};
+
+    for (final exercise in deletedExercises) {
+      final exerciseId = exercise.read(customExercises.exerciseId)!;
+
+      deletedExerciseIds.add(exerciseId);
+    }
 
     final references = <RoutineExercisesCompanion>[];
     for (final (position, exerciseId) in exerciseIds.indexed) {

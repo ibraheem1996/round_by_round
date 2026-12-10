@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/routines/presentation/widgets/routine_list_section.dart';
+import '../features/routines/presentation/routine_list_section.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/design_system/app_spacing.dart';
 import '../shared/widgets/app_page_frame.dart';

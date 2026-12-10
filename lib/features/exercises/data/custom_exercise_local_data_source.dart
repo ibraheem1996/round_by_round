@@ -58,59 +58,71 @@ final class CustomExerciseLocalDataSource {
     ExerciseDefinition exercise, {
     required bool create,
     required void Function() requireActiveUser,
-  }) => _saveAndEnqueue(uid, exercise.exerciseId, requireActiveUser, () async {
-    final fields = CustomExercisesCompanion(
-      name: Value(exercise.customName!.trim()),
-      exerciseGroup: Value(exercise.group.name),
-      trackingType: Value(exercise.trackingType.name),
-      equipment: Value(exercise.equipment?.name),
-      note: Value(exercise.note),
-    );
-    if (create) {
-      await _database
-          .into(_database.customExercises)
-          .insert(
-            fields.copyWith(
-              uid: Value(uid),
-              exerciseId: Value(exercise.exerciseId),
-              createdAt: Value(exercise.createdAt!.microsecondsSinceEpoch),
-            ),
-          );
-      return;
-    }
+  }) => _saveAndEnqueue(
+    uid: uid,
+    exerciseId: exercise.exerciseId,
+    requireActiveUser: requireActiveUser,
+    write: () async {
+      final fields = CustomExercisesCompanion(
+        name: Value(exercise.customName!.trim()),
+        exerciseGroup: Value(exercise.group.name),
+        trackingType: Value(exercise.trackingType.name),
+        equipment: Value(exercise.equipment?.name),
+        note: Value(exercise.note),
+      );
+      if (create) {
+        await _database
+            .into(_database.customExercises)
+            .insert(
+              fields.copyWith(
+                uid: Value(uid),
+                exerciseId: Value(exercise.exerciseId),
+                createdAt: Value(exercise.createdAt!.microsecondsSinceEpoch),
+              ),
+            );
+        return;
+      }
 
-    final storedExercise = await _read(uid, exercise.exerciseId);
-    if (storedExercise == null || storedExercise.deletedAt != null) {
-      throw StateError('Custom exercise is no longer available');
-    }
-    final storedActivity = ExerciseGroup.values
-        .byName(storedExercise.exerciseGroup)
-        .activity;
-    if (storedExercise.trackingType != exercise.trackingType.name ||
-        storedActivity != exercise.activity) {
-      throw ArgumentError('Exercise tracking type and activity are immutable');
-    }
-    await _updateActive(uid, exercise.exerciseId, fields);
-  });
+      final storedExercise = await _read(uid, exercise.exerciseId);
+      if (storedExercise == null || storedExercise.deletedAt != null) {
+        throw StateError('Custom exercise is no longer available');
+      }
+      final storedActivity = ExerciseGroup.values
+          .byName(storedExercise.exerciseGroup)
+          .activity;
+      if (storedExercise.trackingType != exercise.trackingType.name ||
+          storedActivity != exercise.activity) {
+        throw ArgumentError(
+          'Exercise tracking type and activity are immutable',
+        );
+      }
+      await _updateActive(uid, exercise.exerciseId, fields);
+    },
+  );
 
-  Future<void> remove(
-    String uid,
-    String id,
-    void Function() requireActiveUser,
-  ) => _saveAndEnqueue(uid, id, requireActiveUser, () async {
-    await _updateActive(
-      uid,
-      id,
-      CustomExercisesCompanion(
-        deletedAt: Value(DateTime.now().microsecondsSinceEpoch),
-      ),
-    );
-    await _routines.removeDeletedExerciseReferences(
-      uid: uid,
-      exerciseId: id,
-      isRemoteDeletion: false,
-    );
-  });
+  Future<void> remove({
+    required String uid,
+    required String exerciseId,
+    required void Function() requireActiveUser,
+  }) => _saveAndEnqueue(
+    uid: uid,
+    exerciseId: exerciseId,
+    requireActiveUser: requireActiveUser,
+    write: () async {
+      await _updateActive(
+        uid,
+        exerciseId,
+        CustomExercisesCompanion(
+          deletedAt: Value(DateTime.now().microsecondsSinceEpoch),
+        ),
+      );
+      await _routines.removeDeletedExerciseReferences(
+        uid: uid,
+        exerciseId: exerciseId,
+        isRemoteDeletion: false,
+      );
+    },
+  );
 
   /// Validates the snapshot before the sync transaction decides whether to write it.
   ({bool isDeleted, Future<void> Function() apply})? prepareIncoming(
@@ -144,24 +156,24 @@ final class CustomExerciseLocalDataSource {
     );
   }
 
-  Future<void> _saveAndEnqueue(
-    String uid,
-    String id,
-    void Function() requireActiveUser,
-    Future<void> Function() write,
-  ) async {
+  Future<void> _saveAndEnqueue({
+    required String uid,
+    required String exerciseId,
+    required void Function() requireActiveUser,
+    required Future<void> Function() write,
+  }) async {
     try {
       await _database.transaction(() async {
         requireActiveUser();
         await write();
-        final savedExercise = await _read(uid, id);
+        final savedExercise = await _read(uid, exerciseId);
         if (savedExercise == null) {
           throw StateError('Custom exercise was not saved');
         }
         await _pending.savePendingChange(
           uid: uid,
           collection: collection,
-          documentId: id,
+          documentId: exerciseId,
           documentData: _mapper.toSyncData(savedExercise),
         );
         requireActiveUser();

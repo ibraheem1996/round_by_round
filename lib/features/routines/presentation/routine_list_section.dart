@@ -1,16 +1,16 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_typography.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/design_system/app_icon_sizes.dart';
-import '../../../../shared/design_system/app_radius.dart';
-import '../../../../shared/design_system/app_spacing.dart';
-import '../../../../shared/design_system/app_text_scale_limits.dart';
-import '../../domain/routine.dart';
-import '../cubit/routine_list_cubit.dart';
-import '../cubit/routine_list_state.dart';
-import 'routine_card.dart';
+import '../../../app/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../shared/design_system/app_icon_sizes.dart';
+import '../../../shared/design_system/app_radius.dart';
+import '../../../shared/design_system/app_spacing.dart';
+import '../../../shared/design_system/app_text_scale_limits.dart';
+import '../domain/routine.dart';
+import 'cubit/routine_list_cubit.dart';
+import 'cubit/routine_list_state.dart';
+import 'widgets/routine_card.dart';
 
 class RoutineListSection extends StatelessWidget {
   const RoutineListSection({
@@ -98,18 +98,20 @@ class RoutineListSection extends StatelessWidget {
                 child: Center(child: CircularProgressIndicator.adaptive()),
               ),
               loadFailed: (_) => SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      strings.routineListLoadFailed,
-                      style: context.appTypography.supportingBody,
-                    ),
-                    TextButton(
-                      onPressed: context.read<RoutineListCubit>().load,
-                      child: Text(strings.routineRetry),
-                    ),
-                  ],
+                child: Center(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        strings.routineListLoadFailed,
+                        style: context.appTypography.supportingBody,
+                      ),
+                      TextButton(
+                        onPressed: context.read<RoutineListCubit>().load,
+                        child: Text(strings.routineRetry),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               ready: (readyState) {
