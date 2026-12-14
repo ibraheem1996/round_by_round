@@ -46,9 +46,14 @@ Widget _buildRoutineEditorForRoute({
   return buildRoutineEditorPage(
     dependencies: dependencies,
     routineId: routineId,
-    onPickExercise: (excludedExerciseIds) => context.pushNamed<String>(
-      'exercise-picker',
-      extra: excludedExerciseIds,
-    ),
+    onPickExercise: ({required excludedExerciseIds, required isReplacing}) {
+      return context.pushNamed<List<String>>(
+        'exercise-picker',
+        extra: (
+          excludedExerciseIds: excludedExerciseIds,
+          isReplacing: isReplacing,
+        ),
+      );
+    },
   );
 }

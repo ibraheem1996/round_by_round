@@ -3,25 +3,65 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/design_system/app_spacing.dart';
+import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../../shared/widgets/app_page_frame.dart';
 import 'exercise_catalog_cubit.dart';
 import 'widgets/exercise_catalog_header.dart';
 import 'widgets/exercise_catalog_results.dart';
 
-class ExerciseCatalogPage extends StatelessWidget {
-  const ExerciseCatalogPage({this.excludedExerciseIds, super.key});
+class ExerciseCatalogPage extends StatefulWidget {
+  const ExerciseCatalogPage({
+    this.excludedExerciseIds,
+    this.isReplacing = false,
+    super.key,
+  });
 
-  /// A non-null set opens the catalog as a single-exercise picker.
+  /// A non-null set opens the catalog as an exercise picker.
   final Set<String>? excludedExerciseIds;
+  final bool isReplacing;
+
+  @override
+  State<ExerciseCatalogPage> createState() => _ExerciseCatalogPageState();
+}
+
+class _ExerciseCatalogPageState extends State<ExerciseCatalogPage> {
+  final _selectedExerciseIds = <String>{};
+
+  void _exercisePressed(String exerciseId) {
+    if (ModalRoute.isCurrentOf(context) != true) return;
+
+    if (widget.excludedExerciseIds == null) {
+      context.pushNamed(
+        'exercise-details',
+        pathParameters: {'exerciseId': exerciseId},
+      );
+    } else if (widget.isReplacing) {
+      context.pop([exerciseId]);
+    } else {
+      setState(() {
+        if (!_selectedExerciseIds.remove(exerciseId)) {
+          _selectedExerciseIds.add(exerciseId);
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final cubit = context.read<ExerciseCatalogCubit>();
+    final isPicker = widget.excludedExerciseIds != null;
+    final isAdding = isPicker && !widget.isReplacing;
+    final title = switch ((isPicker, widget.isReplacing)) {
+      (true, true) => l.routineReplaceExercise,
+      (true, false) => l.exercisePickerTitle,
+      _ => l.exerciseLibrary,
+    };
 
-    final isPicker = excludedExerciseIds != null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(isPicker ? l.exercisePickerTitle : l.exerciseLibrary),
+        title: Text(title),
         actions: [
           if (!isPicker)
             IconButton(
@@ -32,46 +72,50 @@ class ExerciseCatalogPage extends StatelessWidget {
         ],
       ),
       body: AppPageFrame(
-        child: CustomScrollView(
-          key: PageStorageKey(
-            isPicker ? 'exercise-picker' : 'exercise-catalog',
-          ),
-          slivers: [
-            SliverToBoxAdapter(
-              child: ExerciseCatalogHeader(showTitle: !isPicker),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.relatedItemGap,
+          children: [
+            Expanded(
+              child: CustomScrollView(
+                key: PageStorageKey(
+                  isPicker ? 'exercise-picker' : 'exercise-catalog',
+                ),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: ExerciseCatalogHeader(showTitle: !isPicker),
+                  ),
+                  BlocBuilder<ExerciseCatalogCubit, ExerciseCatalogState>(
+                    builder: (context, state) => ExerciseCatalogResults(
+                      state: state,
+                      onRetry: cubit.load,
+                      onExercisePressed: _exercisePressed,
+                      excludedExerciseIds:
+                          widget.excludedExerciseIds ?? const {},
+                      selectedExerciseIds: isAdding
+                          ? _selectedExerciseIds
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            _CatalogResults(excludedExerciseIds: excludedExerciseIds),
+            if (isAdding)
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: AppTextScaleLimits.compactButton,
+                child: FilledButton(
+                  onPressed: _selectedExerciseIds.isEmpty
+                      ? null
+                      : () {
+                          if (ModalRoute.isCurrentOf(context) == true) {
+                            context.pop(_selectedExerciseIds.toList());
+                          }
+                        },
+                  child: Text(l.exercisePickerAdd(_selectedExerciseIds.length)),
+                ),
+              ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _CatalogResults extends StatelessWidget {
-  const _CatalogResults({required this.excludedExerciseIds});
-
-  final Set<String>? excludedExerciseIds;
-
-  @override
-  Widget build(BuildContext context) {
-    final cubit = context.read<ExerciseCatalogCubit>();
-
-    return BlocBuilder<ExerciseCatalogCubit, ExerciseCatalogState>(
-      builder: (context, state) => ExerciseCatalogResults(
-        state: state,
-        onRetry: cubit.load,
-        excludedExerciseIds: excludedExerciseIds ?? const {},
-        onExercisePressed: (id) {
-          if (excludedExerciseIds != null) {
-            if (ModalRoute.isCurrentOf(context) == true) context.pop(id);
-            return;
-          }
-          context.pushNamed(
-            'exercise-details',
-            pathParameters: {'exerciseId': id},
-          );
-        },
       ),
     );
   }

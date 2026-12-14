@@ -375,7 +375,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get routineKeepEditing => 'متابعة التعديل';
 
   @override
-  String get exercisePickerTitle => 'اختر تمرينًا';
+  String get exercisePickerTitle => 'إضافة تمارين';
+
+  @override
+  String exercisePickerAdd(int count) {
+    return 'إضافة ($count)';
+  }
 
   @override
   String get exerciseAlreadyAdded => 'مضاف';

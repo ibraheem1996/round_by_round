@@ -22,7 +22,10 @@ class RoutineEditorPage extends StatefulWidget {
   });
 
   final Map<String, ExerciseDefinition> exerciseDefinitions;
-  final Future<String?> Function(Set<String> excludedExerciseIds)
+  final Future<List<String>?> Function({
+    required Set<String> excludedExerciseIds,
+    required bool isReplacing,
+  })
   onPickExercise;
 
   @override
@@ -66,30 +69,37 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
     _pickingExercise = true;
     try {
       FocusScope.of(context).unfocus();
-      final exerciseId = await widget.onPickExercise({
-        for (final exercise in draft.draft.exercises) exercise.exerciseId,
-      });
+      final selectedExerciseIds = await widget.onPickExercise(
+        excludedExerciseIds: {
+          for (final exercise in draft.draft.exercises) exercise.exerciseId,
+        },
+        isReplacing: replacingExerciseId != null,
+      );
       if (!mounted ||
           ModalRoute.isCurrentOf(context) != true ||
           context.read<RoutineEditorCubit>() != editor ||
           editor.isSaving ||
-          exerciseId == null) {
+          selectedExerciseIds == null) {
         return;
       }
-      final definition = widget.exerciseDefinitions[exerciseId];
-      if (definition == null) {
-        final strings = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(strings.routineExerciseUnavailable)),
-        );
-        return;
+
+      final trackingTypesByExerciseId = <String, ExerciseTrackingType>{};
+      for (final exerciseId in selectedExerciseIds) {
+        final definition = widget.exerciseDefinitions[exerciseId];
+        if (definition == null) {
+          final strings = AppLocalizations.of(context)!;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(strings.routineExerciseUnavailable)),
+          );
+          return;
+        }
+        trackingTypesByExerciseId[exerciseId] = definition.trackingType;
       }
       if (replacingExerciseId != null) {
         _collapsedExerciseIds.remove(replacingExerciseId);
       }
-      editor.selectExercise(
-        exerciseId: exerciseId,
-        trackingType: definition.trackingType,
+      editor.selectExercises(
+        trackingTypesByExerciseId: trackingTypesByExerciseId,
         replacingExerciseId: replacingExerciseId,
       );
     } finally {

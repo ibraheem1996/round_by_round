@@ -15,6 +15,7 @@ class ExerciseCatalogResults extends StatelessWidget {
     required this.onRetry,
     required this.onExercisePressed,
     required this.excludedExerciseIds,
+    required this.selectedExerciseIds,
     super.key,
   });
 
@@ -22,6 +23,7 @@ class ExerciseCatalogResults extends StatelessWidget {
   final VoidCallback onRetry;
   final ValueChanged<String> onExercisePressed;
   final Set<String> excludedExerciseIds;
+  final Set<String>? selectedExerciseIds;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +80,7 @@ class ExerciseCatalogResults extends StatelessWidget {
             ExerciseCatalogCard(
               exercise: exercise,
               isAlreadyAdded: isAlreadyAdded,
+              isSelected: selectedExerciseIds?.contains(exercise.exerciseId),
               onTap: isAlreadyAdded
                   ? null
                   : () => onExercisePressed(exercise.exerciseId),

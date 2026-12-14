@@ -144,7 +144,15 @@
   "routineDiscardConfirm": "Your changes to this routine haven’t been saved.",
   "routineDiscard": "Discard",
   "routineKeepEditing": "Keep editing",
-  "exercisePickerTitle": "Choose an exercise",
+  "exercisePickerTitle": "Add exercises",
+  "exercisePickerAdd": "Add ({count})",
+  "@exercisePickerAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "exerciseAlreadyAdded": "Added",
   "routineExercisesTitle": "Exercises",
   "routineExercisesEmpty": "No exercises yet.",

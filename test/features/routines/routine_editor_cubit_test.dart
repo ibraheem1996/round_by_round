@@ -15,12 +15,12 @@ void main() {
     );
     addTearDown(editor.close);
 
-    for (final trackingType in ExerciseTrackingType.values) {
-      editor.selectExercise(
-        exerciseId: trackingType.name,
-        trackingType: trackingType,
-      );
-    }
+    editor.selectExercises(
+      trackingTypesByExerciseId: {
+        for (final trackingType in ExerciseTrackingType.values)
+          trackingType.name: trackingType,
+      },
+    );
     final exercises = (editor.state as RoutineEditing).draft.exercises;
     expect(exercises.map((exercise) => exercise.sets.length), [
       1,
@@ -43,15 +43,18 @@ void main() {
       isTrue,
     );
 
-    editor.selectExercise(
-      exerciseId: ExerciseTrackingType.weightReps.name,
-      trackingType: ExerciseTrackingType.weightReps,
+    editor.selectExercises(
+      trackingTypesByExerciseId: {
+        'new': ExerciseTrackingType.weightReps,
+        ExerciseTrackingType.weightReps.name: ExerciseTrackingType.weightReps,
+      },
     );
     expect((editor.state as RoutineEditing).draft.exercises, exercises);
     editor.removeExercise(ExerciseTrackingType.duration.name);
-    editor.selectExercise(
-      exerciseId: ExerciseTrackingType.duration.name,
-      trackingType: ExerciseTrackingType.duration,
+    editor.selectExercises(
+      trackingTypesByExerciseId: {
+        ExerciseTrackingType.duration.name: ExerciseTrackingType.duration,
+      },
       replacingExerciseId: ExerciseTrackingType.weightReps.name,
     );
     final replacement = (editor.state as RoutineEditing).draft.exercises.first;
@@ -68,8 +71,9 @@ void main() {
     addTearDown(editor.close);
     const tracking = ExerciseTrackingType.weightReps;
     const exerciseId = 'bench';
-    editor.selectExercise(exerciseId: exerciseId, trackingType: tracking);
-    editor.selectExercise(exerciseId: 'row', trackingType: tracking);
+    editor.selectExercises(
+      trackingTypesByExerciseId: {exerciseId: tracking, 'row': tracking},
+    );
 
     List<PlannedSet> sets() => (editor.state as RoutineEditing).draft.exercises
         .singleWhere((exercise) => exercise.exerciseId == exerciseId)

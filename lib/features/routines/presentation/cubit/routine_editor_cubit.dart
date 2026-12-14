@@ -79,35 +79,52 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     );
   }
 
-  void selectExercise({
-    required String exerciseId,
-    required ExerciseTrackingType trackingType,
+  void selectExercises({
+    required Map<String, ExerciseTrackingType> trackingTypesByExerciseId,
     String? replacingExerciseId,
   }) {
     final current = state;
-    if (current is! RoutineEditing || isSaving) return;
+    if (current is! RoutineEditing ||
+        isSaving ||
+        trackingTypesByExerciseId.isEmpty) {
+      return;
+    }
 
     final exercises = [...current.draft.exercises];
-    if (exercises.any((exercise) => exercise.exerciseId == exerciseId)) return;
+    if (exercises.any(
+      (exercise) => trackingTypesByExerciseId.containsKey(exercise.exerciseId),
+    )) {
+      return;
+    }
     final position = replacingExerciseId == null
         ? exercises.length
         : exercises.indexWhere(
             (exercise) => exercise.exerciseId == replacingExerciseId,
           );
-    if (position < 0) return;
+    if (position < 0 ||
+        (replacingExerciseId != null &&
+            trackingTypesByExerciseId.length != 1)) {
+      return;
+    }
 
-    final fields = trackingType.resistanceFields;
-    final exercise = PlannedExercise(
-      exerciseId: exerciseId,
-      sets: [if (fields.isNotEmpty) _newSet()],
-    );
+    final selectedExercises = <PlannedExercise>[];
+    for (final MapEntry(key: exerciseId, value: trackingType)
+        in trackingTypesByExerciseId.entries) {
+      final fields = trackingType.resistanceFields;
+      selectedExercises.add(
+        PlannedExercise(
+          exerciseId: exerciseId,
+          sets: [if (fields.isNotEmpty) _newSet()],
+        ),
+      );
+      if (fields.isNotEmpty) _autofillByExerciseId[exerciseId] = fields.toSet();
+    }
     if (replacingExerciseId == null) {
-      exercises.add(exercise);
+      exercises.addAll(selectedExercises);
     } else {
       _autofillByExerciseId.remove(replacingExerciseId);
-      exercises[position] = exercise;
+      exercises[position] = selectedExercises.single;
     }
-    if (fields.isNotEmpty) _autofillByExerciseId[exerciseId] = fields.toSet();
     emit(current.copyWith(draft: current.draft.copyWith(exercises: exercises)));
   }
 

@@ -744,8 +744,14 @@ abstract class AppLocalizations {
   /// No description provided for @exercisePickerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose an exercise'**
+  /// **'Add exercises'**
   String get exercisePickerTitle;
+
+  /// No description provided for @exercisePickerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ({count})'**
+  String exercisePickerAdd(int count);
 
   /// No description provided for @exerciseAlreadyAdded.
   ///

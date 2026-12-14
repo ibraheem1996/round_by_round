@@ -107,7 +107,7 @@ void main() {
       final router = GoRouter.of(tester.element(home));
       router.go('/library/pick');
       await tester.pumpAndSettle();
-      expect(find.text('Choose an exercise'), findsOneWidget);
+      expect(find.text('Add exercises'), findsOneWidget);
       expect(find.text('210 exercises'), findsOneWidget);
 
       router.go('/training/routines/new');
@@ -213,7 +213,7 @@ void main() {
   );
 
   testWidgets(
-    'picks one exercise at a time, preserves drafts, and saves the edited order',
+    'adds multiple exercises, replaces one, and saves the edited order',
     (tester) async {
       mockDeviceOrientation('PortraitUp');
       final routines = _Routines();
@@ -238,12 +238,38 @@ void main() {
       await _tap(tester, find.text('Create routine'));
       await tester.enterText(find.byType(TextFormField), 'Mixed routine');
       await _tap(tester, find.text('Add exercise'));
-      expect(find.text('Choose an exercise'), findsOneWidget);
-      await _searchForExercise(tester, 'Barbell Bench Press');
-      await _tap(tester, find.byKey(const ValueKey(benchId)));
-      expect(find.text('Mixed routine'), findsOneWidget);
+      expect(find.text('Add exercises'), findsOneWidget);
+      final emptyConfirmation = find.widgetWithText(FilledButton, 'Add (0)');
+      expect(tester.widget<FilledButton>(emptyConfirmation).onPressed, isNull);
 
-      await _tap(tester, find.text('Add exercise'));
+      await _searchForExercise(tester, 'Barbell Bench Press');
+      final bench = find.byKey(const ValueKey(benchId));
+      await _tap(tester, bench);
+      final benchCard = find.descendant(
+        of: bench,
+        matching: find.byType(ExerciseCatalogCard),
+      );
+      expect(tester.widget<ExerciseCatalogCard>(benchCard).isSelected, isTrue);
+      expect(find.text('Add (1)'), findsOneWidget);
+
+      await _searchForExercise(tester, customName);
+      final customCard = find.byKey(const ValueKey(customId));
+      await _tap(tester, customCard);
+      expect(find.text('Add (2)'), findsOneWidget);
+      await _tap(tester, customCard);
+      expect(find.text('Add (1)'), findsOneWidget);
+      await _tap(tester, customCard);
+      await _tap(tester, find.text('Add (2)'));
+      expect(find.text('Mixed routine'), findsOneWidget);
+      expect(_exerciseTileOrder(tester), [benchId, customId]);
+
+      final addExercise = find.text('Add exercise');
+      await tester.scrollUntilVisible(
+        addExercise,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tap(tester, addExercise);
       await _searchForExercise(tester, 'Barbell Bench Press');
       final alreadyAddedCard = find.descendant(
         of: find.byKey(const ValueKey(benchId)),
@@ -256,24 +282,19 @@ void main() {
       expect(find.text('Added'), findsOneWidget);
       await tester.tap(alreadyAddedCard);
       await tester.pumpAndSettle();
-      expect(find.text('Choose an exercise'), findsOneWidget);
+      expect(find.text('Add exercises'), findsOneWidget);
 
-      await _searchForExercise(tester, customName);
-      await _tap(tester, find.byKey(const ValueKey(customId)));
-      expect(find.text(customName), findsOneWidget);
-      final addExercise = find.text('Add exercise');
-      await tester.scrollUntilVisible(
-        addExercise,
-        120,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await _tap(tester, addExercise);
+      await _searchForExercise(tester, 'treadmill');
+      await _tap(tester, find.byKey(const ValueKey(treadmillId)));
+      expect(find.text('Add (1)'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(_exerciseTileOrder(tester), [benchId, customId]);
 
       await _openExerciseMenu(tester, benchId);
       await _tap(tester, find.text('Replace exercise'));
+      expect(find.widgetWithText(AppBar, 'Replace exercise'), findsOneWidget);
+      expect(find.text('Add (0)'), findsNothing);
       await _searchForExercise(tester, customName);
       expect(find.text('Added'), findsOneWidget);
       await _searchForExercise(tester, 'treadmill');
@@ -495,6 +516,7 @@ void main() {
       await _tap(tester, find.text('Add exercise'));
       await _searchForExercise(tester, 'Barbell Bench Press');
       await _tap(tester, find.byKey(const ValueKey(benchId)));
+      await _tap(tester, find.text('Add (1)'));
       await _tap(tester, find.text('Add set'));
       expect(find.text('Weight and reps'), findsNothing);
       final weightField = find.widgetWithText(TextButton, 'Weight');

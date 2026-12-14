@@ -374,7 +374,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routineKeepEditing => 'Keep editing';
 
   @override
-  String get exercisePickerTitle => 'Choose an exercise';
+  String get exercisePickerTitle => 'Add exercises';
+
+  @override
+  String exercisePickerAdd(int count) {
+    return 'Add ($count)';
+  }
 
   @override
   String get exerciseAlreadyAdded => 'Added';

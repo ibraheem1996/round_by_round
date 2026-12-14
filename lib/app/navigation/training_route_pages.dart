@@ -37,7 +37,10 @@ Widget buildWorkoutStartPage({
 
 Widget buildRoutineEditorPage({
   required GetIt dependencies,
-  required Future<String?> Function(Set<String> excludedExerciseIds)
+  required Future<List<String>?> Function({
+    required Set<String> excludedExerciseIds,
+    required bool isReplacing,
+  })
   onPickExercise,
   String? routineId,
 }) {

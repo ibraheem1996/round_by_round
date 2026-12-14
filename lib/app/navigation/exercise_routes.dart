@@ -30,12 +30,16 @@ GoRoute buildExerciseRoute({required GetIt dependencies}) {
         path: 'pick',
         builder: (_, state) {
           final pickerArguments = state.extra;
-          final excludedExerciseIds = pickerArguments is Set<String>
-              ? pickerArguments
-              : const <String>{};
+          final picker = switch (pickerArguments) {
+            final ({Set<String> excludedExerciseIds, bool isReplacing})
+            picker =>
+              picker,
+            _ => (excludedExerciseIds: const <String>{}, isReplacing: false),
+          };
           return _buildCatalogPage(
             dependencies: dependencies,
-            excludedExerciseIds: excludedExerciseIds,
+            excludedExerciseIds: picker.excludedExerciseIds,
+            isReplacing: picker.isReplacing,
           );
         },
       ),
@@ -66,6 +70,7 @@ GoRoute buildExerciseRoute({required GetIt dependencies}) {
 Widget _buildCatalogPage({
   required GetIt dependencies,
   Set<String>? excludedExerciseIds,
+  bool isReplacing = false,
 }) {
   return ReadyAccountScope(
     builder: (uid) => BlocProvider(
@@ -74,7 +79,10 @@ Widget _buildCatalogPage({
         catalog.load();
         return catalog;
       },
-      child: ExerciseCatalogPage(excludedExerciseIds: excludedExerciseIds),
+      child: ExerciseCatalogPage(
+        excludedExerciseIds: excludedExerciseIds,
+        isReplacing: isReplacing,
+      ),
     ),
   );
 }

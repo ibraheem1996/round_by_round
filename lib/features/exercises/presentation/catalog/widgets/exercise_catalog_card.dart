@@ -14,14 +14,17 @@ class ExerciseCatalogCard extends StatelessWidget {
     required this.exercise,
     required this.onTap,
     this.isAlreadyAdded = false,
+    this.isSelected,
     super.key,
   });
   final ExerciseDefinition exercise;
   final VoidCallback? onTap;
   final bool isAlreadyAdded;
+  final bool? isSelected;
 
   @override
   Widget build(BuildContext context) {
+    final selected = isSelected == true;
     final l = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     final name = exercise.displayName(
@@ -30,6 +33,12 @@ class ExerciseCatalogCard extends StatelessWidget {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: AppTextScaleLimits.contentCard,
       child: Card(
+        color: selected
+            ? Color.alphaBlend(
+                colors.primary.withValues(alpha: 0.12),
+                colors.surfaceContainerLow,
+              )
+            : null,
         child: InkWell(
           onTap: onTap,
           child: Padding(
@@ -68,7 +77,13 @@ class ExerciseCatalogCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (onTap != null)
+                    if (selected)
+                      Icon(
+                        Icons.check,
+                        color: colors.primary,
+                        applyTextScaling: false,
+                      )
+                    else if (isSelected == null && onTap != null)
                       Icon(
                         Directionality.of(context) == TextDirection.rtl
                             ? Icons.chevron_left
