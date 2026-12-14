@@ -489,6 +489,12 @@ abstract class AppLocalizations {
   /// **'Create exercise'**
   String get customExerciseCreate;
 
+  /// No description provided for @customExerciseCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get customExerciseCreateAction;
+
   /// No description provided for @customExerciseEdit.
   ///
   /// In en, this message translates to:
@@ -756,7 +762,7 @@ abstract class AppLocalizations {
   /// No description provided for @exerciseAlreadyAdded.
   ///
   /// In en, this message translates to:
-  /// **'Added'**
+  /// **'Already added'**
   String get exerciseAlreadyAdded;
 
   /// No description provided for @routineExercisesTitle.

@@ -229,6 +229,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customExerciseCreate => 'Create exercise';
 
   @override
+  String get customExerciseCreateAction => 'Create';
+
+  @override
   String get customExerciseEdit => 'Edit exercise';
 
   @override
@@ -382,7 +385,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get exerciseAlreadyAdded => 'Added';
+  String get exerciseAlreadyAdded => 'Already added';
 
   @override
   String get routineExercisesTitle => 'Exercises';

@@ -229,6 +229,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get customExerciseCreate => 'إنشاء تمرين';
 
   @override
+  String get customExerciseCreateAction => 'إنشاء';
+
+  @override
   String get customExerciseEdit => 'تعديل التمرين';
 
   @override
@@ -383,7 +386,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get exerciseAlreadyAdded => 'مضاف';
+  String get exerciseAlreadyAdded => 'مضاف مسبقًا';
 
   @override
   String get routineExercisesTitle => 'التمارين';

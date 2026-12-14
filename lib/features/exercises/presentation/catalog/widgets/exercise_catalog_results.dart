@@ -47,6 +47,11 @@ class ExerciseCatalogResults extends StatelessWidget {
     final results = state.results;
     if (results.isEmpty) return _fill(Text(l.noMatchingExercises));
 
+    final selectionNumbers = {
+      if (selectedExerciseIds case final ids?)
+        for (final (index, exerciseId) in ids.indexed) exerciseId: index + 1,
+    };
+
     return SliverList.builder(
       itemCount: results.length,
       itemBuilder: (context, index) {
@@ -80,7 +85,8 @@ class ExerciseCatalogResults extends StatelessWidget {
             ExerciseCatalogCard(
               exercise: exercise,
               isAlreadyAdded: isAlreadyAdded,
-              isSelected: selectedExerciseIds?.contains(exercise.exerciseId),
+              selectionNumber: selectionNumbers[exercise.exerciseId],
+              showChevron: selectedExerciseIds == null,
               onTap: isAlreadyAdded
                   ? null
                   : () => onExercisePressed(exercise.exerciseId),

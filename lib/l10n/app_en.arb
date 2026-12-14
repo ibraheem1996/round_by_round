@@ -87,6 +87,7 @@
   "exerciseLegs": "Legs",
   "customExerciseBadge": "Custom",
   "customExerciseCreate": "Create exercise",
+  "customExerciseCreateAction": "Create",
   "customExerciseEdit": "Edit exercise",
   "customExerciseDelete": "Delete exercise",
   "customExerciseDeleteConfirm": "Remove this exercise from the library and all routines?",
@@ -153,7 +154,7 @@
       }
     }
   },
-  "exerciseAlreadyAdded": "Added",
+  "exerciseAlreadyAdded": "Already added",
   "routineExercisesTitle": "Exercises",
   "routineExercisesEmpty": "No exercises yet.",
   "routineAddExercise": "Add exercise",

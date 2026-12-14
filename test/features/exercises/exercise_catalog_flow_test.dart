@@ -114,8 +114,15 @@ void main() {
         MediaQuery.textScalerOf(tester.element(finder)).scale(10) / 10;
 
     expect(scaleFor(find.byType(TextField)), 1.5);
-    expect(scaleFor(find.byType(FilledButton).first), 1.5);
-    expect(scaleFor(find.byType(FilledButton).last), 1.5);
+    final create = find.widgetWithText(FilledButton, 'إنشاء');
+    expect(create.hitTestable(), findsOneWidget);
+    expect(scaleFor(create), 1.5);
+    final filters = find.descendant(
+      of: find.byType(CustomScrollView),
+      matching: find.byType(FilledButton),
+    );
+    expect(scaleFor(filters.first), 1.5);
+    expect(scaleFor(filters.last), 1.5);
     expect(scaleFor(find.text('كل التمارين')), 3);
     cubit.toggleEquipment(Equipment.resistanceBand);
     await tester.pumpAndSettle();
@@ -139,7 +146,7 @@ void main() {
     expect(scaleFor(find.byType(Card).first), 2);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('إنشاء تمرين'));
+    await tester.tap(create);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextFormField, 'اسم التمرين'), findsOneWidget);
     tester.view.physicalSize = const Size(610, 320);
@@ -212,7 +219,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Library'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Create exercise'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
       await tester.pumpAndSettle();
       final name = find.widgetWithText(TextFormField, 'Exercise name');
       final note = find.widgetWithText(TextFormField, 'Personal note');

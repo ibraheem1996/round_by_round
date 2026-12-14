@@ -206,6 +206,11 @@ class _ExerciseCard extends StatelessWidget {
                         handle
                       else if (canShowSets)
                         IconButton(
+                          style: IconButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                           tooltip: isCollapsed
                               ? strings.routineExpandExercise
                               : strings.routineCollapseExercise,
@@ -213,7 +218,7 @@ class _ExerciseCard extends StatelessWidget {
                           iconSize: AppIconSizes.buttonAction(context),
                           onPressed: isSaving ? null : onToggleCollapsed,
                           icon: Icon(
-                            isCollapsed ? Icons.expand_more : Icons.expand_less,
+                            isCollapsed ? Icons.unfold_more : Icons.unfold_less,
                             applyTextScaling: false,
                           ),
                         ),
@@ -225,6 +230,11 @@ class _ExerciseCard extends StatelessWidget {
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: PopupMenuButton<_ExerciseAction>(
+                    style: IconButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     enabled: !isSaving,
                     iconColor: colors.onSurfaceVariant,
                     itemBuilder: (_) => [

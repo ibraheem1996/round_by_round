@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../../shared/widgets/app_page_frame.dart';
@@ -62,13 +63,28 @@ class _ExerciseCatalogPageState extends State<ExerciseCatalogPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
+        actionsPadding: const EdgeInsetsDirectional.only(
+          end: AppSpacing.relatedItemGap,
+        ),
         actions: [
-          if (!isPicker)
-            IconButton(
-              tooltip: l.customExerciseCreate,
-              icon: const Icon(Icons.add),
-              onPressed: () => context.pushNamed('exercise-create'),
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: AppTextScaleLimits.compactButton,
+            child: Tooltip(
+              message: l.customExerciseCreate,
+              child: FilledButton(
+                onPressed: () => context.pushNamed('exercise-create'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.square(kMinInteractiveDimension),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(AppRadius.primaryButtonRadius),
+                    ),
+                  ),
+                ),
+                child: Text(l.customExerciseCreateAction),
+              ),
             ),
+          ),
         ],
       ),
       body: AppPageFrame(

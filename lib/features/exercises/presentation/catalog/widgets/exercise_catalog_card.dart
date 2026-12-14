@@ -9,22 +9,33 @@ import '../../../../../shared/widgets/app_exercise_thumbnail.dart';
 import '../../../domain/exercise_definition.dart';
 import '../exercise_catalog_labels.dart';
 
-class ExerciseCatalogCard extends StatelessWidget {
+class ExerciseCatalogCard extends StatefulWidget {
   const ExerciseCatalogCard({
     required this.exercise,
     required this.onTap,
     this.isAlreadyAdded = false,
-    this.isSelected,
+    this.selectionNumber,
+    this.showChevron = true,
     super.key,
   });
   final ExerciseDefinition exercise;
   final VoidCallback? onTap;
   final bool isAlreadyAdded;
-  final bool? isSelected;
+  final int? selectionNumber;
+  final bool showChevron;
+
+  @override
+  State<ExerciseCatalogCard> createState() => _ExerciseCatalogCardState();
+}
+
+class _ExerciseCatalogCardState extends State<ExerciseCatalogCard> {
+  int _addedLabelPulse = 0;
 
   @override
   Widget build(BuildContext context) {
-    final selected = isSelected == true;
+    final exercise = widget.exercise;
+    final selectionNumber = widget.selectionNumber;
+    final isAlreadyAdded = widget.isAlreadyAdded;
     final l = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     final name = exercise.displayName(
@@ -33,14 +44,21 @@ class ExerciseCatalogCard extends StatelessWidget {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: AppTextScaleLimits.contentCard,
       child: Card(
-        color: selected
-            ? Color.alphaBlend(
-                colors.primary.withValues(alpha: 0.12),
-                colors.surfaceContainerLow,
-              )
-            : null,
+        shape: selectionNumber == null
+            ? null
+            : RoundedRectangleBorder(
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(AppRadius.cardRadius),
+                ),
+                side: BorderSide(
+                  color: colors.primary.withValues(alpha: .7),
+                  width: 2,
+                ),
+              ),
         child: InkWell(
-          onTap: onTap,
+          onTap: isAlreadyAdded
+              ? () => setState(() => _addedLabelPulse++)
+              : widget.onTap,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.relatedItemGap),
             child: LayoutBuilder(
@@ -69,7 +87,30 @@ class ExerciseCatalogCard extends StatelessWidget {
                               if (exercise.equipment case final value?)
                                 _CardLabel(equipmentLabel(l, value)),
                               if (isAlreadyAdded)
-                                _CardLabel(l.exerciseAlreadyAdded),
+                                TweenAnimationBuilder<double>(
+                                  key: ValueKey(_addedLabelPulse),
+                                  duration: const Duration(milliseconds: 600),
+                                  curve: Curves.easeOut,
+                                  tween: Tween(
+                                    begin:
+                                        _addedLabelPulse == 0 ||
+                                            MediaQuery.disableAnimationsOf(
+                                              context,
+                                            )
+                                        ? 1.0
+                                        : 1.6,
+                                    end: 1.0,
+                                  ),
+                                  builder: (_, scale, child) => Transform.scale(
+                                    scale: scale,
+                                    child: child,
+                                  ),
+                                  child: _CardLabel(
+                                    l.exerciseAlreadyAdded,
+                                    color: Theme.of(context).colorScheme.primary
+                                        .withValues(alpha: 0.3),
+                                  ),
+                                ),
                               if (exercise.source == ExerciseSource.custom)
                                 _CardLabel(l.customExerciseBadge),
                             ],
@@ -77,13 +118,14 @@ class ExerciseCatalogCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (selected)
-                      Icon(
-                        Icons.check,
-                        color: colors.primary,
-                        applyTextScaling: false,
+                    if (selectionNumber != null)
+                      Badge(
+                        label: Text('$selectionNumber'),
+                        largeSize: 24,
+                        backgroundColor: colors.primary.withValues(alpha: .8),
+                        textColor: colors.onPrimary,
                       )
-                    else if (isSelected == null && onTap != null)
+                    else if (widget.showChevron && widget.onTap != null)
                       Icon(
                         Directionality.of(context) == TextDirection.rtl
                             ? Icons.chevron_left
@@ -103,13 +145,14 @@ class ExerciseCatalogCard extends StatelessWidget {
 }
 
 class _CardLabel extends StatelessWidget {
-  const _CardLabel(this.label);
+  const _CardLabel(this.label, {this.color});
   final String label;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainer,
+      color: color ?? Theme.of(context).colorScheme.surfaceContainer,
       borderRadius: const BorderRadius.all(
         Radius.circular(AppRadius.badgeRadius),
       ),

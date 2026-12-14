@@ -246,18 +246,31 @@ void main() {
       await _searchForExercise(tester, 'Barbell Bench Press');
       final bench = find.byKey(const ValueKey(benchId));
       await _tap(tester, bench);
-      final benchCard = find.descendant(
-        of: bench,
-        matching: find.byType(ExerciseCatalogCard),
+      final benchCard = find.descendant(of: bench, matching: find.byType(Card));
+      final border =
+          tester.widget<Card>(benchCard).shape as RoundedRectangleBorder;
+      expect(
+        border.side.color.withValues(alpha: 1),
+        Theme.of(tester.element(benchCard)).colorScheme.primary,
       );
-      expect(tester.widget<ExerciseCatalogCard>(benchCard).isSelected, isTrue);
+      expect(border.side.width, 2);
+      expect(
+        find.descendant(of: bench, matching: find.widgetWithText(Badge, '1')),
+        findsOneWidget,
+      );
       expect(find.text('Add (1)'), findsOneWidget);
 
       await _searchForExercise(tester, customName);
       final customCard = find.byKey(const ValueKey(customId));
       await _tap(tester, customCard);
       expect(find.text('Add (2)'), findsOneWidget);
+      final customBadge = find.descendant(
+        of: customCard,
+        matching: find.widgetWithText(Badge, '2'),
+      );
+      expect(customBadge, findsOneWidget);
       await _tap(tester, customCard);
+      expect(customBadge, findsNothing);
       expect(find.text('Add (1)'), findsOneWidget);
       await _tap(tester, customCard);
       await _tap(tester, find.text('Add (2)'));
@@ -276,13 +289,17 @@ void main() {
         of: find.byKey(const ValueKey(benchId)),
         matching: find.byType(ExerciseCatalogCard),
       );
-      expect(
-        tester.widget<ExerciseCatalogCard>(alreadyAddedCard).onTap,
-        isNull,
+      final addedLabel = find.descendant(
+        of: alreadyAddedCard,
+        matching: find.text('Already added'),
       );
-      expect(find.text('Added'), findsOneWidget);
+      final labelSize = tester.getRect(addedLabel).size;
       await tester.tap(alreadyAddedCard);
+      await tester.pump();
+      expect(tester.getRect(addedLabel).width, greaterThan(labelSize.width));
+      expect(tester.widget<FilledButton>(emptyConfirmation).onPressed, isNull);
       await tester.pumpAndSettle();
+      expect(tester.getRect(addedLabel).size, labelSize);
       expect(find.text('Add exercises'), findsOneWidget);
 
       await _searchForExercise(tester, 'treadmill');
@@ -297,7 +314,9 @@ void main() {
       expect(find.widgetWithText(AppBar, 'Replace exercise'), findsOneWidget);
       expect(find.text('Add (0)'), findsNothing);
       await _searchForExercise(tester, customName);
-      expect(find.text('Added'), findsOneWidget);
+      expect(find.text('Already added'), findsOneWidget);
+      await _tap(tester, customCard);
+      expect(find.widgetWithText(AppBar, 'Replace exercise'), findsOneWidget);
       await _searchForExercise(tester, 'treadmill');
       await _tap(tester, find.byKey(const ValueKey(treadmillId)));
       expect(_exerciseTileOrder(tester), [treadmillId, customId]);
