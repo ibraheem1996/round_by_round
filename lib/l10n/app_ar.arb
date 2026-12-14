@@ -129,10 +129,7 @@
   "routineAssistance": "وزن المساعدة",
   "routineReps": "التكرارات",
   "routineDurationSeconds": "المدة (ث)",
-  "routineInvalidSetValue": "أدخل قيمة صالحة غير سالبة.",
-  "routineEnterSetValue": "إدخال رقم",
-  "routineClearSetValue": "مسح القيمة",
-  "routineApplySetValue": "تطبيق",
+  "numericValueInvalid": "أدخل قيمة صالحة غير سالبة.",
   "routineSetCount": "{count, plural, =0{بلا جولات مجهزة} =1{جولة مجهزة واحدة} =2{جولتان مجهزتان} few{{count} جولات مجهزة} other{{count} جولة مجهزة}}",
   "@routineSetCount": {"placeholders": {"count": {"type": "int"}}}
 }

@@ -455,16 +455,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get routineDurationSeconds => 'المدة (ث)';
 
   @override
-  String get routineInvalidSetValue => 'أدخل قيمة صالحة غير سالبة.';
-
-  @override
-  String get routineEnterSetValue => 'إدخال رقم';
-
-  @override
-  String get routineClearSetValue => 'مسح القيمة';
-
-  @override
-  String get routineApplySetValue => 'تطبيق';
+  String get numericValueInvalid => 'أدخل قيمة صالحة غير سالبة.';
 
   @override
   String routineSetCount(int count) {

@@ -873,29 +873,11 @@ abstract class AppLocalizations {
   /// **'Duration (s)'**
   String get routineDurationSeconds;
 
-  /// No description provided for @routineInvalidSetValue.
+  /// No description provided for @numericValueInvalid.
   ///
   /// In en, this message translates to:
   /// **'Enter a valid nonnegative value.'**
-  String get routineInvalidSetValue;
-
-  /// No description provided for @routineEnterSetValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a number'**
-  String get routineEnterSetValue;
-
-  /// No description provided for @routineClearSetValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear value'**
-  String get routineClearSetValue;
-
-  /// No description provided for @routineApplySetValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Apply'**
-  String get routineApplySetValue;
+  String get numericValueInvalid;
 
   /// No description provided for @routineSetCount.
   ///

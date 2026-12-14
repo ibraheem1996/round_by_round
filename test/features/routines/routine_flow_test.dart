@@ -12,6 +12,7 @@ import 'package:round_by_round/features/exercises/presentation/catalog/widgets/e
 import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/features/routines/domain/routine_repository.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_cubit.dart';
+import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_state.dart';
 import 'package:round_by_round/features/routines/presentation/routine_editor_page.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_card.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_exercises_section.dart';
@@ -523,30 +524,64 @@ void main() {
       final repsField = find.widgetWithText(TextButton, 'Reps');
 
       await _tap(tester, weightField.first);
-      final wheel = tester.widget<AppWheelPicker>(find.byType(AppWheelPicker));
-      wheel.controller.jumpToItem(4);
-      await tester.pumpAndSettle();
-      await _tap(tester, find.text('Apply'));
+      final editor = tester
+          .element(find.byType(RoutineEditorPage))
+          .read<RoutineEditorCubit>();
+      List<PlannedSet> draftSets() {
+        return (editor.state as RoutineEditing).draft.exercises.single.sets;
+      }
 
-      await _tap(tester, weightField.first);
-      await _tap(tester, find.text('Enter a number'));
+      final wheel = tester.widget<AppWheelPicker>(find.byType(AppWheelPicker));
+      final scroll = wheel.controller.animateToItem(
+        5,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.linear,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(draftSets().first.weightKg, isNull);
+      await tester.pumpAndSettle();
+      await scroll;
+      expect(draftSets().map((set) => set.weightKg), [2, 2]);
+      expect(find.text('Apply'), findsNothing);
+      expect(find.text('Clear value'), findsNothing);
+
+      final wheelNumber = find.descendant(
+        of: find.byType(AppWheelPicker),
+        matching: find.widgetWithText(TextButton, '2'),
+      );
+      await _tap(tester, wheelNumber);
       final input = find.descendant(
         of: find.byType(BottomSheet),
-        matching: find.byType(TextFormField),
+        matching: find.byType(TextField),
+      );
+      final editable = tester.widget<EditableText>(
+        find.descendant(of: input, matching: find.byType(EditableText)),
+      );
+      expect(editable.focusNode.hasFocus, isTrue);
+      expect(editable.controller.text, '2');
+      expect(
+        editable.controller.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 1),
       );
       await tester.enterText(input, '-1');
-      await _tap(tester, find.text('Apply'));
+      await tester.pumpAndSettle();
       expect(find.text('Enter a valid nonnegative value.'), findsOneWidget);
+      expect(draftSets().first.weightKg, 2);
+
       await tester.enterText(input, '١٢٫١٢٥');
-      await _tap(tester, find.text('Apply'));
-      await _tap(tester, weightField.first);
-      expect(
-        find.descendant(
-          of: find.byType(AppWheelPicker),
-          matching: find.text('12.125'),
-        ),
-        findsOneWidget,
+      await tester.pumpAndSettle();
+      expect(draftSets().map((set) => set.weightKg), [12.125, 12.125]);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      final exactNumber = find.descendant(
+        of: find.byType(AppWheelPicker),
+        matching: find.widgetWithText(TextButton, '12.125'),
       );
+      await _tap(tester, exactNumber);
+      expect(tester.widget<TextField>(input).controller!.text, '12.125');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
@@ -556,9 +591,18 @@ void main() {
           .controller
           .jumpToItem(1);
       await tester.pumpAndSettle();
-      await _tap(tester, find.text('Apply'));
+      expect(draftSets().map((set) => set.reps), [0, 0]);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
       await _tap(tester, repsField.last);
-      await _tap(tester, find.text('Clear value'));
+      tester
+          .widget<AppWheelPicker>(find.byType(AppWheelPicker))
+          .controller
+          .jumpToItem(0);
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
 
       await _tap(tester, find.text('Save'));
       final sets = routines.routines.single.exercises.single.sets;

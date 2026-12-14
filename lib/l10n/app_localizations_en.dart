@@ -450,16 +450,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routineDurationSeconds => 'Duration (s)';
 
   @override
-  String get routineInvalidSetValue => 'Enter a valid nonnegative value.';
-
-  @override
-  String get routineEnterSetValue => 'Enter a number';
-
-  @override
-  String get routineClearSetValue => 'Clear value';
-
-  @override
-  String get routineApplySetValue => 'Apply';
+  String get numericValueInvalid => 'Enter a valid nonnegative value.';
 
   @override
   String routineSetCount(int count) {
