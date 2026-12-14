@@ -1,0 +1,178 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
+import 'package:round_by_round/features/routines/domain/routine.dart';
+import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_cubit.dart';
+import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_state.dart';
+
+import '../../support/test_routine_repository.dart';
+
+void main() {
+  test('only new resistance choices start with an empty set', () async {
+    final editor = RoutineEditorCubit(
+      const TestRoutineRepository(),
+      'account',
+      null,
+    );
+    addTearDown(editor.close);
+
+    for (final trackingType in ExerciseTrackingType.values) {
+      editor.selectExercise(
+        exerciseId: trackingType.name,
+        trackingType: trackingType,
+      );
+    }
+    final exercises = (editor.state as RoutineEditing).draft.exercises;
+    expect(exercises.map((exercise) => exercise.sets.length), [
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+    ]);
+    final sets = exercises.expand((exercise) => exercise.sets).toList();
+    expect(sets.map((set) => set.setId).toSet(), hasLength(5));
+    expect(
+      sets.every(
+        (set) =>
+            set.weightKg == null &&
+            set.reps == null &&
+            set.durationSeconds == null,
+      ),
+      isTrue,
+    );
+
+    editor.selectExercise(
+      exerciseId: ExerciseTrackingType.weightReps.name,
+      trackingType: ExerciseTrackingType.weightReps,
+    );
+    expect((editor.state as RoutineEditing).draft.exercises, exercises);
+    editor.removeExercise(ExerciseTrackingType.duration.name);
+    editor.selectExercise(
+      exerciseId: ExerciseTrackingType.duration.name,
+      trackingType: ExerciseTrackingType.duration,
+      replacingExerciseId: ExerciseTrackingType.weightReps.name,
+    );
+    final replacement = (editor.state as RoutineEditing).draft.exercises.first;
+    expect(replacement.exerciseId, ExerciseTrackingType.duration.name);
+    expect(replacement.sets, isEmpty);
+  });
+
+  test('autofill is independent by field, resets after zero, and copies the last set', () async {
+    final editor = RoutineEditorCubit(
+      const TestRoutineRepository(),
+      'account',
+      null,
+    );
+    addTearDown(editor.close);
+    const tracking = ExerciseTrackingType.weightReps;
+    const exerciseId = 'bench';
+    editor.selectExercise(exerciseId: exerciseId, trackingType: tracking);
+    editor.selectExercise(exerciseId: 'row', trackingType: tracking);
+
+    List<PlannedSet> sets() => (editor.state as RoutineEditing).draft.exercises
+        .singleWhere((exercise) => exercise.exerciseId == exerciseId)
+        .sets;
+    void edit({
+      required int index,
+      required PlannedSetField field,
+      required num? value,
+    }) {
+      editor.changeSetValue(
+        exerciseId: exerciseId,
+        setId: sets()[index].setId,
+        field: field,
+        value: value,
+      );
+    }
+
+    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+    final originalIds = sets().map((set) => set.setId).toList();
+    edit(index: 0, field: PlannedSetField.weightKg, value: 13.125);
+    edit(index: 1, field: PlannedSetField.weightKg, value: 0);
+    edit(index: 0, field: PlannedSetField.weightKg, value: null);
+    edit(index: 0, field: PlannedSetField.reps, value: 5);
+    expect(sets().map((set) => set.weightKg), [null, 0, 13.125]);
+    expect(sets().map((set) => set.reps), [5, 5, 5]);
+
+    edit(index: 2, field: PlannedSetField.weightKg, value: null);
+    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+    expect(sets().last.weightKg, isNull);
+    expect(sets().last.reps, 5);
+    expect(sets().take(3).map((set) => set.setId), originalIds);
+    expect(originalIds, isNot(contains(sets().last.setId)));
+    expect(
+      (editor.state as RoutineEditing).draft.exercises[1].sets.single.reps,
+      isNull,
+    );
+
+    for (final set in sets()) {
+      editor.removeSet(exerciseId: exerciseId, setId: set.setId);
+    }
+    expect(sets(), isEmpty);
+    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+    edit(index: 0, field: PlannedSetField.weightKg, value: 2.75);
+    expect(sets().map((set) => set.weightKg), [2.75, 2.75]);
+  });
+
+  test(
+    'saved equal values are independent and undo restores draft equality',
+    () async {
+      const exercise = PlannedExercise(
+        exerciseId: 'bench',
+        sets: [
+          PlannedSet(setId: 's1', weightKg: 1.125, reps: 0),
+          PlannedSet(setId: 's2', weightKg: 1.125, reps: 0),
+        ],
+      );
+      const empty = PlannedExercise(exerciseId: 'other');
+      const routine = Routine(
+        routineId: 'routine',
+        name: 'Workout',
+        exercises: [exercise, empty],
+      );
+      final editor = RoutineEditorCubit(
+        const TestRoutineRepository(routine: routine),
+        'account',
+        routine.routineId,
+      );
+      addTearDown(editor.close);
+      await editor.load();
+      expect((editor.state as RoutineEditing).draft.exercises, [
+        exercise,
+        empty,
+      ]);
+      expect(editor.hasUnsavedChanges, isFalse);
+
+      editor.changeSetValue(
+        exerciseId: 'bench',
+        setId: 's1',
+        field: PlannedSetField.weightKg,
+        value: 0,
+      );
+      expect(
+        (editor.state as RoutineEditing).draft.exercises.first.sets[1],
+        exercise.sets[1],
+      );
+      expect(editor.hasUnsavedChanges, isTrue);
+      editor.changeSetValue(
+        exerciseId: 'bench',
+        setId: 's1',
+        field: PlannedSetField.weightKg,
+        value: 1.125,
+      );
+      expect(editor.hasUnsavedChanges, isFalse);
+
+      editor.moveExercise(fromIndex: 0, toIndex: 1);
+      expect((editor.state as RoutineEditing).draft.exercises, [
+        empty,
+        exercise,
+      ]);
+      editor.moveExercise(fromIndex: 1, toIndex: 0);
+      expect(editor.hasUnsavedChanges, isFalse);
+    },
+  );
+}

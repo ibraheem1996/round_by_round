@@ -46,11 +46,10 @@ final class DriftRoutineRepository implements RoutineRepository {
   Future<void> create({
     required String uid,
     required String name,
-    List<String> exerciseIds = const [],
+    List<PlannedExercise> exercises = const [],
   }) async {
     _requireActiveUser(uid);
     final trimmedName = _requireName(name);
-    _requireValidExerciseIds(exerciseIds);
     final random = Random.secure();
     final routineIdSuffix = List.generate(
       20,
@@ -60,7 +59,7 @@ final class DriftRoutineRepository implements RoutineRepository {
       uid: uid,
       routineId: 'routine_$routineIdSuffix',
       name: trimmedName,
-      exerciseIds: exerciseIds,
+      exercises: exercises,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }
@@ -70,18 +69,17 @@ final class DriftRoutineRepository implements RoutineRepository {
     required String uid,
     required String routineId,
     required String name,
-    required List<String> exerciseIds,
+    required List<PlannedExercise> exercises,
   }) async {
     _requireActiveUser(uid);
     _requireId(routineId);
     final trimmedName = _requireName(name);
-    _requireValidExerciseIds(exerciseIds);
 
     await _local.update(
       uid: uid,
       routineId: routineId,
       name: trimmedName,
-      exerciseIds: exerciseIds,
+      exercises: exercises,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }
@@ -104,12 +102,6 @@ final class DriftRoutineRepository implements RoutineRepository {
   void _requireId(String routineId) {
     if (!_mapper.isValidId(routineId)) {
       throw ArgumentError('Invalid routine ID');
-    }
-  }
-
-  void _requireValidExerciseIds(List<String> exerciseIds) {
-    if (!_mapper.hasValidExerciseIds(exerciseIds)) {
-      throw ArgumentError('Invalid or duplicate exercise ID');
     }
   }
 

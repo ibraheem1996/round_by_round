@@ -100,13 +100,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i897.ExerciseCatalogRepository>(
       () => _i938.AssetExerciseCatalogRepository(),
     );
-    gh.lazySingleton<_i915.RoutineLocalDataSource>(
-      () => _i915.RoutineLocalDataSource(
-        gh<_i315.TrainingDatabase>(),
-        gh<_i964.PendingChangesDataSource>(),
-        gh<_i323.RoutineMapper>(),
-      ),
-    );
     gh.lazySingleton<_i941.FirestoreSyncDataSource>(
       () => _i941.FirestoreSyncDataSource(gh<_i974.FirebaseFirestore>()),
     );
@@ -114,6 +107,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i177.FirestoreAccountRepository(
         gh<_i974.FirebaseFirestore>(),
         gh<_i59.FirebaseAuth>(),
+      ),
+    );
+    gh.lazySingleton<_i915.RoutineLocalDataSource>(
+      () => _i915.RoutineLocalDataSource(
+        database: gh<_i315.TrainingDatabase>(),
+        pending: gh<_i964.PendingChangesDataSource>(),
+        mapper: gh<_i323.RoutineMapper>(),
+        catalog: gh<_i897.ExerciseCatalogRepository>(),
       ),
     );
     gh.lazySingleton<_i956.CustomExerciseLocalDataSource>(

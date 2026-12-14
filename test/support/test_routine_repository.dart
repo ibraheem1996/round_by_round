@@ -2,17 +2,21 @@ import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/features/routines/domain/routine_repository.dart';
 
 final class TestRoutineRepository implements RoutineRepository {
+  const TestRoutineRepository({this.routine});
+
+  final Routine? routine;
+
   @override
   Stream<List<Routine>> watchAll(String uid) => Stream.value([]);
 
   @override
-  Future<Routine?> get(String uid, String routineId) async => null;
+  Future<Routine?> get(String uid, String routineId) async => routine;
 
   @override
   Future<void> create({
     required String uid,
     required String name,
-    List<String> exerciseIds = const [],
+    List<PlannedExercise> exercises = const [],
   }) async {}
 
   @override
@@ -20,7 +24,7 @@ final class TestRoutineRepository implements RoutineRepository {
     required String uid,
     required String routineId,
     required String name,
-    required List<String> exerciseIds,
+    required List<PlannedExercise> exercises,
   }) async {}
 
   @override

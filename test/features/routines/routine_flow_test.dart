@@ -15,6 +15,7 @@ import 'package:round_by_round/features/routines/presentation/cubit/routine_edit
 import 'package:round_by_round/features/routines/presentation/routine_editor_page.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_card.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_exercises_section.dart';
+import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
 
 import '../../support/mock_device_orientation.dart';
 import '../../support/test_auth_gateway.dart';
@@ -156,17 +157,20 @@ void main() {
         source: ExerciseSource.custom,
         customName: 'Intervals arrived',
         aliases: [],
-        activity: ExerciseActivity.cardio,
-        trackingType: ExerciseTrackingType.durationDistance,
-        group: ExerciseGroup.cardio,
+        activity: ExerciseActivity.strength,
+        trackingType: ExerciseTrackingType.weightReps,
+        group: ExerciseGroup.chest,
         sortOrder: 0,
       );
+      const storedSet = PlannedSet(setId: 'retained', weightKg: 2.125, reps: 0);
       final customExercises = TestCustomExerciseRepository();
       final routines = _Routines([
         const Routine(
           routineId: routineId,
           name: 'Existing routine',
-          exerciseIds: [exerciseId],
+          exercises: [
+            PlannedExercise(exerciseId: exerciseId, sets: [storedSet]),
+          ],
         ),
       ]);
       await _openWorkout(tester, routines, customExercises: customExercises);
@@ -179,7 +183,8 @@ void main() {
       await _tap(tester, menu);
       await _tap(tester, find.text('Edit routine'));
       await tester.enterText(find.byType(TextFormField), 'Work in progress');
-      expect(find.text('Exercise unavailable'), findsOneWidget);
+      expect(find.text('Exercise unavailable'), findsWidgets);
+      expect(find.text('Weight (kg)'), findsNothing);
       expect(_exerciseTileOrder(tester), [exerciseId]);
 
       await customExercises.save('account-b', definition, create: true);
@@ -188,16 +193,19 @@ void main() {
 
       await customExercises.save('account-a', definition, create: true);
       await tester.pumpAndSettle();
-      final exerciseTile = tester.widget<RoutineExerciseTile>(
-        find.byKey(const ValueKey(exerciseId)),
-      );
-      expect(exerciseTile.definition, definition);
       expect(find.text('Intervals arrived'), findsOneWidget);
+      expect(find.text('2.125'), findsOneWidget);
       expect(find.text('Work in progress'), findsOneWidget);
       expect(_exerciseTileOrder(tester), [exerciseId]);
 
       await _tap(tester, find.text('Save'));
-      expect(routines.routines.single.exerciseIds, [exerciseId]);
+      expect(
+        routines.routines.single.exercises.map(
+          (exercise) => exercise.exerciseId,
+        ),
+        [exerciseId],
+      );
+      expect(routines.routines.single.exercises.single.sets, [storedSet]);
       expect(find.text('Intervals arrived'), findsOneWidget);
     },
   );
@@ -254,7 +262,7 @@ void main() {
       await _tap(tester, find.text('Add exercise'));
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(RoutineExerciseTile), findsNWidgets(2));
+      expect(_exerciseTileOrder(tester), [benchId, customId]);
 
       await _openExerciseMenu(tester, benchId);
       await _tap(tester, find.text('Replace exercise'));
@@ -264,6 +272,17 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey(treadmillId)));
       expect(_exerciseTileOrder(tester), [treadmillId, customId]);
 
+      await tester.longPress(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey(treadmillId)),
+              matching: find.byType(InkWell),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Done'), findsOneWidget);
+      expect(find.text('Save'), findsNothing);
       final dragHandle = find.descendant(
         of: find.byKey(const ValueKey(treadmillId)),
         matching: find.byIcon(Icons.drag_handle),
@@ -283,6 +302,19 @@ void main() {
       await _openExerciseMenu(tester, treadmillId);
       await _tap(tester, find.text('Move up'));
       expect(_exerciseTileOrder(tester), [treadmillId, customId]);
+      await _tap(tester, find.text('Done'));
+      expect(routines.createCalls, 0);
+      await _tap(tester, find.text('Reorder exercises'));
+      await _tap(tester, find.text('Done'));
+      await _tap(
+        tester,
+        find.descendant(
+          of: find.byKey(const ValueKey(treadmillId)),
+          matching: find.byIcon(Icons.drag_handle),
+        ),
+      );
+      expect(find.text('Done'), findsOneWidget);
+      await _tap(tester, find.text('Done'));
 
       await _openExerciseMenu(tester, treadmillId);
       await _tap(tester, find.text('Remove exercise'));
@@ -292,7 +324,12 @@ void main() {
       await _tap(tester, find.text('Keep editing'));
       await _tap(tester, find.text('Save'));
 
-      expect(routines.routines.single.exerciseIds, [customId]);
+      expect(
+        routines.routines.single.exercises.map(
+          (exercise) => exercise.exerciseId,
+        ),
+        [customId],
+      );
       expect(find.text('1 exercise'), findsOneWidget);
       expect(find.text(customName), findsOneWidget);
       await custom.save(
@@ -302,6 +339,158 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Renamed intervals'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'keeps Done reachable after scrolling compact RTL cards and restores folding',
+    (tester) async {
+      mockDeviceOrientation('PortraitUp');
+      tester.view.physicalSize = const Size(320, 580);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+
+      final definitions = await _catalog.loadAll();
+      final exercises = [
+        for (final (index, definition)
+            in definitions
+                .where(
+                  (definition) =>
+                      definition.trackingType ==
+                      ExerciseTrackingType.weightReps,
+                )
+                .take(14)
+                .indexed)
+          PlannedExercise(
+            exerciseId: definition.exerciseId,
+            sets: [PlannedSet(setId: 'set-$index', reps: index)],
+          ),
+      ];
+      final routines = _Routines([
+        Routine(
+          routineId: 'ordered',
+          name: 'روتين الترتيب',
+          exercises: exercises,
+        ),
+      ]);
+      await _openWorkout(tester, routines, language: 'ar');
+      await _tap(
+        tester,
+        find.byWidgetPredicate((widget) => widget is PopupMenuButton).first,
+      );
+      await _tap(tester, find.text('تعديل الروتين'));
+
+      final firstCard = find.byKey(ValueKey(exercises.first.exerciseId));
+      final fold = find.descendant(
+        of: firstCard,
+        matching: find.widgetWithIcon(IconButton, Icons.expand_less),
+      );
+      await tester.scrollUntilVisible(
+        fold,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, fold);
+      final enter = find.descendant(
+        of: firstCard,
+        matching: find.byIcon(Icons.drag_handle),
+      );
+      await tester.ensureVisible(enter);
+      await tester.pumpAndSettle();
+      await _tap(tester, enter);
+      final done = find.widgetWithText(FilledButton, 'تم');
+      expect(done.hitTestable(), findsOneWidget);
+      expect(find.text('إضافة جولة'), findsNothing);
+      final donePosition = tester.getTopLeft(done);
+
+      final list = find.byType(CustomScrollView);
+      await tester.drag(list, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(done), donePosition);
+      expect(done.hitTestable(), findsOneWidget);
+      await _tap(tester, done);
+      expect(routines.routines.single.exercises, exercises);
+
+      await tester.scrollUntilVisible(
+        firstCard,
+        -210,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: firstCard,
+          matching: find.byIcon(Icons.expand_more),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'edits a planned set by wheel and exact numeric input, then saves',
+    (tester) async {
+      mockDeviceOrientation('PortraitUp');
+      const benchId = 'builtin:barbell_bench_press';
+      final routines = _Routines();
+      await _openWorkout(tester, routines);
+      await _tap(tester, find.text('Create routine'));
+      await tester.enterText(find.byType(TextFormField), 'Planned bench');
+      await _tap(tester, find.text('Add exercise'));
+      await _searchForExercise(tester, 'Barbell Bench Press');
+      await _tap(tester, find.byKey(const ValueKey(benchId)));
+      await _tap(tester, find.text('Add set'));
+      final weightField = find.widgetWithText(OutlinedButton, 'Weight (kg)');
+      final repsField = find.widgetWithText(OutlinedButton, 'Reps');
+
+      await _tap(tester, weightField.first);
+      final wheel = tester.widget<AppWheelPicker>(find.byType(AppWheelPicker));
+      wheel.controller.jumpToItem(4);
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Apply'));
+
+      await _tap(tester, weightField.first);
+      await _tap(tester, find.text('Enter a number'));
+      final input = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(input, '-1');
+      await _tap(tester, find.text('Apply'));
+      expect(find.text('Enter a valid nonnegative value.'), findsOneWidget);
+      await tester.enterText(input, '١٢٫١٢٥');
+      await _tap(tester, find.text('Apply'));
+      await _tap(tester, weightField.first);
+      expect(
+        find.descendant(
+          of: find.byType(AppWheelPicker),
+          matching: find.text('12.125'),
+        ),
+        findsOneWidget,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      await _tap(tester, repsField.first);
+      tester
+          .widget<AppWheelPicker>(find.byType(AppWheelPicker))
+          .controller
+          .jumpToItem(1);
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Apply'));
+      await _tap(tester, repsField.last);
+      await _tap(tester, find.text('Clear value'));
+
+      await _tap(tester, find.text('Save'));
+      final sets = routines.routines.single.exercises.single.sets;
+      expect(sets.map((set) => set.weightKg), [12.125, 12.125]);
+      expect(sets.map((set) => set.reps), [0, null]);
+      expect(sets.map((set) => set.setId).toSet(), hasLength(2));
+      expect(find.text('2 planned sets'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 
@@ -320,7 +509,9 @@ void main() {
         const Routine(
           routineId: 'first',
           name: longName,
-          exerciseIds: ['builtin:barbell_bench_press'],
+          exercises: [
+            PlannedExercise(exerciseId: 'builtin:barbell_bench_press'),
+          ],
         ),
       ]);
       await _openWorkout(tester, routines, language: 'ar');
@@ -354,7 +545,11 @@ void main() {
       expect(tester.takeException(), isNull);
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('حفظ'));
+      await tester.scrollUntilVisible(
+        find.text('حفظ'),
+        -80,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'تمرين جديد');
 
@@ -406,7 +601,7 @@ List<String> _exerciseTileOrder(WidgetTester tester) {
   final section = tester.widget<RoutineExercisesSection>(
     find.byType(RoutineExercisesSection),
   );
-  return section.exerciseIds;
+  return section.exercises.map((exercise) => exercise.exerciseId).toList();
 }
 
 Future<void> _openWorkout(
@@ -475,7 +670,7 @@ class _Routines implements RoutineRepository {
   Future<void> create({
     required String uid,
     required String name,
-    List<String> exerciseIds = const [],
+    List<PlannedExercise> exercises = const [],
   }) async {
     createCalls++;
     await beforeCreate?.call();
@@ -484,7 +679,7 @@ class _Routines implements RoutineRepository {
       Routine(
         routineId: 'created-$createCalls',
         name: name,
-        exerciseIds: exerciseIds,
+        exercises: exercises,
       ),
     );
     changes.add(List.of(routines));
@@ -495,14 +690,14 @@ class _Routines implements RoutineRepository {
     required String uid,
     required String routineId,
     required String name,
-    required List<String> exerciseIds,
+    required List<PlannedExercise> exercises,
   }) async {
     final index = routines.indexWhere(
       (routine) => routine.routineId == routineId,
     );
     routines[index] = routines[index].copyWith(
       name: name,
-      exerciseIds: exerciseIds,
+      exercises: exercises,
     );
     changes.add(List.of(routines));
   }

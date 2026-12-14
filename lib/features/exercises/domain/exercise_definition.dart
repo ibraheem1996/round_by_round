@@ -6,6 +6,8 @@ enum ExerciseSource { builtIn, custom }
 
 enum ExerciseActivity { strength, cardio }
 
+enum PlannedSetField { weightKg, reps, durationSeconds }
+
 enum ExerciseTrackingType {
   weightReps,
   repsOnly,
@@ -13,7 +15,19 @@ enum ExerciseTrackingType {
   assistedReps,
   durationOptionalWeight,
   duration,
-  durationDistance,
+  durationDistance;
+
+  List<PlannedSetField> get resistanceFields => switch (this) {
+    weightReps ||
+    bodyweightAddedReps ||
+    assistedReps => const [PlannedSetField.weightKg, PlannedSetField.reps],
+    repsOnly => const [PlannedSetField.reps],
+    durationOptionalWeight => const [
+      PlannedSetField.durationSeconds,
+      PlannedSetField.weightKg,
+    ],
+    duration || durationDistance => const [],
+  };
 }
 
 enum ExerciseGroup {

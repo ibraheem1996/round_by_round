@@ -8,14 +8,14 @@ abstract interface class RoutineRepository {
   Future<void> create({
     required String uid,
     required String name,
-    List<String> exerciseIds = const [],
+    List<PlannedExercise> exercises = const [],
   });
 
   Future<void> update({
     required String uid,
     required String routineId,
     required String name,
-    required List<String> exerciseIds,
+    required List<PlannedExercise> exercises,
   });
 
   Future<void> remove(String uid, String routineId);

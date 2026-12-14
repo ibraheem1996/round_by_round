@@ -1,7 +1,10 @@
-import 'package:flutter/foundation.dart' show listEquals;
+import 'dart:math';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../exercises/domain/exercise_definition.dart';
+import '../../domain/routine.dart';
 import '../../domain/routine_repository.dart';
 import 'routine_editor_state.dart';
 
@@ -13,7 +16,10 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     @factoryParam this.routineId,
   ) : super(
         routineId == null
-            ? const RoutineEditorState.editing(initialName: '', name: '')
+            ? const RoutineEditorState.editing(
+                original: RoutineDraft(name: ''),
+                draft: RoutineDraft(name: ''),
+              )
             : const RoutineEditorState.loading(),
       );
 
@@ -21,12 +27,15 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
   final String _uid;
   final String? routineId;
   bool _loadInProgress = false;
+  final _autofillByExerciseId = <String, Set<PlannedSetField>>{};
+  final _random = Random.secure();
 
   Future<void> load() async {
     final routineId = this.routineId;
     if (routineId == null || isClosed || _loadInProgress) return;
 
     _loadInProgress = true;
+    _autofillByExerciseId.clear();
     emit(const RoutineEditorState.loading());
     try {
       final routine = await _repository.get(_uid, routineId);
@@ -35,14 +44,11 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
       if (routine == null) {
         emit(const RoutineEditorState.unavailable());
       } else {
-        emit(
-          RoutineEditorState.editing(
-            initialName: routine.name,
-            name: routine.name,
-            initialExerciseIds: routine.exerciseIds,
-            exerciseIds: routine.exerciseIds,
-          ),
+        final draft = RoutineDraft(
+          name: routine.name,
+          exercises: routine.exercises,
         );
+        emit(RoutineEditorState.editing(original: draft, draft: draft));
       }
     } catch (_) {
       if (!isClosed) emit(const RoutineEditorState.loadFailed());
@@ -57,57 +63,156 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
   };
 
   bool get hasUnsavedChanges => switch (state) {
-    RoutineEditing draft =>
-      draft.status != RoutineSaveStatus.saved &&
-          (draft.name != draft.initialName ||
-              !listEquals(draft.exerciseIds, draft.initialExerciseIds)),
+    RoutineEditing(:final original, :final draft, :final status) =>
+      status != RoutineSaveStatus.saved && draft != original,
     _ => false,
   };
 
   void changeName(String name) {
     final current = state;
     if (current is! RoutineEditing || isSaving) return;
-    emit(current.copyWith(name: name, status: RoutineSaveStatus.idle));
+    emit(
+      current.copyWith(
+        draft: current.draft.copyWith(name: name),
+        status: RoutineSaveStatus.idle,
+      ),
+    );
   }
 
   void selectExercise({
     required String exerciseId,
+    required ExerciseTrackingType trackingType,
     String? replacingExerciseId,
   }) {
     final current = state;
-    if (current is! RoutineEditing ||
-        isSaving ||
-        current.exerciseIds.contains(exerciseId)) {
-      return;
-    }
+    if (current is! RoutineEditing || isSaving) return;
 
-    final exerciseIds = [...current.exerciseIds];
+    final exercises = [...current.draft.exercises];
+    if (exercises.any((exercise) => exercise.exerciseId == exerciseId)) return;
+    final position = replacingExerciseId == null
+        ? exercises.length
+        : exercises.indexWhere(
+            (exercise) => exercise.exerciseId == replacingExerciseId,
+          );
+    if (position < 0) return;
+
+    final fields = trackingType.resistanceFields;
+    final exercise = PlannedExercise(
+      exerciseId: exerciseId,
+      sets: [if (fields.isNotEmpty) _newSet()],
+    );
     if (replacingExerciseId == null) {
-      exerciseIds.add(exerciseId);
+      exercises.add(exercise);
     } else {
-      final position = exerciseIds.indexOf(replacingExerciseId);
-      if (position < 0) return;
-      exerciseIds[position] = exerciseId;
+      _autofillByExerciseId.remove(replacingExerciseId);
+      exercises[position] = exercise;
     }
-    emit(current.copyWith(exerciseIds: exerciseIds));
+    if (fields.isNotEmpty) _autofillByExerciseId[exerciseId] = fields.toSet();
+    emit(current.copyWith(draft: current.draft.copyWith(exercises: exercises)));
   }
 
   void removeExercise(String exerciseId) {
     final current = state;
     if (current is! RoutineEditing || isSaving) return;
-    final exerciseIds = [...current.exerciseIds];
-    if (!exerciseIds.remove(exerciseId)) return;
-    emit(current.copyWith(exerciseIds: exerciseIds));
+    final exercises = current.draft.exercises
+        .where((exercise) => exercise.exerciseId != exerciseId)
+        .toList();
+    _autofillByExerciseId.remove(exerciseId);
+    emit(current.copyWith(draft: current.draft.copyWith(exercises: exercises)));
   }
 
   void moveExercise({required int fromIndex, required int toIndex}) {
     final current = state;
     if (current is! RoutineEditing || isSaving || fromIndex == toIndex) return;
 
-    final exerciseIds = [...current.exerciseIds];
-    final exerciseId = exerciseIds.removeAt(fromIndex);
-    exerciseIds.insert(toIndex, exerciseId);
-    emit(current.copyWith(exerciseIds: exerciseIds));
+    final exercises = [...current.draft.exercises];
+    final exercise = exercises.removeAt(fromIndex);
+    exercises.insert(toIndex, exercise);
+    emit(current.copyWith(draft: current.draft.copyWith(exercises: exercises)));
+  }
+
+  void addSet({
+    required String exerciseId,
+    required ExerciseTrackingType trackingType,
+  }) {
+    final fields = trackingType.resistanceFields;
+    if (fields.isEmpty) return;
+
+    _editSets(
+      exerciseId: exerciseId,
+      edit: (sets) {
+        final previous = sets.lastOrNull;
+        if (previous == null) {
+          _autofillByExerciseId[exerciseId] = fields.toSet();
+        }
+        sets.add(_newSet(copying: previous));
+      },
+    );
+  }
+
+  void removeSet({required String exerciseId, required String setId}) {
+    _editSets(
+      exerciseId: exerciseId,
+      edit: (sets) {
+        sets.removeWhere((set) => set.setId == setId);
+        if (sets.isEmpty) _autofillByExerciseId.remove(exerciseId);
+      },
+    );
+  }
+
+  void changeSetValue({
+    required String exerciseId,
+    required String setId,
+    required PlannedSetField field,
+    required num? value,
+  }) {
+    _editSets(
+      exerciseId: exerciseId,
+      edit: (sets) {
+        final index = sets.indexWhere((set) => set.setId == setId);
+        if (index < 0) return;
+
+        sets[index] = sets[index].withValue(field: field, value: value);
+        final autofilledFields = _autofillByExerciseId[exerciseId];
+        if (index > 0) {
+          autofilledFields?.remove(field);
+        } else if (autofilledFields?.contains(field) == true) {
+          for (var following = 1; following < sets.length; following++) {
+            sets[following] = sets[following].withValue(
+              field: field,
+              value: value,
+            );
+          }
+        }
+      },
+    );
+  }
+
+  void _editSets({
+    required String exerciseId,
+    required void Function(List<PlannedSet> sets) edit,
+  }) {
+    final current = state;
+    if (current is! RoutineEditing || isSaving) return;
+    final exercises = [...current.draft.exercises];
+    final position = exercises.indexWhere(
+      (exercise) => exercise.exerciseId == exerciseId,
+    );
+    if (position < 0) return;
+
+    final exercise = exercises[position];
+    final sets = [...exercise.sets];
+    edit(sets);
+    exercises[position] = exercise.copyWith(sets: sets);
+    emit(current.copyWith(draft: current.draft.copyWith(exercises: exercises)));
+  }
+
+  PlannedSet _newSet({PlannedSet? copying}) {
+    final setId = List.generate(
+      16,
+      (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    return copying?.copyWith(setId: setId) ?? PlannedSet(setId: setId);
   }
 
   Future<void> save() async {
@@ -118,7 +223,7 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
       return;
     }
 
-    if (current.name.trim().isEmpty) {
+    if (current.draft.name.trim().isEmpty) {
       emit(current.copyWith(status: RoutineSaveStatus.invalid));
       return;
     }
@@ -129,15 +234,15 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
       if (routineId == null) {
         await _repository.create(
           uid: _uid,
-          name: current.name,
-          exerciseIds: current.exerciseIds,
+          name: current.draft.name,
+          exercises: current.draft.exercises,
         );
       } else {
         await _repository.update(
           uid: _uid,
           routineId: routineId,
-          name: current.name,
-          exerciseIds: current.exerciseIds,
+          name: current.draft.name,
+          exercises: current.draft.exercises,
         );
       }
     } catch (_) {

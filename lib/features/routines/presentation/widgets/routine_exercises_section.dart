@@ -1,37 +1,68 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/design_system/app_icon_sizes.dart';
 import '../../../../shared/design_system/app_radius.dart';
+import '../../../../shared/design_system/app_responsive_value.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
+import '../../../../shared/widgets/app_reorderable_sliver_list.dart';
 import '../../../exercises/domain/exercise_definition.dart';
+import '../../domain/routine.dart';
+import '../cubit/routine_editor_cubit.dart';
+import 'routine_planned_set_row.dart';
 
 class RoutineExercisesSection extends StatelessWidget {
   const RoutineExercisesSection({
-    required this.exerciseIds,
+    required this.exercises,
     required this.exerciseDefinitions,
     required this.isSaving,
+    required this.isReordering,
+    required this.collapsedExerciseIds,
     required this.onAdd,
     required this.onReplace,
     required this.onRemove,
-    required this.onMove,
+    required this.onEnterReordering,
+    required this.onToggleCollapsed,
     super.key,
   });
 
-  final List<String> exerciseIds;
+  final List<PlannedExercise> exercises;
   final Map<String, ExerciseDefinition> exerciseDefinitions;
   final bool isSaving;
+  final bool isReordering;
+  final Set<String> collapsedExerciseIds;
   final VoidCallback onAdd;
   final ValueChanged<String> onReplace;
   final ValueChanged<String> onRemove;
-  final void Function({required int fromIndex, required int toIndex}) onMove;
+  final VoidCallback onEnterReordering;
+  final ValueChanged<String> onToggleCollapsed;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
+    final editor = context.read<RoutineEditorCubit>();
+    if (isReordering) {
+      return AppReorderableSliverList(
+        itemCount: exercises.length,
+        handleLabel: strings.routineReorderExercise,
+        onReorder: (fromIndex, toIndex) {
+          editor.moveExercise(fromIndex: fromIndex, toIndex: toIndex);
+        },
+        itemBuilder: (context, index, handle) {
+          final exercise = exercises[index];
+          return _ExerciseCard(
+            key: ValueKey(exercise.exerciseId),
+            exercise: exercise,
+            definition: exerciseDefinitions[exercise.exerciseId],
+            handle: handle,
+            isReordering: true,
+          );
+        },
+      );
+    }
+
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
@@ -39,11 +70,9 @@ class RoutineExercisesSection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(
               vertical: AppSpacing.sectionGap,
             ),
-            child: OverflowBar(
-              alignment: MainAxisAlignment.spaceBetween,
-              overflowAlignment: OverflowBarAlignment.start,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpacing.relatedItemGap,
-              overflowSpacing: AppSpacing.relatedItemGap,
               children: [
                 Text(
                   strings.routineExercisesTitle,
@@ -51,52 +80,52 @@ class RoutineExercisesSection extends StatelessWidget {
                 ),
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: AppTextScaleLimits.compactButton,
-                  child: FilledButton.tonalIcon(
-                    onPressed: isSaving ? null : onAdd,
-                    style: FilledButton.styleFrom(
-                      foregroundColor: colors.onSurface,
-                      backgroundColor: colors.surfaceContainer,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(
-                          Radius.circular(AppRadius.primaryButtonRadius),
-                        ),
+                  child: Wrap(
+                    spacing: AppSpacing.relatedItemGap,
+                    runSpacing: AppSpacing.compactItemGap,
+                    children: [
+                      FilledButton.tonalIcon(
+                        onPressed: isSaving ? null : onAdd,
+                        icon: const Icon(Icons.add),
+                        label: Text(strings.routineAddExercise),
                       ),
-                    ),
-                    icon: Icon(
-                      Icons.add,
-                      color: isSaving ? null : colors.primary,
-                      size: AppIconSizes.buttonAction(context),
-                    ),
-                    label: Text(strings.routineAddExercise),
+                      if (exercises.isNotEmpty)
+                        OutlinedButton.icon(
+                          onPressed: isSaving ? null : onEnterReordering,
+                          icon: const Icon(Icons.reorder),
+                          label: Text(strings.routineReorderExercises),
+                        ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
         ),
-        if (exerciseIds.isEmpty)
+        if (exercises.isEmpty)
           SliverToBoxAdapter(child: Text(strings.routineExercisesEmpty))
         else
-          SliverReorderableList(
-            itemCount: exerciseIds.length,
-            onReorderItem: (fromIndex, toIndex) {
-              onMove(fromIndex: fromIndex, toIndex: toIndex);
-            },
+          SliverList.builder(
+            itemCount: exercises.length,
             itemBuilder: (context, index) {
-              final exerciseId = exerciseIds[index];
-              return RoutineExerciseTile(
+              final exercise = exercises[index];
+              final exerciseId = exercise.exerciseId;
+              return _ExerciseCard(
                 key: ValueKey(exerciseId),
+                exercise: exercise,
                 definition: exerciseDefinitions[exerciseId],
-                position: index,
+                handle: IconButton(
+                  onPressed: isSaving ? null : onEnterReordering,
+                  tooltip: strings.routineReorderExercise,
+                  icon: const Icon(Icons.drag_handle),
+                ),
+                isReordering: false,
                 isSaving: isSaving,
+                isCollapsed: collapsedExerciseIds.contains(exerciseId),
+                onLongPressName: isSaving ? null : onEnterReordering,
+                onToggleCollapsed: () => onToggleCollapsed(exerciseId),
                 onReplace: () => onReplace(exerciseId),
                 onRemove: () => onRemove(exerciseId),
-                onMoveUp: index > 0
-                    ? () => onMove(fromIndex: index, toIndex: index - 1)
-                    : null,
-                onMoveDown: index < exerciseIds.length - 1
-                    ? () => onMove(fromIndex: index, toIndex: index + 1)
-                    : null,
               );
             },
           ),
@@ -105,114 +134,187 @@ class RoutineExercisesSection extends StatelessWidget {
   }
 }
 
-enum _ExerciseAction { replace, moveUp, moveDown, remove }
+enum _ExerciseAction { replace, remove }
 
-class RoutineExerciseTile extends StatelessWidget {
-  const RoutineExerciseTile({
+class _ExerciseCard extends StatelessWidget {
+  const _ExerciseCard({
+    required this.exercise,
     required this.definition,
-    required this.position,
-    required this.isSaving,
-    required this.onReplace,
-    required this.onRemove,
-    this.onMoveUp,
-    this.onMoveDown,
+    required this.handle,
+    required this.isReordering,
+    this.isSaving = false,
+    this.isCollapsed = false,
+    this.onLongPressName,
+    this.onToggleCollapsed,
+    this.onReplace,
+    this.onRemove,
     super.key,
   });
 
+  final PlannedExercise exercise;
   final ExerciseDefinition? definition;
-  final int position;
+  final Widget handle;
+  final bool isReordering;
   final bool isSaving;
-  final VoidCallback onReplace;
-  final VoidCallback onRemove;
-  final VoidCallback? onMoveUp;
-  final VoidCallback? onMoveDown;
+  final bool isCollapsed;
+  final VoidCallback? onLongPressName;
+  final VoidCallback? onToggleCollapsed;
+  final VoidCallback? onReplace;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
     final languageCode = Localizations.localeOf(context).languageCode;
+    final definition = this.definition;
     final name =
         definition?.displayName(languageCode) ??
         strings.routineExerciseUnavailable;
-    final actionColor = isSaving
-        ? theme.disabledColor
-        : theme.colorScheme.onSurfaceVariant;
+    final trackingType = definition?.trackingType;
+    final imageRef = definition?.imageRef;
+    final thumbnailSize = AppResponsiveValue.resolve<double>(
+      context,
+      compact: 48,
+      medium: 52,
+      expanded: 56,
+    );
+    const placeholder = Center(child: Icon(Icons.fitness_center));
+
+    final header = Row(
+      children: [
+        ClipRRect(
+          borderRadius: const BorderRadius.all(
+            Radius.circular(AppRadius.thumbnailRadius),
+          ),
+          child: SizedBox.square(
+            dimension: thumbnailSize,
+            child: ColoredBox(
+              color: colors.surfaceContainerHighest,
+              child: imageRef == null
+                  ? placeholder
+                  : Image.asset(
+                      imageRef,
+                      fit: BoxFit.cover,
+                      cacheWidth:
+                          (thumbnailSize *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .ceil(),
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => placeholder,
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.relatedItemGap),
+        Expanded(
+          child: InkWell(
+            onLongPress: onLongPressName,
+            child: Text(name, style: context.appTypography.catalogCardTitle),
+          ),
+        ),
+        handle,
+      ],
+    );
+
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: AppTextScaleLimits.contentCard,
       child: Card(
         margin: const EdgeInsets.only(bottom: AppSpacing.relatedItemGap),
         child: Padding(
-          padding: const EdgeInsetsDirectional.only(
-            start: AppSpacing.relatedItemGap,
-          ),
-          child: Row(
+          padding: const EdgeInsets.all(AppSpacing.relatedItemGap),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.compactItemGap,
             children: [
-              ReorderableDragStartListener(
-                index: position,
-                enabled: !isSaving,
-                child: Tooltip(
-                  message: strings.routineReorderExercise,
-                  child: ColoredBox(
-                    color: Colors.transparent,
-                    child: SizedBox.square(
-                      dimension: kMinInteractiveDimension,
-                      child: Icon(
-                        Icons.drag_handle,
-                        color: actionColor,
-                        applyTextScaling: false,
+              header,
+              if (!isReordering)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        switch (trackingType) {
+                          ExerciseTrackingType.weightReps =>
+                            strings.trackingWeightReps,
+                          ExerciseTrackingType.repsOnly =>
+                            strings.trackingRepsOnly,
+                          ExerciseTrackingType.bodyweightAddedReps =>
+                            strings.trackingBodyweightAdded,
+                          ExerciseTrackingType.assistedReps =>
+                            strings.trackingAssisted,
+                          ExerciseTrackingType.durationOptionalWeight =>
+                            strings.trackingDurationOptionalWeight,
+                          ExerciseTrackingType.duration =>
+                            strings.trackingDuration,
+                          ExerciseTrackingType.durationDistance =>
+                            strings.trackingDurationDistance,
+                          null => '',
+                        },
+                        style: context.appTypography.supportingBody.copyWith(
+                          color: colors.primary,
+                        ),
                       ),
                     ),
-                  ),
+                    if (trackingType != null &&
+                        trackingType.resistanceFields.isNotEmpty)
+                      IconButton(
+                        tooltip: isCollapsed
+                            ? strings.routineExpandExercise
+                            : strings.routineCollapseExercise,
+                        onPressed: isSaving ? null : onToggleCollapsed,
+                        icon: Icon(
+                          isCollapsed ? Icons.expand_more : Icons.expand_less,
+                        ),
+                      ),
+                    PopupMenuButton<_ExerciseAction>(
+                      enabled: !isSaving,
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: _ExerciseAction.replace,
+                          child: Text(strings.routineReplaceExercise),
+                        ),
+                        PopupMenuItem(
+                          value: _ExerciseAction.remove,
+                          child: Text(strings.routineRemoveExercise),
+                        ),
+                      ],
+                      onSelected: (action) {
+                        switch (action) {
+                          case _ExerciseAction.replace:
+                            onReplace?.call();
+                          case _ExerciseAction.remove:
+                            onRemove?.call();
+                        }
+                      },
+                    ),
+                  ],
                 ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AppSpacing.relatedItemGap,
+              if (!isReordering &&
+                  !isCollapsed &&
+                  trackingType != null &&
+                  trackingType.resistanceFields.isNotEmpty) ...[
+                for (final (index, set) in exercise.sets.indexed)
+                  RoutinePlannedSetRow(
+                    key: ValueKey(set.setId),
+                    exerciseId: exercise.exerciseId,
+                    trackingType: trackingType,
+                    set: set,
+                    position: index + 1,
+                    isSaving: isSaving,
                   ),
-                  child: Text(
-                    name,
-                    style: context.appTypography.catalogCardTitle,
-                  ),
+                FilledButton.tonalIcon(
+                  onPressed: isSaving
+                      ? null
+                      : () {
+                          context.read<RoutineEditorCubit>().addSet(
+                            exerciseId: exercise.exerciseId,
+                            trackingType: trackingType,
+                          );
+                        },
+                  icon: const Icon(Icons.add),
+                  label: Text(strings.routineAddSet),
                 ),
-              ),
-              PopupMenuButton<_ExerciseAction>(
-                enabled: !isSaving,
-                iconColor: actionColor,
-                onSelected: (action) {
-                  switch (action) {
-                    case _ExerciseAction.replace:
-                      onReplace();
-                    case _ExerciseAction.moveUp:
-                      onMoveUp?.call();
-                    case _ExerciseAction.moveDown:
-                      onMoveDown?.call();
-                    case _ExerciseAction.remove:
-                      onRemove();
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: _ExerciseAction.replace,
-                    child: Text(strings.routineReplaceExercise),
-                  ),
-                  PopupMenuItem(
-                    value: _ExerciseAction.moveUp,
-                    enabled: onMoveUp != null,
-                    child: Text(strings.routineMoveExerciseUp),
-                  ),
-                  PopupMenuItem(
-                    value: _ExerciseAction.moveDown,
-                    enabled: onMoveDown != null,
-                    child: Text(strings.routineMoveExerciseDown),
-                  ),
-                  PopupMenuItem(
-                    value: _ExerciseAction.remove,
-                    child: Text(strings.routineRemoveExercise),
-                  ),
-                ],
-              ),
+              ],
             ],
           ),
         ),

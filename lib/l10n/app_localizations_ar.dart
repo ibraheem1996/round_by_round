@@ -399,12 +399,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get routineReorderExercise => 'إعادة ترتيب التمرين';
 
   @override
-  String get routineMoveExerciseUp => 'نقل لأعلى';
-
-  @override
-  String get routineMoveExerciseDown => 'نقل لأسفل';
-
-  @override
   String get routineExerciseUnavailable => 'التمرين غير متاح';
 
   @override
@@ -418,6 +412,65 @@ class AppLocalizationsAr extends AppLocalizations {
       two: 'تمرينان',
       one: 'تمرين واحد',
       zero: 'لا تمارين',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineReorderExercises => 'ترتيب التمارين';
+
+  @override
+  String get routineFinishReordering => 'تم';
+
+  @override
+  String get routineExpandExercise => 'توسيع التمرين';
+
+  @override
+  String get routineCollapseExercise => 'طي التمرين';
+
+  @override
+  String get routineAddSet => 'إضافة جولة';
+
+  @override
+  String get routineRemoveSet => 'حذف الجولة';
+
+  @override
+  String get routineWeightKg => 'الوزن (كغ)';
+
+  @override
+  String get routineAddedWeightKg => 'الوزن الإضافي (كغ)';
+
+  @override
+  String get routineAssistanceKg => 'وزن المساعدة (كغ)';
+
+  @override
+  String get routineReps => 'التكرارات';
+
+  @override
+  String get routineDurationSeconds => 'المدة (ث)';
+
+  @override
+  String get routineInvalidSetValue => 'أدخل قيمة صالحة غير سالبة.';
+
+  @override
+  String get routineEnterSetValue => 'إدخال رقم';
+
+  @override
+  String get routineClearSetValue => 'مسح القيمة';
+
+  @override
+  String get routineApplySetValue => 'تطبيق';
+
+  @override
+  String routineSetCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جولة مجهزة',
+      few: '$count جولات مجهزة',
+      two: 'جولتان مجهزتان',
+      one: 'جولة مجهزة واحدة',
+      zero: 'بلا جولات مجهزة',
     );
     return '$_temp0';
   }

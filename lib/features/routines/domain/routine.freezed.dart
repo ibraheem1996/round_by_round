@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Routine {
 
- String get routineId; String get name; List<String> get exerciseIds;
+ String get routineId; String get name; List<PlannedExercise> get exercises;
 /// Create a copy of Routine
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $RoutineCopyWith<Routine> get copyWith => _$RoutineCopyWithImpl<Routine>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Routine;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Routine&&(identical(other.routineId, _this.routineId) || other.routineId == _this.routineId)&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.exerciseIds, _this.exerciseIds));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Routine&&(identical(other.routineId, _this.routineId) || other.routineId == _this.routineId)&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.exercises, _this.exercises));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Routine;
-  return Object.hash(runtimeType,_this.routineId,_this.name,const DeepCollectionEquality().hash(_this.exerciseIds));
+  return Object.hash(runtimeType,_this.routineId,_this.name,const DeepCollectionEquality().hash(_this.exercises));
 }
 
 @override
 String toString() {
   final _this = this as Routine;
-  return 'Routine(routineId: ${_this.routineId}, name: ${_this.name}, exerciseIds: ${_this.exerciseIds})';
+  return 'Routine(routineId: ${_this.routineId}, name: ${_this.name}, exercises: ${_this.exercises})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $RoutineCopyWith<$Res>  {
   factory $RoutineCopyWith(Routine value, $Res Function(Routine) _then) = _$RoutineCopyWithImpl;
 @useResult
 $Res call({
- String routineId, String name, List<String> exerciseIds
+ String routineId, String name, List<PlannedExercise> exercises
 });
 
 
@@ -68,12 +68,12 @@ class _$RoutineCopyWithImpl<$Res>
 
 /// Create a copy of Routine
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? routineId = null,Object? name = null,Object? exerciseIds = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? routineId = null,Object? name = null,Object? exercises = null,}) {
   return _then(Routine(
 routineId: null == routineId ? _self.routineId : routineId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,exerciseIds: null == exerciseIds ? _self.exerciseIds : exerciseIds // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as String,exercises: null == exercises ? _self.exercises : exercises // ignore: cast_nullable_to_non_nullable
+as List<PlannedExercise>,
   ));
 }
 
@@ -158,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String routineId,  String name,  List<String> exerciseIds)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String routineId,  String name,  List<PlannedExercise> exercises)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Routine() when $default != null:
-return $default(_that.routineId,_that.name,_that.exerciseIds);case _:
+return $default(_that.routineId,_that.name,_that.exercises);case _:
   return orElse();
 
 }
@@ -179,10 +179,10 @@ return $default(_that.routineId,_that.name,_that.exerciseIds);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String routineId,  String name,  List<String> exerciseIds)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String routineId,  String name,  List<PlannedExercise> exercises)  $default,) {final _that = this;
 switch (_that) {
 case _Routine():
-return $default(_that.routineId,_that.name,_that.exerciseIds);case _:
+return $default(_that.routineId,_that.name,_that.exercises);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +199,10 @@ return $default(_that.routineId,_that.name,_that.exerciseIds);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String routineId,  String name,  List<String> exerciseIds)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String routineId,  String name,  List<PlannedExercise> exercises)?  $default,) {final _that = this;
 switch (_that) {
 case _Routine() when $default != null:
-return $default(_that.routineId,_that.name,_that.exerciseIds);case _:
+return $default(_that.routineId,_that.name,_that.exercises);case _:
   return null;
 
 }
@@ -214,16 +214,16 @@ return $default(_that.routineId,_that.name,_that.exerciseIds);case _:
 
 
 class _Routine implements Routine {
-  const _Routine({required this.routineId, required this.name,  List<String> exerciseIds = const []}): _exerciseIds = exerciseIds;
+  const _Routine({required this.routineId, required this.name,  List<PlannedExercise> exercises = const []}): _exercises = exercises;
   
 
 @override final  String routineId;
 @override final  String name;
- final  List<String> _exerciseIds;
-@override@JsonKey() List<String> get exerciseIds {
-  if (_exerciseIds is EqualUnmodifiableListView) return _exerciseIds;
+ final  List<PlannedExercise> _exercises;
+@override@JsonKey() List<PlannedExercise> get exercises {
+  if (_exercises is EqualUnmodifiableListView) return _exercises;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_exerciseIds);
+  return EqualUnmodifiableListView(_exercises);
 }
 
 
@@ -237,18 +237,18 @@ _$RoutineCopyWith<_Routine> get copyWith => __$RoutineCopyWithImpl<_Routine>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Routine&&(identical(other.routineId, routineId) || other.routineId == routineId)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.exerciseIds, _exerciseIds));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Routine&&(identical(other.routineId, routineId) || other.routineId == routineId)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.exercises, _exercises));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,routineId,name,const DeepCollectionEquality().hash(_exerciseIds));
+    return Object.hash(runtimeType,routineId,name,const DeepCollectionEquality().hash(_exercises));
 }
 
 @override
 String toString() {
-    return 'Routine(routineId: $routineId, name: $name, exerciseIds: $exerciseIds)';
+    return 'Routine(routineId: $routineId, name: $name, exercises: $exercises)';
 }
 
 
@@ -259,7 +259,7 @@ abstract mixin class _$RoutineCopyWith<$Res> implements $RoutineCopyWith<$Res> {
   factory _$RoutineCopyWith(_Routine value, $Res Function(_Routine) _then) = __$RoutineCopyWithImpl;
 @override @useResult
 $Res call({
- String routineId, String name, List<String> exerciseIds
+ String routineId, String name, List<PlannedExercise> exercises
 });
 
 
@@ -276,12 +276,558 @@ class __$RoutineCopyWithImpl<$Res>
 
 /// Create a copy of Routine
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? routineId = null,Object? name = null,Object? exerciseIds = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? routineId = null,Object? name = null,Object? exercises = null,}) {
   return _then(_Routine(
 routineId: null == routineId ? _self.routineId : routineId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,exerciseIds: null == exerciseIds ? _self._exerciseIds : exerciseIds // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as String,exercises: null == exercises ? _self._exercises : exercises // ignore: cast_nullable_to_non_nullable
+as List<PlannedExercise>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$PlannedExercise {
+
+ String get exerciseId; List<PlannedSet> get sets;
+/// Create a copy of PlannedExercise
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PlannedExerciseCopyWith<PlannedExercise> get copyWith => _$PlannedExerciseCopyWithImpl<PlannedExercise>(this as PlannedExercise, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PlannedExercise;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlannedExercise&&(identical(other.exerciseId, _this.exerciseId) || other.exerciseId == _this.exerciseId)&&const DeepCollectionEquality().equals(other.sets, _this.sets));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as PlannedExercise;
+  return Object.hash(runtimeType,_this.exerciseId,const DeepCollectionEquality().hash(_this.sets));
+}
+
+@override
+String toString() {
+  final _this = this as PlannedExercise;
+  return 'PlannedExercise(exerciseId: ${_this.exerciseId}, sets: ${_this.sets})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PlannedExerciseCopyWith<$Res>  {
+  factory $PlannedExerciseCopyWith(PlannedExercise value, $Res Function(PlannedExercise) _then) = _$PlannedExerciseCopyWithImpl;
+@useResult
+$Res call({
+ String exerciseId, List<PlannedSet> sets
+});
+
+
+
+
+}
+/// @nodoc
+class _$PlannedExerciseCopyWithImpl<$Res>
+    implements $PlannedExerciseCopyWith<$Res> {
+  _$PlannedExerciseCopyWithImpl(this._self, this._then);
+
+  final PlannedExercise _self;
+  final $Res Function(PlannedExercise) _then;
+
+/// Create a copy of PlannedExercise
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? exerciseId = null,Object? sets = null,}) {
+  return _then(PlannedExercise(
+exerciseId: null == exerciseId ? _self.exerciseId : exerciseId // ignore: cast_nullable_to_non_nullable
+as String,sets: null == sets ? _self.sets : sets // ignore: cast_nullable_to_non_nullable
+as List<PlannedSet>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PlannedExercise].
+extension PlannedExercisePatterns on PlannedExercise {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PlannedExercise value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PlannedExercise() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PlannedExercise value)  $default,){
+final _that = this;
+switch (_that) {
+case _PlannedExercise():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PlannedExercise value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PlannedExercise() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String exerciseId,  List<PlannedSet> sets)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PlannedExercise() when $default != null:
+return $default(_that.exerciseId,_that.sets);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String exerciseId,  List<PlannedSet> sets)  $default,) {final _that = this;
+switch (_that) {
+case _PlannedExercise():
+return $default(_that.exerciseId,_that.sets);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String exerciseId,  List<PlannedSet> sets)?  $default,) {final _that = this;
+switch (_that) {
+case _PlannedExercise() when $default != null:
+return $default(_that.exerciseId,_that.sets);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _PlannedExercise implements PlannedExercise {
+  const _PlannedExercise({required this.exerciseId,  List<PlannedSet> sets = const []}): _sets = sets;
+  
+
+@override final  String exerciseId;
+ final  List<PlannedSet> _sets;
+@override@JsonKey() List<PlannedSet> get sets {
+  if (_sets is EqualUnmodifiableListView) return _sets;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_sets);
+}
+
+
+/// Create a copy of PlannedExercise
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PlannedExerciseCopyWith<_PlannedExercise> get copyWith => __$PlannedExerciseCopyWithImpl<_PlannedExercise>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlannedExercise&&(identical(other.exerciseId, exerciseId) || other.exerciseId == exerciseId)&&const DeepCollectionEquality().equals(other.sets, _sets));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,exerciseId,const DeepCollectionEquality().hash(_sets));
+}
+
+@override
+String toString() {
+    return 'PlannedExercise(exerciseId: $exerciseId, sets: $sets)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PlannedExerciseCopyWith<$Res> implements $PlannedExerciseCopyWith<$Res> {
+  factory _$PlannedExerciseCopyWith(_PlannedExercise value, $Res Function(_PlannedExercise) _then) = __$PlannedExerciseCopyWithImpl;
+@override @useResult
+$Res call({
+ String exerciseId, List<PlannedSet> sets
+});
+
+
+
+
+}
+/// @nodoc
+class __$PlannedExerciseCopyWithImpl<$Res>
+    implements _$PlannedExerciseCopyWith<$Res> {
+  __$PlannedExerciseCopyWithImpl(this._self, this._then);
+
+  final _PlannedExercise _self;
+  final $Res Function(_PlannedExercise) _then;
+
+/// Create a copy of PlannedExercise
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? exerciseId = null,Object? sets = null,}) {
+  return _then(_PlannedExercise(
+exerciseId: null == exerciseId ? _self.exerciseId : exerciseId // ignore: cast_nullable_to_non_nullable
+as String,sets: null == sets ? _self._sets : sets // ignore: cast_nullable_to_non_nullable
+as List<PlannedSet>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$PlannedSet {
+
+ String get setId; double? get weightKg; int? get reps; int? get durationSeconds;
+/// Create a copy of PlannedSet
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PlannedSetCopyWith<PlannedSet> get copyWith => _$PlannedSetCopyWithImpl<PlannedSet>(this as PlannedSet, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PlannedSet;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlannedSet&&(identical(other.setId, _this.setId) || other.setId == _this.setId)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.reps, _this.reps) || other.reps == _this.reps)&&(identical(other.durationSeconds, _this.durationSeconds) || other.durationSeconds == _this.durationSeconds));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as PlannedSet;
+  return Object.hash(runtimeType,_this.setId,_this.weightKg,_this.reps,_this.durationSeconds);
+}
+
+@override
+String toString() {
+  final _this = this as PlannedSet;
+  return 'PlannedSet(setId: ${_this.setId}, weightKg: ${_this.weightKg}, reps: ${_this.reps}, durationSeconds: ${_this.durationSeconds})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PlannedSetCopyWith<$Res>  {
+  factory $PlannedSetCopyWith(PlannedSet value, $Res Function(PlannedSet) _then) = _$PlannedSetCopyWithImpl;
+@useResult
+$Res call({
+ String setId, double? weightKg, int? reps, int? durationSeconds
+});
+
+
+
+
+}
+/// @nodoc
+class _$PlannedSetCopyWithImpl<$Res>
+    implements $PlannedSetCopyWith<$Res> {
+  _$PlannedSetCopyWithImpl(this._self, this._then);
+
+  final PlannedSet _self;
+  final $Res Function(PlannedSet) _then;
+
+/// Create a copy of PlannedSet
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? setId = null,Object? weightKg = freezed,Object? reps = freezed,Object? durationSeconds = freezed,}) {
+  return _then(PlannedSet(
+setId: null == setId ? _self.setId : setId // ignore: cast_nullable_to_non_nullable
+as String,weightKg: freezed == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
+as double?,reps: freezed == reps ? _self.reps : reps // ignore: cast_nullable_to_non_nullable
+as int?,durationSeconds: freezed == durationSeconds ? _self.durationSeconds : durationSeconds // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PlannedSet].
+extension PlannedSetPatterns on PlannedSet {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PlannedSet value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PlannedSet() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PlannedSet value)  $default,){
+final _that = this;
+switch (_that) {
+case _PlannedSet():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PlannedSet value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PlannedSet() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String setId,  double? weightKg,  int? reps,  int? durationSeconds)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PlannedSet() when $default != null:
+return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String setId,  double? weightKg,  int? reps,  int? durationSeconds)  $default,) {final _that = this;
+switch (_that) {
+case _PlannedSet():
+return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String setId,  double? weightKg,  int? reps,  int? durationSeconds)?  $default,) {final _that = this;
+switch (_that) {
+case _PlannedSet() when $default != null:
+return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _PlannedSet extends PlannedSet {
+  const _PlannedSet({required this.setId, this.weightKg, this.reps, this.durationSeconds}): super._();
+  
+
+@override final  String setId;
+@override final  double? weightKg;
+@override final  int? reps;
+@override final  int? durationSeconds;
+
+/// Create a copy of PlannedSet
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PlannedSetCopyWith<_PlannedSet> get copyWith => __$PlannedSetCopyWithImpl<_PlannedSet>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlannedSet&&(identical(other.setId, setId) || other.setId == setId)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.reps, reps) || other.reps == reps)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,setId,weightKg,reps,durationSeconds);
+}
+
+@override
+String toString() {
+    return 'PlannedSet(setId: $setId, weightKg: $weightKg, reps: $reps, durationSeconds: $durationSeconds)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PlannedSetCopyWith<$Res> implements $PlannedSetCopyWith<$Res> {
+  factory _$PlannedSetCopyWith(_PlannedSet value, $Res Function(_PlannedSet) _then) = __$PlannedSetCopyWithImpl;
+@override @useResult
+$Res call({
+ String setId, double? weightKg, int? reps, int? durationSeconds
+});
+
+
+
+
+}
+/// @nodoc
+class __$PlannedSetCopyWithImpl<$Res>
+    implements _$PlannedSetCopyWith<$Res> {
+  __$PlannedSetCopyWithImpl(this._self, this._then);
+
+  final _PlannedSet _self;
+  final $Res Function(_PlannedSet) _then;
+
+/// Create a copy of PlannedSet
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? setId = null,Object? weightKg = freezed,Object? reps = freezed,Object? durationSeconds = freezed,}) {
+  return _then(_PlannedSet(
+setId: null == setId ? _self.setId : setId // ignore: cast_nullable_to_non_nullable
+as String,weightKg: freezed == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
+as double?,reps: freezed == reps ? _self.reps : reps // ignore: cast_nullable_to_non_nullable
+as int?,durationSeconds: freezed == durationSeconds ? _self.durationSeconds : durationSeconds // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

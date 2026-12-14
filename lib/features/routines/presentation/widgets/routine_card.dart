@@ -30,9 +30,16 @@ class RoutineCard extends StatelessWidget {
     final strings = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     final languageCode = Localizations.localeOf(context).languageCode;
-    final previewNames = routine.exerciseIds.take(3).map((exerciseId) {
-      return exerciseDefinitions[exerciseId]?.displayName(languageCode) ?? '';
+    final previewNames = routine.exercises.take(3).map((exercise) {
+      return exerciseDefinitions[exercise.exerciseId]?.displayName(
+            languageCode,
+          ) ??
+          strings.routineExerciseUnavailable;
     });
+    final setCount = routine.exercises.fold<int>(
+      0,
+      (count, exercise) => count + exercise.sets.length,
+    );
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: AppTextScaleLimits.contentCard,
       child: Card(
@@ -61,9 +68,11 @@ class RoutineCard extends StatelessWidget {
                         style: context.appTypography.routineCardTitle,
                       ),
                       Text(
-                        strings.routineExerciseCount(
-                          routine.exerciseIds.length,
-                        ),
+                        strings.routineExerciseCount(routine.exercises.length),
+                        style: context.appTypography.supportingBody,
+                      ),
+                      Text(
+                        strings.routineSetCount(setCount),
                         style: context.appTypography.supportingBody,
                       ),
                       if (previewNames.isNotEmpty)

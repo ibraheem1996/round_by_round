@@ -789,18 +789,6 @@ abstract class AppLocalizations {
   /// **'Reorder exercise'**
   String get routineReorderExercise;
 
-  /// No description provided for @routineMoveExerciseUp.
-  ///
-  /// In en, this message translates to:
-  /// **'Move up'**
-  String get routineMoveExerciseUp;
-
-  /// No description provided for @routineMoveExerciseDown.
-  ///
-  /// In en, this message translates to:
-  /// **'Move down'**
-  String get routineMoveExerciseDown;
-
   /// No description provided for @routineExerciseUnavailable.
   ///
   /// In en, this message translates to:
@@ -812,6 +800,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{1 exercise} other{{count} exercises}}'**
   String routineExerciseCount(int count);
+
+  /// No description provided for @routineReorderExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder exercises'**
+  String get routineReorderExercises;
+
+  /// No description provided for @routineFinishReordering.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get routineFinishReordering;
+
+  /// No description provided for @routineExpandExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand exercise'**
+  String get routineExpandExercise;
+
+  /// No description provided for @routineCollapseExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse exercise'**
+  String get routineCollapseExercise;
+
+  /// No description provided for @routineAddSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add set'**
+  String get routineAddSet;
+
+  /// No description provided for @routineRemoveSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove set'**
+  String get routineRemoveSet;
+
+  /// No description provided for @routineWeightKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight (kg)'**
+  String get routineWeightKg;
+
+  /// No description provided for @routineAddedWeightKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Added weight (kg)'**
+  String get routineAddedWeightKg;
+
+  /// No description provided for @routineAssistanceKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistance (kg)'**
+  String get routineAssistanceKg;
+
+  /// No description provided for @routineReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get routineReps;
+
+  /// No description provided for @routineDurationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (s)'**
+  String get routineDurationSeconds;
+
+  /// No description provided for @routineInvalidSetValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid nonnegative value.'**
+  String get routineInvalidSetValue;
+
+  /// No description provided for @routineEnterSetValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get routineEnterSetValue;
+
+  /// No description provided for @routineClearSetValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear value'**
+  String get routineClearSetValue;
+
+  /// No description provided for @routineApplySetValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get routineApplySetValue;
+
+  /// No description provided for @routineSetCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No planned sets} =1{1 planned set} other{{count} planned sets}}'**
+  String routineSetCount(int count);
 }
 
 class _AppLocalizationsDelegate

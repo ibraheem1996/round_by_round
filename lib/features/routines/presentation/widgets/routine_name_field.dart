@@ -29,7 +29,7 @@ class RoutineNameField extends StatelessWidget {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: AppTextScaleLimits.textField,
       child: TextFormField(
-        initialValue: draft.name,
+        initialValue: draft.draft.name,
         enabled: draft.status != RoutineSaveStatus.saving,
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.done,

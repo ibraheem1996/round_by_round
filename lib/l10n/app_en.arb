@@ -152,8 +152,6 @@
   "routineReplaceExercise": "Replace exercise",
   "routineRemoveExercise": "Remove exercise",
   "routineReorderExercise": "Reorder exercise",
-  "routineMoveExerciseUp": "Move up",
-  "routineMoveExerciseDown": "Move down",
   "routineExerciseUnavailable": "Exercise unavailable",
   "routineExerciseCount": "{count, plural, one{1 exercise} other{{count} exercises}}",
   "@routineExerciseCount": {
@@ -162,5 +160,22 @@
         "type": "int"
       }
     }
-  }
+  },
+  "routineReorderExercises": "Reorder exercises",
+  "routineFinishReordering": "Done",
+  "routineExpandExercise": "Expand exercise",
+  "routineCollapseExercise": "Collapse exercise",
+  "routineAddSet": "Add set",
+  "routineRemoveSet": "Remove set",
+  "routineWeightKg": "Weight (kg)",
+  "routineAddedWeightKg": "Added weight (kg)",
+  "routineAssistanceKg": "Assistance (kg)",
+  "routineReps": "Reps",
+  "routineDurationSeconds": "Duration (s)",
+  "routineInvalidSetValue": "Enter a valid nonnegative value.",
+  "routineEnterSetValue": "Enter a number",
+  "routineClearSetValue": "Clear value",
+  "routineApplySetValue": "Apply",
+  "routineSetCount": "{count, plural, =0{No planned sets} =1{1 planned set} other{{count} planned sets}}",
+  "@routineSetCount": {"placeholders": {"count": {"type": "int"}}}
 }

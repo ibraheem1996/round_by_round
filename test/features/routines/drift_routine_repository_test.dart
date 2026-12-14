@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
+import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/core/storage/training_database.dart';
 import 'package:round_by_round/core/sync/pending_changes_data_source.dart';
 import 'package:round_by_round/features/routines/data/drift_routine_repository.dart';
@@ -13,6 +15,7 @@ import '../../support/test_auth_gateway.dart';
 const _uid = 'account-a';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('duplicate names, rename and tombstone persist with their latest outbox revisions', () async {
     final directory = await Directory.systemTemp.createTemp('routine_test_');
     addTearDown(() => directory.delete(recursive: true));
@@ -20,12 +23,18 @@ void main() {
     final firstSession = _Storage(TrainingDatabase(NativeDatabase(file)));
 
     final repository = firstSession.repository;
-    const benchPress = 'builtin:barbell_bench_press';
-    const treadmillRun = 'builtin:treadmill_run';
+    const benchPress = PlannedExercise(
+      exerciseId: 'builtin:barbell_bench_press',
+      sets: [
+        PlannedSet(setId: 'first', weightKg: 12.345, reps: 0),
+        PlannedSet(setId: 'second'),
+      ],
+    );
+    const treadmillRun = PlannedExercise(exerciseId: 'builtin:treadmill_run');
     await repository.create(
       uid: _uid,
       name: '  Strength  ',
-      exerciseIds: [benchPress, treadmillRun],
+      exercises: [benchPress, treadmillRun],
     );
     final older = (await repository.watchAll(_uid).first).single;
     await repository.create(uid: _uid, name: 'Strength');
@@ -47,7 +56,7 @@ void main() {
       uid: _uid,
       routineId: older.routineId,
       name: '  Strength B  ',
-      exerciseIds: [treadmillRun, benchPress],
+      exercises: [treadmillRun, benchPress],
     );
     expect(await firstSession.outbox.removeSyncedChange(oldRevision), 0);
     await firstSession.database.close();
@@ -56,24 +65,18 @@ void main() {
     addTearDown(reopened.database.close);
     expect(await reopened.repository.watchAll(_uid).first, [
       newer,
-      older.copyWith(
-        name: 'Strength B',
-        exerciseIds: [treadmillRun, benchPress],
-      ),
+      older.copyWith(name: 'Strength B', exercises: [treadmillRun, benchPress]),
     ]);
     await reopened.repository.remove(_uid, newer.routineId);
     expect(await reopened.repository.watchAll(_uid).first, [
-      older.copyWith(
-        name: 'Strength B',
-        exerciseIds: [treadmillRun, benchPress],
-      ),
+      older.copyWith(name: 'Strength B', exercises: [treadmillRun, benchPress]),
     ]);
     await expectLater(
       reopened.repository.update(
         uid: _uid,
         routineId: newer.routineId,
         name: 'Revive',
-        exerciseIds: [],
+        exercises: [],
       ),
       throwsStateError,
     );
@@ -88,12 +91,45 @@ void main() {
     expect(reopened.outbox.decodeDocumentData(renamed), {
       ...firstSession.outbox.decodeDocumentData(oldRevision),
       'name': 'Strength B',
-      'exerciseIds': [treadmillRun, benchPress],
+      'exercises': [
+        {'exerciseId': treadmillRun.exerciseId, 'sets': []},
+        {
+          'exerciseId': benchPress.exerciseId,
+          'sets': [
+            {
+              'setId': 'first',
+              'weightKg': 12.345,
+              'reps': 0,
+              'durationSeconds': null,
+            },
+            {
+              'setId': 'second',
+              'weightKg': null,
+              'reps': null,
+              'durationSeconds': null,
+            },
+          ],
+        },
+      ],
     });
     expect(
       reopened.outbox.decodeDocumentData(removed)['deletedAt'],
       isA<DateTime>(),
     );
+
+    final restored = _Storage(TrainingDatabase(NativeDatabase.memory()));
+    addTearDown(restored.database.close);
+    final remote = (await restored.local.prepareIncoming(
+      _uid,
+      older.routineId,
+      reopened.outbox.decodeDocumentData(renamed),
+    ))!;
+    await restored.database.transaction(remote.apply);
+    expect(
+      await restored.repository.get(_uid, older.routineId),
+      older.copyWith(name: 'Strength B', exercises: [treadmillRun, benchPress]),
+    );
+    expect(await restored.outbox.readPendingChanges(_uid, 32), isEmpty);
 
     reopened.auth.emitSession('account-b');
     expect(await reopened.repository.watchAll('account-b').first, isEmpty);
@@ -142,7 +178,7 @@ void main() {
         uid: _uid,
         routineId: 'routine_00000000000000000001',
         name: 'Saved',
-        exerciseIds: const ['builtin:row'],
+        exercises: const [PlannedExercise(exerciseId: 'builtin:row')],
         requireActiveUser: () {},
       );
       var checks = 0;
@@ -150,7 +186,10 @@ void main() {
         storage.repository.create(
           uid: _uid,
           name: 'Duplicate',
-          exerciseIds: const ['builtin:row', 'builtin:row'],
+          exercises: const [
+            PlannedExercise(exerciseId: 'builtin:row'),
+            PlannedExercise(exerciseId: 'builtin:row'),
+          ],
         ),
         throwsArgumentError,
       );
@@ -160,9 +199,9 @@ void main() {
           uid: _uid,
           routineId: 'routine_00000000000000000001',
           name: 'Unsaved',
-          exerciseIds: const ['builtin:pull_up'],
+          exercises: const [PlannedExercise(exerciseId: 'builtin:pull_up')],
           requireActiveUser: () {
-            if (++checks == 2) storage.auth.emitSession('account-b');
+            if (++checks == 3) storage.auth.emitSession('account-b');
             if (storage.auth.currentUserId != _uid) {
               throw StateError('Account changed');
             }
@@ -189,42 +228,102 @@ void main() {
         'name': 'Remote',
         'createdAt': DateTime.utc(2026),
         'deletedAt': null,
+        'exercises': [],
       };
       expect(
-        storage.local.prepareIncoming(_uid, id, {...live, 'name': ' '}),
+        await storage.local.prepareIncoming(_uid, id, {...live, 'name': ' '}),
         isNull,
       );
       expect(
-        storage.local.prepareIncoming(_uid, id, {...live, 'revision': 1}),
+        await storage.local.prepareIncoming(_uid, id, {...live, 'revision': 1}),
         isNull,
       );
 
-      for (final invalidExerciseIds in [
+      const validSet = {
+        'setId': 's1',
+        'weightKg': 0,
+        'reps': 0,
+        'durationSeconds': null,
+      };
+      const benchId = 'builtin:barbell_bench_press';
+      for (final invalidExercises in [
         null,
-        ['builtin:row', 'builtin:row'],
-        ['custom_bad-id'],
+        [
+          {'exerciseId': benchId, 'sets': []},
+          {
+            'exerciseId': benchId,
+            'sets': [validSet],
+          },
+        ],
+        [
+          {'exerciseId': 'custom_bad-id', 'sets': []},
+        ],
+        [
+          {
+            'exerciseId': benchId,
+            'sets': [
+              {...validSet, 'reps': 1.5},
+            ],
+          },
+        ],
+        [
+          {
+            'exerciseId': benchId,
+            'sets': [
+              {...validSet, 'weightKg': double.infinity},
+            ],
+          },
+        ],
+        [
+          {
+            'exerciseId': benchId,
+            'sets': [
+              {...validSet, 'weightKg': -0.5},
+            ],
+          },
+        ],
+        [
+          {
+            'exerciseId': benchId,
+            'sets': [
+              {...validSet, 'durationSeconds': 0},
+            ],
+          },
+        ],
+        [
+          {
+            'exerciseId': benchId,
+            'sets': [validSet, validSet],
+          },
+        ],
         [42],
       ]) {
         expect(
-          storage.local.prepareIncoming(_uid, id, {
+          await storage.local.prepareIncoming(_uid, id, {
             ...live,
-            'exerciseIds': invalidExerciseIds,
+            'exercises': invalidExercises,
           }),
           isNull,
         );
       }
 
-      final legacy = storage.local.prepareIncoming(_uid, id, live)!;
-      await storage.database.transaction(legacy.apply);
-      expect((await storage.repository.get(_uid, id))!.exerciseIds, isEmpty);
+      final legacy = {...live}..remove('exercises');
+      expect(await storage.local.prepareIncoming(_uid, id, legacy), isNull);
+      final incoming = (await storage.local.prepareIncoming(_uid, id, live))!;
+      await storage.database.transaction(incoming.apply);
+      expect((await storage.repository.get(_uid, id))!.exercises, isEmpty);
 
-      final deleted = storage.local.prepareIncoming(_uid, id, {
+      final deleted = (await storage.local.prepareIncoming(_uid, id, {
         ...live,
         'deletedAt': DateTime.utc(2026, 2),
-      })!;
+      }))!;
       expect(deleted.isDeleted, isTrue);
       await storage.database.transaction(deleted.apply);
-      final incomingLive = storage.local.prepareIncoming(_uid, id, live)!;
+      final incomingLive = (await storage.local.prepareIncoming(
+        _uid,
+        id,
+        live,
+      ))!;
       await storage.database.transaction(incomingLive.apply);
       expect(await storage.repository.get(_uid, id), isNull);
       expect(await storage.outbox.readPendingChanges(_uid, 32), isEmpty);
@@ -236,7 +335,12 @@ class _Storage {
   _Storage(this.database) {
     final mapper = RoutineMapper();
     outbox = PendingChangesDataSource(database);
-    local = RoutineLocalDataSource(database, outbox, mapper);
+    local = RoutineLocalDataSource(
+      database: database,
+      pending: outbox,
+      mapper: mapper,
+      catalog: AssetExerciseCatalogRepository(),
+    );
     repository = DriftRoutineRepository(local, mapper, auth);
   }
 

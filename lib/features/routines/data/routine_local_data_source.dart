@@ -13,18 +13,26 @@ import '../../../core/storage/tables/pending_changes.dart';
 import '../../../core/storage/tables/routines.dart';
 import '../../../core/storage/training_database.dart';
 import '../../../core/sync/pending_changes_data_source.dart';
+import '../../exercises/domain/exercise_catalog_repository.dart';
+import '../../exercises/domain/exercise_definition.dart';
 import '../domain/routine.dart';
 import 'routine_mapper.dart';
 
 @lazySingleton
 final class RoutineLocalDataSource {
-  RoutineLocalDataSource(this._database, this._pending, this._mapper);
+  RoutineLocalDataSource({
+    required this._database,
+    required this._pending,
+    required this._mapper,
+    required this._catalog,
+  });
 
   static const collection = 'routines';
 
   final TrainingDatabase _database;
   final PendingChangesDataSource _pending;
   final RoutineMapper _mapper;
+  final ExerciseCatalogRepository _catalog;
 
   Stream<List<Routine>> watchActiveRoutines({required String uid}) {
     final query = _selectActiveRoutines(uid: uid);
@@ -72,27 +80,26 @@ final class RoutineLocalDataSource {
   }
 
   List<Routine> _readJoinedRoutines(List<TypedResult> storedRoutines) {
-    final exerciseIdsByRoutine = <StoredRoutine, List<String>>{};
+    final exercisesByRoutine = <StoredRoutine, List<PlannedExercise>>{};
 
     for (final storedResult in storedRoutines) {
-      final routine = storedResult.readTable(_database.routines);
+      final storedRoutine = storedResult.readTable(_database.routines);
+      final storedExercise = storedResult.readTableOrNull(
+        _database.routineExercises,
+      );
+      final exercises = exercisesByRoutine.putIfAbsent(storedRoutine, () => []);
 
-      final exercise = storedResult.readTableOrNull(_database.routineExercises);
-
-      if (!exerciseIdsByRoutine.containsKey(routine)) {
-        exerciseIdsByRoutine[routine] = [];
+      if (storedExercise != null) {
+        exercises.add(_mapper.decodeStoredExercise(storedExercise));
       }
-
-      final exerciseIds = exerciseIdsByRoutine[routine]!;
-      if (exercise != null) exerciseIds.add(exercise.exerciseId);
     }
 
     return [
-      for (final entry in exerciseIdsByRoutine.entries)
+      for (final entry in exercisesByRoutine.entries)
         Routine(
           routineId: entry.key.routineId,
           name: entry.key.name,
-          exerciseIds: entry.value,
+          exercises: entry.value,
         ),
     ];
   }
@@ -101,13 +108,13 @@ final class RoutineLocalDataSource {
     required String uid,
     required String routineId,
     required String name,
-    required List<String> exerciseIds,
+    required List<PlannedExercise> exercises,
     required void Function() requireActiveUser,
   }) {
     return _saveAndEnqueue(
       uid: uid,
       routineId: routineId,
-      exerciseIds: exerciseIds,
+      exercises: exercises,
       requireActiveUser: requireActiveUser,
       writeRoutine: () async {
         final newRoutine = RoutinesCompanion.insert(
@@ -125,13 +132,13 @@ final class RoutineLocalDataSource {
     required String uid,
     required String routineId,
     required String name,
-    required List<String> exerciseIds,
+    required List<PlannedExercise> exercises,
     required void Function() requireActiveUser,
   }) {
     return _saveAndEnqueue(
       uid: uid,
       routineId: routineId,
-      exerciseIds: exerciseIds,
+      exercises: exercises,
       requireActiveUser: requireActiveUser,
       writeRoutine: () {
         final updatedFields = RoutinesCompanion(name: Value(name));
@@ -152,7 +159,7 @@ final class RoutineLocalDataSource {
     return _saveAndEnqueue(
       uid: uid,
       routineId: routineId,
-      exerciseIds: const [],
+      exercises: const [],
       requireActiveUser: requireActiveUser,
       writeRoutine: () {
         final deletedAt = DateTime.now().microsecondsSinceEpoch;
@@ -167,15 +174,17 @@ final class RoutineLocalDataSource {
   }
 
   /// Validates a remote document before the shared sync transaction applies it.
-  ({bool isDeleted, Future<void> Function() apply})? prepareIncoming(
+  Future<({bool isDeleted, Future<void> Function() apply})?> prepareIncoming(
     String uid,
     String routineId,
     Map<String, Object?> documentData,
-  ) {
-    final incomingRoutine = _mapper.decodeRemoteRoutine(
+  ) async {
+    final incomingRoutine = await _mapper.decodeRemoteRoutine(
       uid: uid,
       routineId: routineId,
       documentData: documentData,
+      readTrackingTypes: (exercises) =>
+          _readTrackingTypes(uid: uid, exercises: exercises),
     );
     if (incomingRoutine == null) return null;
 
@@ -190,7 +199,7 @@ final class RoutineLocalDataSource {
       await _replaceExerciseReferences(
         uid: uid,
         routineId: routineId,
-        exerciseIds: incomingRoutine.exerciseIds,
+        exercises: incomingRoutine.exercises,
       );
     }
 
@@ -233,18 +242,29 @@ final class RoutineLocalDataSource {
   Future<void> _saveAndEnqueue({
     required String uid,
     required String routineId,
-    required List<String> exerciseIds,
+    required List<PlannedExercise> exercises,
     required void Function() requireActiveUser,
     required Future<void> Function() writeRoutine,
   }) async {
     try {
       await _database.transaction(() async {
         requireActiveUser();
+        final trackingTypes = await _readTrackingTypes(
+          uid: uid,
+          exercises: exercises,
+        );
+        if (!_mapper.hasValidExercises(
+          exercises: exercises,
+          trackingTypes: trackingTypes,
+        )) {
+          throw ArgumentError('Invalid routine exercises or sets');
+        }
+        requireActiveUser();
         await writeRoutine();
         await _replaceExerciseReferences(
           uid: uid,
           routineId: routineId,
-          exerciseIds: exerciseIds,
+          exercises: exercises,
         );
         await _enqueueStoredRoutine(
           uid: uid,
@@ -259,17 +279,73 @@ final class RoutineLocalDataSource {
     }
   }
 
+  Future<Map<String, ExerciseTrackingType>> _readTrackingTypes({
+    required String uid,
+    required List<PlannedExercise> exercises,
+  }) async {
+    final exerciseIds = {
+      for (final exercise in exercises)
+        if (exercise.sets.isNotEmpty) exercise.exerciseId,
+    };
+    final trackingTypes = <String, ExerciseTrackingType>{};
+
+    if (exerciseIds.any((exerciseId) => exerciseId.startsWith('builtin:'))) {
+      try {
+        final definitions = await _catalog.loadAll();
+        for (final definition in definitions) {
+          if (exerciseIds.contains(definition.exerciseId)) {
+            trackingTypes[definition.exerciseId] = definition.trackingType;
+          }
+        }
+      } catch (error, stack) {
+        const reason = 'routine_tracking_catalog_read_failed';
+        LoggerService.warning('$reason (${error.runtimeType}).');
+        unawaited(
+          CrashlyticsService.recordHandledError(
+            error,
+            stack,
+            reason: reason,
+            oncePerProcess: true,
+          ),
+        );
+      }
+    }
+
+    final customIds = exerciseIds.where(
+      (exerciseId) => exerciseId.startsWith('custom_'),
+    );
+    if (customIds.isNotEmpty) {
+      final customExercises = _database.customExercises;
+      final query = _database.selectOnly(customExercises)
+        ..addColumns([customExercises.exerciseId, customExercises.trackingType])
+        ..where(
+          customExercises.uid.equals(uid) &
+              customExercises.exerciseId.isIn(customIds) &
+              customExercises.deletedAt.isNull(),
+        );
+      final storedDefinitions = await query.get();
+      for (final definition in storedDefinitions) {
+        final exerciseId = definition.read(customExercises.exerciseId)!;
+        final trackingType = definition.read(customExercises.trackingType)!;
+        trackingTypes[exerciseId] = ExerciseTrackingType.values.byName(
+          trackingType,
+        );
+      }
+    }
+    return trackingTypes;
+  }
+
   Future<void> _replaceExerciseReferences({
     required String uid,
     required String routineId,
-    required List<String> exerciseIds,
+    required List<PlannedExercise> exercises,
   }) async {
     final deletion = _database.delete(_database.routineExercises)
       ..where(
         (table) => table.uid.equals(uid) & table.routineId.equals(routineId),
       );
     await deletion.go();
-    if (exerciseIds.isEmpty) return;
+    if (exercises.isEmpty) return;
 
     // An absent definition may arrive later. Only a tombstone removes the reference.
     final customExercises = _database.customExercises;
@@ -278,7 +354,9 @@ final class RoutineLocalDataSource {
       ..where(
         customExercises.uid.equals(uid) &
             customExercises.deletedAt.isNotNull() &
-            customExercises.exerciseId.isIn(exerciseIds),
+            customExercises.exerciseId.isIn(
+              exercises.map((exercise) => exercise.exerciseId),
+            ),
       );
     final deletedExercises = await deletedExerciseQuery.get();
     final deletedExerciseIds = <String>{};
@@ -290,7 +368,8 @@ final class RoutineLocalDataSource {
     }
 
     final references = <RoutineExercisesCompanion>[];
-    for (final (position, exerciseId) in exerciseIds.indexed) {
+    for (final (position, exercise) in exercises.indexed) {
+      final exerciseId = exercise.exerciseId;
       if (deletedExerciseIds.contains(exerciseId)) continue;
       references.add(
         RoutineExercisesCompanion.insert(
@@ -298,6 +377,7 @@ final class RoutineLocalDataSource {
           routineId: routineId,
           exerciseId: exerciseId,
           position: position,
+          contentJson: _mapper.encodeStoredContent(exercise),
         ),
       );
     }
@@ -322,7 +402,7 @@ final class RoutineLocalDataSource {
     final references = await query.get();
     final payload = _mapper.toSyncPayload(
       routine: routine,
-      exerciseIds: [for (final reference in references) reference.exerciseId],
+      exercises: references.map(_mapper.decodeStoredExercise).toList(),
     );
     await _pending.savePendingChange(
       uid: uid,
@@ -378,6 +458,7 @@ final class RoutineLocalDataSource {
     final cause = error is DriftRemoteException ? error.remoteCause : error;
     if (cause is! SqliteException &&
         cause is! FileSystemException &&
+        cause is! FormatException &&
         (reading || cause is! JsonUnsupportedObjectError)) {
       return;
     }

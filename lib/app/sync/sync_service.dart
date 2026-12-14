@@ -24,7 +24,7 @@ final class SyncService {
     required this._cloud,
     required Map<
       String,
-      PreparedSyncDocument? Function(
+      FutureOr<PreparedSyncDocument?> Function(
         String uid,
         String documentId,
         Map<String, Object?> data,
@@ -46,7 +46,7 @@ final class SyncService {
   final FirestoreSyncDataSource _cloud;
   final Map<
     String,
-    PreparedSyncDocument? Function(
+    FutureOr<PreparedSyncDocument?> Function(
       String uid,
       String documentId,
       Map<String, Object?> data,
@@ -219,7 +219,7 @@ final class SyncService {
       }
       if (!current) continue;
 
-      final PreparedSyncDocument? Function(
+      final FutureOr<PreparedSyncDocument?> Function(
         String uid,
         String documentId,
         Map<String, Object?> data,
@@ -292,7 +292,7 @@ final class SyncService {
   Future<bool> _confirmDeletion(
     _Session session,
     PendingChange change,
-    PreparedSyncDocument? Function(
+    FutureOr<PreparedSyncDocument?> Function(
       String uid,
       String documentId,
       Map<String, Object?> data,
@@ -315,7 +315,7 @@ final class SyncService {
     final incoming =
         document.updatedAt == null || document.documentId != change.documentId
         ? null
-        : prepare(session.uid, change.documentId, document.documentData);
+        : await prepare(session.uid, change.documentId, document.documentData);
 
     if (incoming == null) {
       LoggerService.error(
@@ -366,7 +366,7 @@ final class SyncService {
           continue;
         }
         if (latest == null || timestamp > latest) latest = timestamp;
-        final incoming = prepare(
+        final incoming = await prepare(
           session.uid,
           document.documentId,
           document.documentData,

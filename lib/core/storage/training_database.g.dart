@@ -1677,6 +1677,17 @@ class $RoutineExercisesTable extends RoutineExercises
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _contentJsonMeta = const VerificationMeta(
+    'contentJson',
+  );
+  @override
+  late final GeneratedColumn<String> contentJson = GeneratedColumn<String>(
+    'content_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _positionMeta = const VerificationMeta(
     'position',
   );
@@ -1689,7 +1700,13 @@ class $RoutineExercisesTable extends RoutineExercises
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [uid, routineId, exerciseId, position];
+  List<GeneratedColumn> get $columns => [
+    uid,
+    routineId,
+    exerciseId,
+    contentJson,
+    position,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1726,6 +1743,17 @@ class $RoutineExercisesTable extends RoutineExercises
     } else if (isInserting) {
       context.missing(_exerciseIdMeta);
     }
+    if (data.containsKey('content_json')) {
+      context.handle(
+        _contentJsonMeta,
+        contentJson.isAcceptableOrUnknown(
+          data['content_json']!,
+          _contentJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_contentJsonMeta);
+    }
     if (data.containsKey('position')) {
       context.handle(
         _positionMeta,
@@ -1755,6 +1783,10 @@ class $RoutineExercisesTable extends RoutineExercises
         DriftSqlType.string,
         data['${effectivePrefix}exercise_id'],
       )!,
+      contentJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_json'],
+      )!,
       position: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}position'],
@@ -1773,11 +1805,13 @@ class StoredRoutineExercise extends DataClass
   final String uid;
   final String routineId;
   final String exerciseId;
+  final String contentJson;
   final int position;
   const StoredRoutineExercise({
     required this.uid,
     required this.routineId,
     required this.exerciseId,
+    required this.contentJson,
     required this.position,
   });
   @override
@@ -1786,6 +1820,7 @@ class StoredRoutineExercise extends DataClass
     map['uid'] = Variable<String>(uid);
     map['routine_id'] = Variable<String>(routineId);
     map['exercise_id'] = Variable<String>(exerciseId);
+    map['content_json'] = Variable<String>(contentJson);
     map['position'] = Variable<int>(position);
     return map;
   }
@@ -1795,6 +1830,7 @@ class StoredRoutineExercise extends DataClass
       uid: Value(uid),
       routineId: Value(routineId),
       exerciseId: Value(exerciseId),
+      contentJson: Value(contentJson),
       position: Value(position),
     );
   }
@@ -1808,6 +1844,7 @@ class StoredRoutineExercise extends DataClass
       uid: serializer.fromJson<String>(json['uid']),
       routineId: serializer.fromJson<String>(json['routineId']),
       exerciseId: serializer.fromJson<String>(json['exerciseId']),
+      contentJson: serializer.fromJson<String>(json['contentJson']),
       position: serializer.fromJson<int>(json['position']),
     );
   }
@@ -1818,6 +1855,7 @@ class StoredRoutineExercise extends DataClass
       'uid': serializer.toJson<String>(uid),
       'routineId': serializer.toJson<String>(routineId),
       'exerciseId': serializer.toJson<String>(exerciseId),
+      'contentJson': serializer.toJson<String>(contentJson),
       'position': serializer.toJson<int>(position),
     };
   }
@@ -1826,11 +1864,13 @@ class StoredRoutineExercise extends DataClass
     String? uid,
     String? routineId,
     String? exerciseId,
+    String? contentJson,
     int? position,
   }) => StoredRoutineExercise(
     uid: uid ?? this.uid,
     routineId: routineId ?? this.routineId,
     exerciseId: exerciseId ?? this.exerciseId,
+    contentJson: contentJson ?? this.contentJson,
     position: position ?? this.position,
   );
   StoredRoutineExercise copyWithCompanion(RoutineExercisesCompanion data) {
@@ -1840,6 +1880,9 @@ class StoredRoutineExercise extends DataClass
       exerciseId: data.exerciseId.present
           ? data.exerciseId.value
           : this.exerciseId,
+      contentJson: data.contentJson.present
+          ? data.contentJson.value
+          : this.contentJson,
       position: data.position.present ? data.position.value : this.position,
     );
   }
@@ -1850,13 +1893,15 @@ class StoredRoutineExercise extends DataClass
           ..write('uid: $uid, ')
           ..write('routineId: $routineId, ')
           ..write('exerciseId: $exerciseId, ')
+          ..write('contentJson: $contentJson, ')
           ..write('position: $position')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(uid, routineId, exerciseId, position);
+  int get hashCode =>
+      Object.hash(uid, routineId, exerciseId, contentJson, position);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1864,6 +1909,7 @@ class StoredRoutineExercise extends DataClass
           other.uid == this.uid &&
           other.routineId == this.routineId &&
           other.exerciseId == this.exerciseId &&
+          other.contentJson == this.contentJson &&
           other.position == this.position);
 }
 
@@ -1871,12 +1917,14 @@ class RoutineExercisesCompanion extends UpdateCompanion<StoredRoutineExercise> {
   final Value<String> uid;
   final Value<String> routineId;
   final Value<String> exerciseId;
+  final Value<String> contentJson;
   final Value<int> position;
   final Value<int> rowid;
   const RoutineExercisesCompanion({
     this.uid = const Value.absent(),
     this.routineId = const Value.absent(),
     this.exerciseId = const Value.absent(),
+    this.contentJson = const Value.absent(),
     this.position = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1884,16 +1932,19 @@ class RoutineExercisesCompanion extends UpdateCompanion<StoredRoutineExercise> {
     required String uid,
     required String routineId,
     required String exerciseId,
+    required String contentJson,
     required int position,
     this.rowid = const Value.absent(),
   }) : uid = Value(uid),
        routineId = Value(routineId),
        exerciseId = Value(exerciseId),
+       contentJson = Value(contentJson),
        position = Value(position);
   static Insertable<StoredRoutineExercise> custom({
     Expression<String>? uid,
     Expression<String>? routineId,
     Expression<String>? exerciseId,
+    Expression<String>? contentJson,
     Expression<int>? position,
     Expression<int>? rowid,
   }) {
@@ -1901,6 +1952,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<StoredRoutineExercise> {
       if (uid != null) 'uid': uid,
       if (routineId != null) 'routine_id': routineId,
       if (exerciseId != null) 'exercise_id': exerciseId,
+      if (contentJson != null) 'content_json': contentJson,
       if (position != null) 'position': position,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1910,6 +1962,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<StoredRoutineExercise> {
     Value<String>? uid,
     Value<String>? routineId,
     Value<String>? exerciseId,
+    Value<String>? contentJson,
     Value<int>? position,
     Value<int>? rowid,
   }) {
@@ -1917,6 +1970,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<StoredRoutineExercise> {
       uid: uid ?? this.uid,
       routineId: routineId ?? this.routineId,
       exerciseId: exerciseId ?? this.exerciseId,
+      contentJson: contentJson ?? this.contentJson,
       position: position ?? this.position,
       rowid: rowid ?? this.rowid,
     );
@@ -1934,6 +1988,9 @@ class RoutineExercisesCompanion extends UpdateCompanion<StoredRoutineExercise> {
     if (exerciseId.present) {
       map['exercise_id'] = Variable<String>(exerciseId.value);
     }
+    if (contentJson.present) {
+      map['content_json'] = Variable<String>(contentJson.value);
+    }
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
@@ -1949,6 +2006,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<StoredRoutineExercise> {
           ..write('uid: $uid, ')
           ..write('routineId: $routineId, ')
           ..write('exerciseId: $exerciseId, ')
+          ..write('contentJson: $contentJson, ')
           ..write('position: $position, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -2925,6 +2983,7 @@ typedef $$RoutineExercisesTableCreateCompanionBuilder =
       required String uid,
       required String routineId,
       required String exerciseId,
+      required String contentJson,
       required int position,
       Value<int> rowid,
     });
@@ -2933,6 +2992,7 @@ typedef $$RoutineExercisesTableUpdateCompanionBuilder =
       Value<String> uid,
       Value<String> routineId,
       Value<String> exerciseId,
+      Value<String> contentJson,
       Value<int> position,
       Value<int> rowid,
     });
@@ -2958,6 +3018,11 @@ class $$RoutineExercisesTableFilterComposer
 
   ColumnFilters<String> get exerciseId => $composableBuilder(
     column: $table.exerciseId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentJson => $composableBuilder(
+    column: $table.contentJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2991,6 +3056,11 @@ class $$RoutineExercisesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get contentJson => $composableBuilder(
+    column: $table.contentJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get position => $composableBuilder(
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
@@ -3014,6 +3084,11 @@ class $$RoutineExercisesTableAnnotationComposer
 
   GeneratedColumn<String> get exerciseId => $composableBuilder(
     column: $table.exerciseId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get contentJson => $composableBuilder(
+    column: $table.contentJson,
     builder: (column) => column,
   );
 
@@ -3061,12 +3136,14 @@ class $$RoutineExercisesTableTableManager
                 Value<String> uid = const Value.absent(),
                 Value<String> routineId = const Value.absent(),
                 Value<String> exerciseId = const Value.absent(),
+                Value<String> contentJson = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutineExercisesCompanion(
                 uid: uid,
                 routineId: routineId,
                 exerciseId: exerciseId,
+                contentJson: contentJson,
                 position: position,
                 rowid: rowid,
               ),
@@ -3075,12 +3152,14 @@ class $$RoutineExercisesTableTableManager
                 required String uid,
                 required String routineId,
                 required String exerciseId,
+                required String contentJson,
                 required int position,
                 Value<int> rowid = const Value.absent(),
               }) => RoutineExercisesCompanion.insert(
                 uid: uid,
                 routineId: routineId,
                 exerciseId: exerciseId,
+                contentJson: contentJson,
                 position: position,
                 rowid: rowid,
               ),

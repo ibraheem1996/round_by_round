@@ -15,12 +15,25 @@ const deletedId = 'routine_ABCDEFGHIJKLMNOPQRST';
 const createdAt = { timestampValue: '2026-12-01T12:00:00Z' };
 const deletedAt = { timestampValue: '2026-12-02T12:00:00Z' };
 const string = (stringValue) => ({ stringValue });
-const exercises = (...ids) => ({ arrayValue: { values: ids.map(string) } });
+const set = (id, weight, reps) => ({
+  mapValue: {
+    fields: {
+      setId: string(id),
+      weightKg: { doubleValue: weight },
+      reps: { integerValue: String(reps) },
+      durationSeconds: { nullValue: null },
+    },
+  },
+});
+const exercise = (id, ...sets) => ({
+  mapValue: { fields: { exerciseId: string(id), sets: { arrayValue: { values: sets } } } },
+});
+const exercises = (...entries) => ({ arrayValue: { values: entries } });
 const live = {
   name: string('Strength'),
   createdAt,
   deletedAt: { nullValue: null },
-  exerciseIds: exercises(),
+  exercises: exercises(),
 };
 
 let owner;
@@ -87,22 +100,26 @@ test('validates IDs, full payload, name, timestamps and immutable creation time'
   await expectStatus(write(path, owner, { name: live.name, createdAt }), 403);
   await expectStatus(write(path, owner, { ...live, name: { stringValue: ' \t\n ' } }), 403);
   await expectStatus(write(path, owner, { ...live, deletedAt: string('bad') }), 403);
-  await expectStatus(write(path, owner, { ...live, exerciseIds: string('not a list') }), 403);
-  await expectStatus(write(path, owner, { ...live, exerciseIds: exercises('builtin:row', 'builtin:row') }), 403);
-  await expectStatus(write(path, owner, { ...live, deletedAt, exerciseIds: exercises('builtin:row') }), 403);
+  await expectStatus(write(path, owner, { ...live, exercises: string('not a list') }), 403);
+  await expectStatus(write(path, owner, { ...live, exercises: exercises(exercise('builtin:row'), exercise('builtin:row')) }), 403);
+  await expectStatus(write(path, owner, { ...live, deletedAt, exercises: exercises(exercise('builtin:row')) }), 403);
   await expectStatus(write(path, owner, { ...live, updatedAt: createdAt }, false), 403);
   await expectStatus(write(path, owner, { ...live, createdAt: deletedAt }), 403);
 });
 
 test('owner can write ordered content and a legacy-shaped write cannot erase it', async () => {
   const path = `${collection}/${id}`;
-  const orderedIds = exercises('builtin:row', 'custom_00000000000000000001');
-  await expectStatus(write(path, owner, { ...live, exerciseIds: orderedIds }), 200);
+  const ordered = exercises(
+    exercise('builtin:row', set('first', 12.375, 0), set('second', 24, 5)),
+    exercise('custom_00000000000000000001', set('third', 45, 8)),
+  );
+  await expectStatus(write(path, owner, { ...live, exercises: ordered }), 200);
   const response = await request(`/${path}`, owner);
   assert.equal(response.status, 200);
-  assert.deepEqual((await response.json()).fields.exerciseIds, orderedIds);
-  const { exerciseIds, ...legacyLive } = live;
+  assert.deepEqual((await response.json()).fields.exercises, ordered);
+  const { exercises: _, ...legacyLive } = live;
   await expectStatus(write(path, owner, legacyLive), 403);
+  await expectStatus(write(path, owner, { ...legacyLive, exerciseIds: ordered }), 403);
 });
 
 test('custom exercise activity and tracking are fixed from creation', async () => {
@@ -145,4 +162,20 @@ test('owner weight rules still accept a valid weight and reject an invalid one',
   const path = `users/${owner.localId}`;
   await expectStatus(write(path, owner, { bodyWeightKg: { doubleValue: 80.5 } }, false), 200);
   await expectStatus(write(path, owner, { bodyWeightKg: { doubleValue: 80.2 } }, false), 403);
+});
+
+test('stores a large planned routine as one document', async (context) => {
+  const path = `${collection}/routine_ZYXWVUTSRQPONMLKJIHG`;
+  const planned = Array.from({ length: 40 }, (_, exerciseIndex) => exercise(
+    `builtin:exercise_${exerciseIndex}`,
+    ...Array.from({ length: 10 }, (_, index) => set(
+      (exerciseIndex * 10 + index).toString(16).padStart(32, '0'), 22.125, index,
+    )),
+  ));
+  const document = { ...live, exercises: exercises(...planned) };
+  context.diagnostic(`Firestore REST fields JSON: ${Buffer.byteLength(JSON.stringify(document))} bytes`);
+  await expectStatus(write(path, owner, document), 200);
+  const response = await request(`/${path}`, owner);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).fields.exercises, document.exercises);
 });

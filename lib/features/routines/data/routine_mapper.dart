@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../core/storage/training_database.dart';
+import '../../exercises/domain/exercise_definition.dart';
+import '../domain/routine.dart';
 
 @lazySingleton
 final class RoutineMapper {
@@ -9,24 +13,70 @@ final class RoutineMapper {
   static final _exerciseIdPattern = RegExp(
     r'^(builtin:[a-z0-9_]+|custom_[A-Za-z0-9]{20})$',
   );
-  static const _requiredFields = {'name', 'createdAt', 'deletedAt'};
-  static const _allowedFields = {..._requiredFields, 'exerciseIds'};
+  static const _routineFields = {'name', 'createdAt', 'deletedAt', 'exercises'};
+  static const _exerciseFields = {'exerciseId', 'sets'};
+  static const _setFields = {'setId', 'weightKg', 'reps', 'durationSeconds'};
 
   bool isValidId(String routineId) {
     return routineId.length == 28 && _idPattern.hasMatch(routineId);
   }
 
-  bool hasValidExerciseIds(List<Object?> exerciseIds) {
-    return exerciseIds.toSet().length == exerciseIds.length &&
-        exerciseIds.every(
-          (exerciseId) =>
-              exerciseId is String && _exerciseIdPattern.hasMatch(exerciseId),
-        );
+  bool hasValidExercises({
+    required List<PlannedExercise> exercises,
+    required Map<String, ExerciseTrackingType> trackingTypes,
+  }) {
+    final exerciseIds = <String>{};
+    final setIds = <String>{};
+    for (final exercise in exercises) {
+      final exerciseId = exercise.exerciseId;
+      if (!_exerciseIdPattern.hasMatch(exerciseId) ||
+          !exerciseIds.add(exerciseId)) {
+        return false;
+      }
+
+      final allowedFields = trackingTypes[exerciseId]?.resistanceFields;
+      if (allowedFields?.isEmpty == true && exercise.sets.isNotEmpty) {
+        return false;
+      }
+
+      for (final set in exercise.sets) {
+        if (set.setId.trim().isEmpty || !setIds.add(set.setId)) return false;
+        for (final field in PlannedSetField.values) {
+          final value = set.valueFor(field);
+          if (value == null) continue;
+          if (!value.isFinite ||
+              value < 0 ||
+              (allowedFields != null && !allowedFields.contains(field))) {
+            return false;
+          }
+        }
+      }
+    }
+    return true;
+  }
+
+  String encodeStoredContent(PlannedExercise exercise) {
+    final sets = _encodeSets(exercise.sets);
+    return jsonEncode({'sets': sets});
+  }
+
+  PlannedExercise decodeStoredExercise(StoredRoutineExercise storedExercise) {
+    final content = jsonDecode(storedExercise.contentJson);
+    if (content is! Map ||
+        content.length != 1 ||
+        !content.containsKey('sets')) {
+      throw const FormatException('Invalid stored routine exercise');
+    }
+    final sets = _decodeSets(content['sets']);
+    if (sets == null) {
+      throw const FormatException('Invalid stored routine sets');
+    }
+    return PlannedExercise(exerciseId: storedExercise.exerciseId, sets: sets);
   }
 
   Map<String, Object?> toSyncPayload({
     required StoredRoutine routine,
-    required List<String> exerciseIds,
+    required List<PlannedExercise> exercises,
   }) {
     final deletedAt = routine.deletedAt;
     return {
@@ -35,34 +85,63 @@ final class RoutineMapper {
       'deletedAt': deletedAt == null
           ? null
           : _utcDateFromMicroseconds(deletedAt),
-      'exerciseIds': exerciseIds,
+      'exercises': [
+        for (final exercise in exercises)
+          {
+            'exerciseId': exercise.exerciseId,
+            'sets': _encodeSets(exercise.sets),
+          },
+      ],
     };
   }
 
-  ({RoutinesCompanion routine, List<String> exerciseIds})? decodeRemoteRoutine({
+  Future<({RoutinesCompanion routine, List<PlannedExercise> exercises})?>
+  decodeRemoteRoutine({
     required String uid,
     required String routineId,
     required Map<String, Object?> documentData,
-  }) {
+    required Future<Map<String, ExerciseTrackingType>> Function(
+      List<PlannedExercise> exercises,
+    )
+    readTrackingTypes,
+  }) async {
     if (!isValidId(routineId) ||
-        !_requiredFields.every(documentData.containsKey) ||
-        !documentData.keys.every(_allowedFields.contains)) {
+        documentData.length != _routineFields.length ||
+        !_routineFields.every(documentData.containsKey)) {
       return null;
     }
 
     final name = documentData['name'];
     final createdAt = documentData['createdAt'];
     final deletedAt = documentData['deletedAt'];
-    final exerciseIds = documentData.containsKey('exerciseIds')
-        ? documentData['exerciseIds']
-        : const <String>[];
+    final remoteExercises = documentData['exercises'];
     if (name is! String ||
         name.trim().isEmpty ||
         createdAt is! DateTime ||
         (deletedAt != null && deletedAt is! DateTime) ||
-        exerciseIds is! List<Object?> ||
-        !hasValidExerciseIds(exerciseIds) ||
-        (deletedAt != null && exerciseIds.isNotEmpty)) {
+        remoteExercises is! List<Object?> ||
+        (deletedAt != null && remoteExercises.isNotEmpty)) {
+      return null;
+    }
+
+    final exercises = <PlannedExercise>[];
+    for (final remoteExercise in remoteExercises) {
+      if (remoteExercise is! Map ||
+          remoteExercise.length != _exerciseFields.length ||
+          !_exerciseFields.every(remoteExercise.containsKey)) {
+        return null;
+      }
+      final exerciseId = remoteExercise['exerciseId'];
+      final sets = _decodeSets(remoteExercise['sets']);
+      if (exerciseId is! String || sets == null) return null;
+      exercises.add(PlannedExercise(exerciseId: exerciseId, sets: sets));
+    }
+
+    final trackingTypes = await readTrackingTypes(exercises);
+    if (!hasValidExercises(
+      exercises: exercises,
+      trackingTypes: trackingTypes,
+    )) {
       return null;
     }
 
@@ -73,10 +152,51 @@ final class RoutineMapper {
       createdAt: createdAt.microsecondsSinceEpoch,
       deletedAt: Value((deletedAt as DateTime?)?.microsecondsSinceEpoch),
     );
-    return (
-      routine: routine,
-      exerciseIds: List<String>.of(exerciseIds.cast<String>()),
-    );
+    return (routine: routine, exercises: exercises);
+  }
+
+  List<Map<String, Object?>> _encodeSets(List<PlannedSet> sets) {
+    return [
+      for (final set in sets)
+        {
+          'setId': set.setId,
+          'weightKg': set.weightKg,
+          'reps': set.reps,
+          'durationSeconds': set.durationSeconds,
+        },
+    ];
+  }
+
+  List<PlannedSet>? _decodeSets(Object? content) {
+    if (content is! List<Object?>) return null;
+
+    final sets = <PlannedSet>[];
+    for (final storedSet in content) {
+      if (storedSet is! Map ||
+          storedSet.length != _setFields.length ||
+          !_setFields.every(storedSet.containsKey)) {
+        return null;
+      }
+      final setId = storedSet['setId'];
+      final weightKg = storedSet['weightKg'];
+      final reps = storedSet['reps'];
+      final durationSeconds = storedSet['durationSeconds'];
+      if (setId is! String ||
+          (weightKg != null && weightKg is! num) ||
+          (reps != null && reps is! int) ||
+          (durationSeconds != null && durationSeconds is! int)) {
+        return null;
+      }
+      sets.add(
+        PlannedSet(
+          setId: setId,
+          weightKg: (weightKg as num?)?.toDouble(),
+          reps: reps as int?,
+          durationSeconds: durationSeconds as int?,
+        ),
+      );
+    }
+    return sets;
   }
 
   DateTime _utcDateFromMicroseconds(int microseconds) =>

@@ -10,6 +10,7 @@ class RoutineExercises extends Table {
   TextColumn get uid => text()();
   TextColumn get routineId => text()();
   TextColumn get exerciseId => text()();
+  TextColumn get contentJson => text()();
   IntColumn get position => integer()();
 
   @override

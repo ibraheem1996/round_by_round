@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
+import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/core/storage/training_database.dart';
 import 'package:round_by_round/core/sync/pending_changes_data_source.dart';
 import 'package:round_by_round/features/exercises/data/custom_exercise_local_data_source.dart';
@@ -16,6 +18,7 @@ import 'package:round_by_round/features/exercises/domain/exercise_definition.dar
 import '../../support/test_auth_gateway.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test(
     'locks tracking and activity for an exercise with no routine links',
     () async {
@@ -73,18 +76,26 @@ void main() {
     const otherUid = 'account-b';
     const firstExerciseId = 'builtin:barbell_bench_press';
     const lastExerciseId = 'builtin:treadmill_run';
+    const bench = PlannedExercise(
+      exerciseId: firstExerciseId,
+      sets: [PlannedSet(setId: 'bench', weightKg: 42.175, reps: 0)],
+    );
     final exercise = _exercise(storage.repository.newId(uid));
     final exerciseId = exercise.exerciseId;
     await storage.repository.save(uid, exercise, create: true);
     await storage.routines.create(
       uid: uid,
       name: 'Keep both',
-      exerciseIds: [firstExerciseId, exerciseId, lastExerciseId],
+      exercises: [
+        bench,
+        PlannedExercise(exerciseId: exerciseId),
+        PlannedExercise(exerciseId: lastExerciseId),
+      ],
     );
     await storage.routines.create(
       uid: uid,
       name: 'Now empty',
-      exerciseIds: [exerciseId],
+      exercises: [PlannedExercise(exerciseId: exerciseId)],
     );
 
     storage.auth.emitSession(otherUid);
@@ -92,7 +103,7 @@ void main() {
     await storage.routines.create(
       uid: otherUid,
       name: 'Other account',
-      exerciseIds: [exerciseId],
+      exercises: [PlannedExercise(exerciseId: exerciseId)],
     );
     storage.auth.emitSession(uid);
     final storedBefore = await storage.routines.watchAll(uid).first;
@@ -118,9 +129,9 @@ void main() {
     );
     await storage.repository.remove(uid, exerciseId);
     final savedRoutines = await storage.routines.watchAll(uid).first;
-    expect(savedRoutines.map((routine) => routine.exerciseIds), [
+    expect(savedRoutines.map((routine) => routine.exercises), [
       isEmpty,
-      [firstExerciseId, lastExerciseId],
+      [bench, const PlannedExercise(exerciseId: lastExerciseId)],
     ]);
     final changes = await storage.pending.readPendingChanges(uid, 32);
     final changesById = {
@@ -130,7 +141,21 @@ void main() {
       final change = changesById[routine.routineId]!;
       final payload = storage.pending.decodeDocumentData(change);
       expect(payload['name'], routine.name);
-      expect(payload['exerciseIds'], routine.exerciseIds);
+      expect(payload['exercises'], [
+        for (final exercise in routine.exercises)
+          {
+            'exerciseId': exercise.exerciseId,
+            'sets': [
+              for (final set in exercise.sets)
+                {
+                  'setId': set.setId,
+                  'weightKg': set.weightKg,
+                  'reps': set.reps,
+                  'durationSeconds': set.durationSeconds,
+                },
+            ],
+          },
+      ]);
     }
     expect(
       storage.pending.decodeDocumentData(changesById[exerciseId]!)['deletedAt'],
@@ -142,10 +167,9 @@ void main() {
 
     storage.auth.emitSession(otherUid);
     expect(await storage.repository.watchAll(otherUid).first, [exercise]);
-    expect(
-      (await storage.routines.watchAll(otherUid).first).single.exerciseIds,
-      [exerciseId],
-    );
+    expect((await storage.routines.watchAll(otherUid).first).single.exercises, [
+      PlannedExercise(exerciseId: exerciseId),
+    ]);
   });
 
   test('pull preserves missing definitions and repairs only queued edits when deletion arrives', () async {
@@ -155,23 +179,37 @@ void main() {
     const exerciseId = 'custom_00000000000000000001';
     const unknownExerciseId = 'custom_00000000000000000002';
     const builtInId = 'builtin:treadmill_run';
+    const unresolved = PlannedExercise(
+      exerciseId: unknownExerciseId,
+      sets: [PlannedSet(setId: 'unresolved-set', durationSeconds: 34)],
+    );
     const untouchedRoutineId = 'routine_00000000000000000001';
     const downloadedAfterDeletion = 'routine_00000000000000000002';
     final liveRoutine = {
       'name': 'Cloud',
       'createdAt': DateTime.utc(2026),
       'deletedAt': null,
-      'exerciseIds': [exerciseId, unknownExerciseId],
+      'exercises': [
+        {'exerciseId': exerciseId, 'sets': []},
+        {
+          'exerciseId': unknownExerciseId,
+          'sets': [
+            {
+              'setId': 'unresolved-set',
+              'weightKg': null,
+              'reps': null,
+              'durationSeconds': 34,
+            },
+          ],
+        },
+      ],
     };
-    final loadRoutineBeforeDefinition = storage.routineLocal.prepareIncoming(
-      uid,
-      untouchedRoutineId,
-      liveRoutine,
-    )!;
+    final loadRoutineBeforeDefinition = (await storage.routineLocal
+        .prepareIncoming(uid, untouchedRoutineId, liveRoutine))!;
     await storage.database.transaction(loadRoutineBeforeDefinition.apply);
-    expect((await storage.routines.get(uid, untouchedRoutineId))!.exerciseIds, [
-      exerciseId,
-      unknownExerciseId,
+    expect((await storage.routines.get(uid, untouchedRoutineId))!.exercises, [
+      PlannedExercise(exerciseId: exerciseId),
+      unresolved,
     ]);
     expect(await storage.repository.watchAll(uid).first, isEmpty);
 
@@ -198,12 +236,20 @@ void main() {
     await storage.routines.create(
       uid: uid,
       name: 'Pending name and order',
-      exerciseIds: [builtInId, exerciseId, unknownExerciseId],
+      exercises: [
+        PlannedExercise(exerciseId: builtInId),
+        PlannedExercise(exerciseId: exerciseId),
+        unresolved,
+      ],
     );
     await storage.routines.create(
       uid: uid,
       name: 'Blocked name and order',
-      exerciseIds: [unknownExerciseId, exerciseId, builtInId],
+      exercises: [
+        unresolved,
+        PlannedExercise(exerciseId: exerciseId),
+        PlannedExercise(exerciseId: builtInId),
+      ],
     );
     final requestsBefore = await storage.pending.readPendingChanges(uid, 32);
     final blockedChange = requestsBefore.singleWhere(
@@ -220,20 +266,20 @@ void main() {
     await storage.database.transaction(deleted.apply);
     await storage.database.transaction(loadRoutineBeforeDefinition.apply);
     await storage.database.transaction(incomingExercise.apply);
-    final staleRoutine = storage.routineLocal.prepareIncoming(
+    final staleRoutine = (await storage.routineLocal.prepareIncoming(
       uid,
       downloadedAfterDeletion,
       liveRoutine,
-    )!;
+    ))!;
     await storage.database.transaction(staleRoutine.apply);
 
     expect(await storage.repository.watchAll(uid).first, isEmpty);
-    expect((await storage.routines.get(uid, untouchedRoutineId))!.exerciseIds, [
-      unknownExerciseId,
+    expect((await storage.routines.get(uid, untouchedRoutineId))!.exercises, [
+      unresolved,
     ]);
     expect(
-      (await storage.routines.get(uid, downloadedAfterDeletion))!.exerciseIds,
-      [unknownExerciseId],
+      (await storage.routines.get(uid, downloadedAfterDeletion))!.exercises,
+      [unresolved],
     );
 
     final requestsAfter = await storage.database
@@ -245,12 +291,13 @@ void main() {
         (change) => change.documentId == oldChange.documentId,
       );
       final originalPayload = storage.pending.decodeDocumentData(oldChange);
-      final expectedIds = oldChange == blockedChange
-          ? [unknownExerciseId, builtInId]
-          : [builtInId, unknownExerciseId];
+      final originalExercises = originalPayload['exercises']! as List;
+      final remainingExercises = originalExercises.where(
+        (exercise) => (exercise as Map)['exerciseId'] != exerciseId,
+      );
       expect(storage.pending.decodeDocumentData(updatedChange), {
         ...originalPayload,
-        'exerciseIds': expectedIds,
+        'exercises': remainingExercises.toList(),
       });
       expect(updatedChange.revision, isNot(oldChange.revision));
       expect(
@@ -269,11 +316,18 @@ void main() {
       uid: uid,
       routineId: pendingChange.documentId,
       name: 'Saved from a stale draft',
-      exerciseIds: [exerciseId, unknownExerciseId, builtInId],
+      exercises: [
+        PlannedExercise(exerciseId: exerciseId),
+        unresolved,
+        PlannedExercise(exerciseId: builtInId),
+      ],
     );
     final saved = await storage.routines.get(uid, pendingChange.documentId);
     expect(saved!.name, 'Saved from a stale draft');
-    expect(saved.exerciseIds, [unknownExerciseId, builtInId]);
+    expect(saved.exercises, [
+      unresolved,
+      const PlannedExercise(exerciseId: builtInId),
+    ]);
   });
 
   test(
@@ -521,7 +575,12 @@ final class _Storage {
   _Storage(this.database) : pending = PendingChangesDataSource(database) {
     final mapper = CustomExerciseMapper();
     final routineMapper = RoutineMapper();
-    routineLocal = RoutineLocalDataSource(database, pending, routineMapper);
+    routineLocal = RoutineLocalDataSource(
+      database: database,
+      pending: pending,
+      mapper: routineMapper,
+      catalog: AssetExerciseCatalogRepository(),
+    );
     routines = DriftRoutineRepository(routineLocal, routineMapper, auth);
     local = CustomExerciseLocalDataSource(
       database: database,

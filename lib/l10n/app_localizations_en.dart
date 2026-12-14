@@ -398,12 +398,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routineReorderExercise => 'Reorder exercise';
 
   @override
-  String get routineMoveExerciseUp => 'Move up';
-
-  @override
-  String get routineMoveExerciseDown => 'Move down';
-
-  @override
   String get routineExerciseUnavailable => 'Exercise unavailable';
 
   @override
@@ -413,6 +407,63 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count exercises',
       one: '1 exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineReorderExercises => 'Reorder exercises';
+
+  @override
+  String get routineFinishReordering => 'Done';
+
+  @override
+  String get routineExpandExercise => 'Expand exercise';
+
+  @override
+  String get routineCollapseExercise => 'Collapse exercise';
+
+  @override
+  String get routineAddSet => 'Add set';
+
+  @override
+  String get routineRemoveSet => 'Remove set';
+
+  @override
+  String get routineWeightKg => 'Weight (kg)';
+
+  @override
+  String get routineAddedWeightKg => 'Added weight (kg)';
+
+  @override
+  String get routineAssistanceKg => 'Assistance (kg)';
+
+  @override
+  String get routineReps => 'Reps';
+
+  @override
+  String get routineDurationSeconds => 'Duration (s)';
+
+  @override
+  String get routineInvalidSetValue => 'Enter a valid nonnegative value.';
+
+  @override
+  String get routineEnterSetValue => 'Enter a number';
+
+  @override
+  String get routineClearSetValue => 'Clear value';
+
+  @override
+  String get routineApplySetValue => 'Apply';
+
+  @override
+  String routineSetCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count planned sets',
+      one: '1 planned set',
+      zero: 'No planned sets',
     );
     return '$_temp0';
   }

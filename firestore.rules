@@ -22,12 +22,12 @@ service cloud.firestore {
       match /routines/{routineId} {
         function validRoutine() {
           let routine = request.resource.data;
-          let fields = ['name', 'createdAt', 'deletedAt', 'updatedAt'];
-          let exerciseIds = routine.get('exerciseIds', []);
+          let fields = ['name', 'createdAt', 'deletedAt', 'updatedAt', 'exercises'];
           return routineId.matches('routine_[A-Za-z0-9]{20}')
-            && routine.keys().hasAll(fields) && routine.keys().hasOnly(fields.concat(['exerciseIds']))
-            && exerciseIds is list && exerciseIds.toSet().size() == exerciseIds.size()
-            && (routine.deletedAt == null || exerciseIds.size() == 0)
+            && routine.keys().hasAll(fields) && routine.keys().hasOnly(fields)
+            && routine.exercises is list
+            && routine.exercises.toSet().size() == routine.exercises.size()
+            && (routine.deletedAt == null || routine.exercises.size() == 0)
             && routine.name is string
             && routine.name.matches('(?s).*[^\\s\\p{Z}\\x{0085}\\x{FEFF}].*')
             && routine.createdAt is timestamp
@@ -37,20 +37,13 @@ service cloud.firestore {
 
         function validUpdate() {
           let changed = request.resource.data.diff(resource.data).affectedKeys();
-          let hasExercises = 'exerciseIds' in request.resource.data;
-          let hadExercises = 'exerciseIds' in resource.data;
-          return (!hadExercises || hasExercises) && (
-            (resource.data.deletedAt == null && hasExercises
-              && changed.hasOnly(['name', 'deletedAt', 'updatedAt', 'exerciseIds']))
-            || (resource.data.deletedAt != null && (
-              changed.hasOnly(['updatedAt'])
-              || (!hadExercises && changed.hasOnly(['updatedAt', 'exerciseIds']))
-            ))
-          );
+          return (resource.data.deletedAt == null
+            && changed.hasOnly(['name', 'deletedAt', 'updatedAt', 'exercises']))
+            || (resource.data.deletedAt != null && changed.hasOnly(['updatedAt']));
         }
 
         allow get, list: if isOwner();
-        allow create: if isOwner() && 'exerciseIds' in request.resource.data && validRoutine();
+        allow create: if isOwner() && validRoutine();
         allow update: if isOwner() && validRoutine() && validUpdate();
       }
 
