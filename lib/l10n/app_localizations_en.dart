@@ -430,13 +430,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routineRemoveSet => 'Remove set';
 
   @override
-  String get routineWeightKg => 'Weight (kg)';
+  String get routineWeight => 'Weight';
 
   @override
-  String get routineAddedWeightKg => 'Added weight (kg)';
+  String get routineAddedWeight => 'Added weight';
 
   @override
-  String get routineAssistanceKg => 'Assistance (kg)';
+  String get routineAssistance => 'Assistance';
 
   @override
   String get routineReps => 'Reps';

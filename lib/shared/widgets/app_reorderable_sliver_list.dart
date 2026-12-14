@@ -29,7 +29,8 @@ class AppReorderableSliverList extends StatelessWidget {
           index: index,
           child: PopupMenuButton<int>(
             tooltip: handleLabel,
-            icon: const Icon(Icons.drag_handle),
+            iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+            icon: const Icon(Icons.drag_handle, applyTextScaling: false),
             onSelected: (destination) => onReorder(index, destination),
             itemBuilder: (_) => [
               PopupMenuItem(

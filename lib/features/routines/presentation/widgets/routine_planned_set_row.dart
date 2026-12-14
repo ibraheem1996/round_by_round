@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/design_system/app_icon_sizes.dart';
+import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
+import '../../../../shared/design_system/app_text_scale_value.dart';
 import '../../../../shared/widgets/app_page_frame.dart';
 import '../../../../shared/widgets/app_safe_area.dart';
 import '../../../../shared/widgets/app_wheel_picker.dart';
@@ -65,20 +68,37 @@ class RoutinePlannedSetRow extends StatelessWidget {
     final numbers = NumberFormat.decimalPattern(
       Localizations.localeOf(context).toString(),
     )..maximumFractionDigits = 6;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final stringsByField = {
       PlannedSetField.weightKg: switch (trackingType) {
-        ExerciseTrackingType.assistedReps => strings.routineAssistanceKg,
+        ExerciseTrackingType.assistedReps => strings.routineAssistance,
         ExerciseTrackingType.bodyweightAddedReps ||
         ExerciseTrackingType.durationOptionalWeight =>
-          strings.routineAddedWeightKg,
-        _ => strings.routineWeightKg,
+          strings.routineAddedWeight,
+        _ => strings.routineWeight,
       },
       PlannedSetField.reps: strings.routineReps,
       PlannedSetField.durationSeconds: strings.routineDurationSeconds,
     };
+    const fieldRadius = BorderRadius.all(
+      Radius.circular(AppRadius.textFieldRadius),
+    );
+    final fieldStyle = TextButton.styleFrom(
+      backgroundColor: colors.surfaceContainerLow,
+      disabledBackgroundColor: colors.surfaceContainerLow,
+      foregroundColor: colors.onSurface,
+      shape: const RoundedRectangleBorder(borderRadius: fieldRadius),
+      minimumSize: const Size.fromHeight(kMinInteractiveDimension),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.relatedItemGap,
+        vertical: AppSpacing.compactItemGap,
+      ),
+    );
     final fields = [
       for (final field in trackingType.resistanceFields)
-        OutlinedButton(
+        TextButton(
+          style: fieldStyle,
           onPressed: isSaving
               ? null
               : () => _editValue(
@@ -87,56 +107,104 @@ class RoutinePlannedSetRow extends StatelessWidget {
                   label: stringsByField[field]!,
                 ),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.compactItemGap,
             children: [
-              Text(stringsByField[field]!, textAlign: TextAlign.center),
-              Text(switch (set.valueFor(field)) {
-                final value? => numbers.format(value),
-                null => '—',
-              }, style: context.appTypography.catalogCardTitle),
+              Text(
+                stringsByField[field]!,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall!.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              Text(
+                switch (set.valueFor(field)) {
+                  final value? => numbers.format(value),
+                  null => '—',
+                },
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall,
+              ),
             ],
           ),
         ),
     ];
-    // Match the row to the space left after the round number and delete action.
-    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    return Row(
-      children: [
-        Text(
-          numbers.format(position),
-          style: context.appTypography.supportingBody,
+    final textScale = AppTextScaleValue.scaleFactor(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: fieldRadius,
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(
+          start: AppSpacing.relatedItemGap,
+          top: AppSpacing.compactItemGap,
+          bottom: AppSpacing.compactItemGap,
         ),
-        const SizedBox(width: AppSpacing.compactItemGap),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 210 * textScale) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.compactItemGap,
-                  children: fields,
-                );
-              }
-              return Row(
-                spacing: AppSpacing.compactItemGap,
-                children: [for (final field in fields) Expanded(child: field)],
-              );
-            },
-          ),
+        child: Row(
+          children: [
+            DecoratedBox(
+              decoration: ShapeDecoration(
+                color: colors.surfaceContainerHigh,
+                shape: const StadiumBorder(),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.badgeHorizontalPadding,
+                  vertical: AppSpacing.compactItemGap,
+                ),
+                child: Text(
+                  numbers.format(position),
+                  style: theme.textTheme.labelMedium!.copyWith(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.relatedItemGap),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 210 * textScale),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (fields.length == 1 ||
+                          constraints.maxWidth < 186 * textScale) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSpacing.compactItemGap,
+                          children: fields,
+                        );
+                      }
+                      return Row(
+                        spacing: AppSpacing.compactItemGap,
+                        children: [
+                          for (final field in fields) Expanded(child: field),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: strings.routineRemoveSet,
+              color: colors.onSurfaceVariant,
+              iconSize: AppIconSizes.compactControl(context),
+              onPressed: isSaving
+                  ? null
+                  : () {
+                      context.read<RoutineEditorCubit>().removeSet(
+                        exerciseId: exerciseId,
+                        setId: set.setId,
+                      );
+                    },
+              icon: const Icon(Icons.close, applyTextScaling: false),
+            ),
+          ],
         ),
-        IconButton(
-          tooltip: strings.routineRemoveSet,
-          onPressed: isSaving
-              ? null
-              : () {
-                  context.read<RoutineEditorCubit>().removeSet(
-                    exerciseId: exerciseId,
-                    setId: set.setId,
-                  );
-                },
-          icon: const Icon(Icons.close),
-        ),
-      ],
+      ),
     );
   }
 }

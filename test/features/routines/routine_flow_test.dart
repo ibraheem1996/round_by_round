@@ -15,6 +15,8 @@ import 'package:round_by_round/features/routines/presentation/cubit/routine_edit
 import 'package:round_by_round/features/routines/presentation/routine_editor_page.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_card.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_exercises_section.dart';
+import 'package:round_by_round/shared/design_system/app_aspect_ratios.dart';
+import 'package:round_by_round/shared/widgets/app_exercise_thumbnail.dart';
 import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
 
 import '../../support/mock_device_orientation.dart';
@@ -184,7 +186,7 @@ void main() {
       await _tap(tester, find.text('Edit routine'));
       await tester.enterText(find.byType(TextFormField), 'Work in progress');
       expect(find.text('Exercise unavailable'), findsWidgets);
-      expect(find.text('Weight (kg)'), findsNothing);
+      expect(find.text('Weight'), findsNothing);
       expect(_exerciseTileOrder(tester), [exerciseId]);
 
       await customExercises.save('account-b', definition, create: true);
@@ -259,7 +261,13 @@ void main() {
       await _searchForExercise(tester, customName);
       await _tap(tester, find.byKey(const ValueKey(customId)));
       expect(find.text(customName), findsOneWidget);
-      await _tap(tester, find.text('Add exercise'));
+      final addExercise = find.text('Add exercise');
+      await tester.scrollUntilVisible(
+        addExercise,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tap(tester, addExercise);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(_exerciseTileOrder(tester), [benchId, customId]);
@@ -304,16 +312,9 @@ void main() {
       expect(_exerciseTileOrder(tester), [treadmillId, customId]);
       await _tap(tester, find.text('Done'));
       expect(routines.createCalls, 0);
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
       await _tap(tester, find.text('Reorder exercises'));
-      await _tap(tester, find.text('Done'));
-      await _tap(
-        tester,
-        find.descendant(
-          of: find.byKey(const ValueKey(treadmillId)),
-          matching: find.byIcon(Icons.drag_handle),
-        ),
-      );
-      expect(find.text('Done'), findsOneWidget);
+      expect(find.byIcon(Icons.drag_handle), findsWidgets);
       await _tap(tester, find.text('Done'));
 
       await _openExerciseMenu(tester, treadmillId);
@@ -382,6 +383,10 @@ void main() {
       await _tap(tester, find.text('تعديل الروتين'));
 
       final firstCard = find.byKey(ValueKey(exercises.first.exerciseId));
+      final thumbnail = find.descendant(
+        of: firstCard,
+        matching: find.byType(AppExerciseThumbnail),
+      );
       final fold = find.descendant(
         of: firstCard,
         matching: find.widgetWithIcon(IconButton, Icons.expand_less),
@@ -392,15 +397,64 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      await _tap(tester, fold);
-      final enter = find.descendant(
+      final menu = find.descendant(
         of: firstCard,
-        matching: find.byIcon(Icons.drag_handle),
+        matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
       );
-      await tester.ensureVisible(enter);
+      final foldBounds = tester.getRect(fold);
+      final menuBounds = tester.getRect(menu);
+      final thumbnailBounds = tester.getRect(thumbnail);
+      final exerciseName = definitions
+          .firstWhere(
+            (definition) => definition.exerciseId == exercises.first.exerciseId,
+          )
+          .displayName('ar');
+      final name = find.descendant(
+        of: firstCard,
+        matching: find.text(exerciseName),
+      );
+      final nameText = tester.widget<Text>(name);
+      expect(nameText.maxLines, 2);
+      expect(nameText.overflow, TextOverflow.ellipsis);
+      expect(tester.getCenter(name).dy, closeTo(foldBounds.center.dy, 0.01));
+      expect(thumbnailBounds.center.dy, closeTo(foldBounds.center.dy, 0.01));
+      expect(foldBounds.left, menuBounds.left);
+      expect(menuBounds.top, greaterThanOrEqualTo(foldBounds.bottom));
+      final cardSets = find.descendant(
+        of: firstCard,
+        matching: find.text('إضافة جولة'),
+      );
+      expect(cardSets, findsOneWidget);
+      await _tap(tester, fold);
+      expect(cardSets, findsNothing);
+      expect(menu.hitTestable(), findsOneWidget);
+      final expand = find.descendant(
+        of: firstCard,
+        matching: find.byIcon(Icons.expand_more),
+      );
+      expect(expand, findsOneWidget);
+      final thumbnailSize = tester.getSize(thumbnail);
+      expect(thumbnailSize.aspectRatio, AppAspectRatios.cardThumbnail);
+      final addExercise = find.widgetWithText(FilledButton, 'إضافة تمرين');
+      expect(addExercise.hitTestable(), findsNothing);
+      final scrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(addExercise, 300, scrollable: scrollable);
+      await tester.pumpAndSettle();
+      expect(addExercise.hitTestable(), findsOneWidget);
+
+      tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      final enter = find.widgetWithText(OutlinedButton, 'ترتيب التمارين');
+      await tester.scrollUntilVisible(enter, 120, scrollable: scrollable);
       await tester.pumpAndSettle();
       await _tap(tester, enter);
+      expect(addExercise, findsNothing);
       final done = find.widgetWithText(FilledButton, 'تم');
+      final visibleThumbnail = find
+          .byType(AppExerciseThumbnail)
+          .hitTestable()
+          .first;
+      expect(tester.getSize(visibleThumbnail), thumbnailSize);
       expect(done.hitTestable(), findsOneWidget);
       expect(find.text('إضافة جولة'), findsNothing);
       final donePosition = tester.getTopLeft(done);
@@ -413,19 +467,18 @@ void main() {
       await _tap(tester, done);
       expect(routines.routines.single.exercises, exercises);
 
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        firstCard,
-        -210,
+        expand,
+        120,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: firstCard,
-          matching: find.byIcon(Icons.expand_more),
-        ),
-        findsOneWidget,
-      );
+      expect(expand.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -443,8 +496,9 @@ void main() {
       await _searchForExercise(tester, 'Barbell Bench Press');
       await _tap(tester, find.byKey(const ValueKey(benchId)));
       await _tap(tester, find.text('Add set'));
-      final weightField = find.widgetWithText(OutlinedButton, 'Weight (kg)');
-      final repsField = find.widgetWithText(OutlinedButton, 'Reps');
+      expect(find.text('Weight and reps'), findsNothing);
+      final weightField = find.widgetWithText(TextButton, 'Weight');
+      final repsField = find.widgetWithText(TextButton, 'Reps');
 
       await _tap(tester, weightField.first);
       final wheel = tester.widget<AppWheelPicker>(find.byType(AppWheelPicker));
@@ -594,6 +648,7 @@ Future<void> _openExerciseMenu(WidgetTester tester, String exerciseId) async {
     of: tile,
     matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
   );
+  await tester.ensureVisible(menu);
   await _tap(tester, menu);
 }
 

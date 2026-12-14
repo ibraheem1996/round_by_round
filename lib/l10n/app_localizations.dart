@@ -837,23 +837,23 @@ abstract class AppLocalizations {
   /// **'Remove set'**
   String get routineRemoveSet;
 
-  /// No description provided for @routineWeightKg.
+  /// No description provided for @routineWeight.
   ///
   /// In en, this message translates to:
-  /// **'Weight (kg)'**
-  String get routineWeightKg;
+  /// **'Weight'**
+  String get routineWeight;
 
-  /// No description provided for @routineAddedWeightKg.
+  /// No description provided for @routineAddedWeight.
   ///
   /// In en, this message translates to:
-  /// **'Added weight (kg)'**
-  String get routineAddedWeightKg;
+  /// **'Added weight'**
+  String get routineAddedWeight;
 
-  /// No description provided for @routineAssistanceKg.
+  /// No description provided for @routineAssistance.
   ///
   /// In en, this message translates to:
-  /// **'Assistance (kg)'**
-  String get routineAssistanceKg;
+  /// **'Assistance'**
+  String get routineAssistance;
 
   /// No description provided for @routineReps.
   ///

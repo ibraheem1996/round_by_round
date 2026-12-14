@@ -435,13 +435,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get routineRemoveSet => 'حذف الجولة';
 
   @override
-  String get routineWeightKg => 'الوزن (كغ)';
+  String get routineWeight => 'الوزن';
 
   @override
-  String get routineAddedWeightKg => 'الوزن الإضافي (كغ)';
+  String get routineAddedWeight => 'الوزن الإضافي';
 
   @override
-  String get routineAssistanceKg => 'وزن المساعدة (كغ)';
+  String get routineAssistance => 'وزن المساعدة';
 
   @override
   String get routineReps => 'التكرارات';

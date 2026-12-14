@@ -308,7 +308,6 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
                             isSaving: isSaving,
                             isReordering: _isReordering,
                             collapsedExerciseIds: _collapsedExerciseIds,
-                            onAdd: _pickExercise,
                             onReplace: (exerciseId) =>
                                 _pickExercise(replacingExerciseId: exerciseId),
                             onRemove: (exerciseId) {
@@ -317,6 +316,39 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
                             },
                             onEnterReordering: _enterReordering,
                             onToggleCollapsed: _toggleCollapsed,
+                          ),
+                        if (!_isReordering && state is RoutineEditing)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.relatedItemGap,
+                              ),
+                              child: MediaQuery.withClampedTextScaling(
+                                maxScaleFactor:
+                                    AppTextScaleLimits.compactButton,
+                                child: FilledButton.icon(
+                                  onPressed: isSaving ? null : _pickExercise,
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(
+                                      kMinInteractiveDimension,
+                                    ),
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.all(
+                                        Radius.circular(
+                                          AppRadius.primaryButtonRadius,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  icon: Icon(
+                                    Icons.add,
+                                    size: AppIconSizes.buttonAction(context),
+                                    applyTextScaling: false,
+                                  ),
+                                  label: Text(strings.routineAddExercise),
+                                ),
+                              ),
+                            ),
                           ),
                       ],
                     ),
