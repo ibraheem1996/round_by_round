@@ -255,15 +255,64 @@ class _ExerciseCard extends StatelessWidget {
                   ),
                 ),
               if (canShowSets && !isCollapsed) ...[
-                for (final (index, set) in exercise.sets.indexed)
+                for (final (index, set) in exercise.sets.indexed) ...[
                   RoutinePlannedSetRow(
                     key: ValueKey(set.setId),
-                    exerciseId: exercise.exerciseId,
                     trackingType: trackingType,
-                    set: set,
+                    readValue: set.valueFor,
                     position: index + 1,
                     isSaving: isSaving,
+                    onValueChanged: (field, value) {
+                      context.read<RoutineEditorCubit>().changeSetValue(
+                        exerciseId: exercise.exerciseId,
+                        setId: set.setId,
+                        field: field,
+                        value: value,
+                      );
+                    },
+                    onRemove: () {
+                      context.read<RoutineEditorCubit>().removeSet(
+                        exerciseId: exercise.exerciseId,
+                        setId: set.setId,
+                      );
+                    },
+                    onAddDrop: () {
+                      context.read<RoutineEditorCubit>().addDrop(
+                        exerciseId: exercise.exerciseId,
+                        setId: set.setId,
+                      );
+                    },
                   ),
+                  for (final (dropIndex, drop) in set.drops.indexed)
+                    Padding(
+                      key: ValueKey((set.setId, drop.dropId)),
+                      padding: const EdgeInsetsDirectional.only(
+                        start: AppSpacing.relatedItemGap,
+                      ),
+                      child: RoutinePlannedSetRow(
+                        trackingType: trackingType,
+                        readValue: drop.valueFor,
+                        position: dropIndex + 1,
+                        isSaving: isSaving,
+                        onValueChanged: (field, value) {
+                          context.read<RoutineEditorCubit>().changeSetValue(
+                            exerciseId: exercise.exerciseId,
+                            setId: set.setId,
+                            dropId: drop.dropId,
+                            field: field,
+                            value: value,
+                          );
+                        },
+                        onRemove: () {
+                          context.read<RoutineEditorCubit>().removeDrop(
+                            exerciseId: exercise.exerciseId,
+                            setId: set.setId,
+                            dropId: drop.dropId,
+                          );
+                        },
+                      ),
+                    ),
+                ],
                 FilledButton.tonalIcon(
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.surfaceContainer,

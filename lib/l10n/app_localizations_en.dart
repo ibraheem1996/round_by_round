@@ -435,6 +435,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routineAddSet => 'Add set';
 
   @override
+  String get routineAddDrop => 'Add Drop';
+
+  @override
+  String get routineRemoveDrop => 'Remove Drop';
+
+  @override
+  String routineSetActions(int position) {
+    return 'Set $position options';
+  }
+
+  @override
   String get routineRemoveSet => 'Remove set';
 
   @override

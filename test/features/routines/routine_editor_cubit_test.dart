@@ -146,6 +146,65 @@ void main() {
     );
   }
 
+  test('copies Drop values once and only removes the requested entries', () {
+    final editor = RoutineEditorCubit(
+      const TestRoutineRepository(),
+      'account',
+      null,
+    );
+    addTearDown(editor.close);
+    const tracking = ExerciseTrackingType.durationDistance;
+    const exerciseId = 'treadmill';
+    editor.selectExercises(trackingTypesByExerciseId: {exerciseId: tracking});
+
+    List<PlannedSet> sets() {
+      return (editor.state as RoutineEditing).draft.exercises.single.sets;
+    }
+
+    final setId = sets().first.setId;
+    void editDuration({required int? seconds, String? dropId}) {
+      editor.changeSetValue(
+        exerciseId: exerciseId,
+        setId: setId,
+        field: PlannedSetField.durationSeconds,
+        value: seconds,
+        dropId: dropId,
+      );
+    }
+
+    editDuration(seconds: 185);
+    editor.addDrop(exerciseId: exerciseId, setId: setId);
+    final firstDrop = sets().first.drops.single;
+    expect(firstDrop.durationSeconds, 185);
+    expect(firstDrop.distanceMeters, isNull);
+
+    editDuration(seconds: null, dropId: firstDrop.dropId);
+    editor.addDrop(exerciseId: exerciseId, setId: setId);
+    final secondDrop = sets().first.drops.last;
+    expect(secondDrop.dropId, isNot(firstDrop.dropId));
+    expect(secondDrop.durationSeconds, isNull);
+
+    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+    expect(sets().last.durationSeconds, 185);
+    expect(sets().last.drops, isEmpty);
+
+    editDuration(seconds: 420);
+    editDuration(seconds: 600, dropId: firstDrop.dropId);
+    expect(sets().first.durationSeconds, 420);
+    expect(sets().last.durationSeconds, 420);
+    expect(sets().first.drops.map((drop) => drop.durationSeconds), [600, null]);
+
+    editor.removeDrop(
+      exerciseId: exerciseId,
+      setId: setId,
+      dropId: firstDrop.dropId,
+    );
+    expect(sets().first.drops, [secondDrop]);
+    final remainingSet = sets().last;
+    editor.removeSet(exerciseId: exerciseId, setId: setId);
+    expect(sets(), [remainingSet]);
+  });
+
   test(
     'saved equal values are independent and undo restores draft equality',
     () async {

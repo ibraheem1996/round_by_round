@@ -31,6 +31,7 @@ abstract class PlannedSet with _$PlannedSet {
     int? reps,
     int? durationSeconds,
     double? distanceMeters,
+    @Default([]) List<PlannedDrop> drops,
   }) = _PlannedSet;
 
   num? valueFor(PlannedSetField field) => switch (field) {
@@ -41,6 +42,39 @@ abstract class PlannedSet with _$PlannedSet {
   };
 
   PlannedSet withValue({required PlannedSetField field, required num? value}) {
+    return switch (field) {
+      PlannedSetField.weightKg => copyWith(weightKg: value?.toDouble()),
+      PlannedSetField.reps => copyWith(reps: value as int?),
+      PlannedSetField.durationSeconds => copyWith(
+        durationSeconds: value as int?,
+      ),
+      PlannedSetField.distanceMeters => copyWith(
+        distanceMeters: value?.toDouble(),
+      ),
+    };
+  }
+}
+
+@freezed
+abstract class PlannedDrop with _$PlannedDrop {
+  const PlannedDrop._();
+
+  const factory PlannedDrop({
+    required String dropId,
+    double? weightKg,
+    int? reps,
+    int? durationSeconds,
+    double? distanceMeters,
+  }) = _PlannedDrop;
+
+  num? valueFor(PlannedSetField field) => switch (field) {
+    PlannedSetField.weightKg => weightKg,
+    PlannedSetField.reps => reps,
+    PlannedSetField.durationSeconds => durationSeconds,
+    PlannedSetField.distanceMeters => distanceMeters,
+  };
+
+  PlannedDrop withValue({required PlannedSetField field, required num? value}) {
     return switch (field) {
       PlannedSetField.weightKg => copyWith(weightKg: value?.toDouble()),
       PlannedSetField.reps => copyWith(reps: value as int?),

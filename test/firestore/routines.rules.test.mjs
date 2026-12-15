@@ -149,6 +149,35 @@ test('owner can update phase-three content with cardio rounds and restore exact 
   assert.deepEqual((await response.json()).fields.exercises, mixed);
 });
 
+test('owner can add ordered Drops to an existing cardio round', async () => {
+  const path = `${collection}/routine_ABCDEFGHIJ0123456789`;
+  const cardio = set('cardio-set', null, null);
+  cardio.mapValue.fields.weightKg = { nullValue: null };
+  cardio.mapValue.fields.reps = { nullValue: null };
+  cardio.mapValue.fields.durationSeconds = { integerValue: '90' };
+  const legacy = exercises(exercise('builtin:treadmill_run', cardio));
+  await expectStatus(write(path, owner, { ...live, exercises: legacy }), 200);
+
+  const drops = [1234.56789, 2468.97531].map((distance, index) => ({
+    mapValue: {
+      fields: {
+        dropId: string(`drop-${index}`),
+        weightKg: { nullValue: null },
+        reps: { nullValue: null },
+        durationSeconds: { nullValue: null },
+        distanceMeters: { doubleValue: distance },
+      },
+    },
+  }));
+  cardio.mapValue.fields.drops = { arrayValue: { values: drops } };
+  const withDrops = exercises(exercise('builtin:treadmill_run', cardio));
+  await expectStatus(write(path, other, { ...live, exercises: withDrops }), 403);
+  await expectStatus(write(path, owner, { ...live, exercises: withDrops }), 200);
+  const response = await request(`/${path}`, owner);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).fields.exercises, withDrops);
+});
+
 test('custom exercise activity and tracking are fixed from creation', async () => {
   const path = `users/${owner.localId}/customExercises/custom_00000000000000000001`;
   const exercise = {

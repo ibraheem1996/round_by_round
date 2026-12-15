@@ -33,7 +33,14 @@ void main() {
     const treadmillRun = PlannedExercise(
       exerciseId: 'builtin:treadmill_run',
       sets: [
-        PlannedSet(setId: 'exact-distance', distanceMeters: 1234.56789),
+        PlannedSet(
+          setId: 'exact-distance',
+          distanceMeters: 1234.56789,
+          drops: [
+            PlannedDrop(dropId: 'first-drop', distanceMeters: 2345.67891),
+            PlannedDrop(dropId: 'second-drop', durationSeconds: 0),
+          ],
+        ),
         PlannedSet(setId: 'zero-duration', durationSeconds: 0),
         PlannedSet(setId: 'zero-distance', distanceMeters: 0),
       ],
@@ -115,6 +122,21 @@ void main() {
               'reps': null,
               'durationSeconds': null,
               'distanceMeters': 1234.56789,
+              'drops': [
+                {
+                  'dropId': 'first-drop',
+                  'weightKg': null,
+                  'reps': null,
+                  'durationSeconds': null,
+                  'distanceMeters': 2345.67891,
+                },
+                {
+                  'dropId': 'second-drop',
+                  'weightKg': null,
+                  'reps': null,
+                  'durationSeconds': 0,
+                },
+              ],
             },
             {
               'setId': 'zero-duration',
@@ -323,6 +345,89 @@ void main() {
     expect(await storage.repository.watchAll(_uid).first, isEmpty);
     expect(await storage.outbox.readPendingChanges(_uid, 32), isEmpty);
   });
+
+  test(
+    'rejects invalid Drop values, duplicate identities and nested Drops',
+    () async {
+      final storage = _Storage(TrainingDatabase(NativeDatabase.memory()));
+      addTearDown(storage.database.close);
+      const exerciseId = 'builtin:treadmill_run';
+      const routineId = 'routine_00000000000000000001';
+      const validDrop = PlannedDrop(dropId: 'drop', distanceMeters: 1200);
+      for (final drops in [
+        [validDrop, validDrop],
+        [validDrop.copyWith(reps: 12)],
+        [validDrop.copyWith(distanceMeters: double.nan)],
+        [validDrop.copyWith(durationSeconds: -1)],
+      ]) {
+        await expectLater(
+          storage.repository.create(
+            uid: _uid,
+            name: 'Invalid Drop',
+            exercises: [
+              PlannedExercise(
+                exerciseId: exerciseId,
+                sets: [PlannedSet(setId: 'set', drops: drops)],
+              ),
+            ],
+          ),
+          throwsArgumentError,
+        );
+      }
+
+      const storedDrop = {
+        'dropId': 'drop',
+        'weightKg': null,
+        'reps': null,
+        'durationSeconds': null,
+        'distanceMeters': 1200,
+      };
+      for (final drops in [
+        null,
+        [
+          storedDrop,
+          {...storedDrop, 'distanceMeters': 4200},
+        ],
+        [
+          {...storedDrop, 'distanceMeters': double.infinity},
+        ],
+        [
+          {...storedDrop, 'reps': 12},
+        ],
+        [
+          {...storedDrop, 'durationSeconds': 1.25},
+        ],
+        [
+          {...storedDrop, 'drops': []},
+        ],
+      ]) {
+        expect(
+          await storage.local.prepareIncoming(_uid, routineId, {
+            'name': 'Invalid Drop',
+            'createdAt': DateTime.utc(2026),
+            'deletedAt': null,
+            'exercises': [
+              {
+                'exerciseId': exerciseId,
+                'sets': [
+                  {
+                    'setId': 'set',
+                    'weightKg': null,
+                    'reps': null,
+                    'durationSeconds': null,
+                    'drops': drops,
+                  },
+                ],
+              },
+            ],
+          }),
+          isNull,
+        );
+      }
+      expect(await storage.repository.watchAll(_uid).first, isEmpty);
+      expect(await storage.outbox.readPendingChanges(_uid, 32), isEmpty);
+    },
+  );
 
   test(
     'applies a valid remote tombstone without enqueueing or reviving it',

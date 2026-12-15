@@ -423,7 +423,7 @@ void main() {
     },
   );
 
-  testWidgets('pushes and restores mixed and cardio-only routines', (
+  testWidgets('pushes and restores Drops in mixed and cardio-only routines', (
     tester,
   ) async {
     final catalog = AssetExerciseCatalogRepository();
@@ -434,12 +434,23 @@ void main() {
     const collection = RoutineLocalDataSource.collection;
     const strength = PlannedExercise(
       exerciseId: 'builtin:barbell_bench_press',
-      sets: [PlannedSet(setId: 'strength', weightKg: 16, reps: 3)],
+      sets: [
+        PlannedSet(
+          setId: 'strength',
+          weightKg: 16,
+          reps: 3,
+          drops: [PlannedDrop(dropId: 'strength-drop', weightKg: 25, reps: 3)],
+        ),
+      ],
     );
     const cardio = PlannedExercise(
       exerciseId: 'builtin:treadmill_run',
       sets: [
-        PlannedSet(setId: 'distance', distanceMeters: 5432.125),
+        PlannedSet(
+          setId: 'distance',
+          distanceMeters: 5432.125,
+          drops: [PlannedDrop(dropId: 'cardio-drop', distanceMeters: 5500.125)],
+        ),
         PlannedSet(setId: 'duration', durationSeconds: 95),
       ],
     );

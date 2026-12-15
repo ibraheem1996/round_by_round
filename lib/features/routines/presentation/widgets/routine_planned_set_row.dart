@@ -1,4 +1,3 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
@@ -9,24 +8,26 @@ import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_value.dart';
 import '../../../../shared/widgets/app_numeric_value_sheet.dart';
 import '../../../exercises/domain/exercise_definition.dart';
-import '../../domain/routine.dart';
-import '../cubit/routine_editor_cubit.dart';
 
 class RoutinePlannedSetRow extends StatelessWidget {
   const RoutinePlannedSetRow({
-    required this.exerciseId,
     required this.trackingType,
-    required this.set,
+    required this.readValue,
     required this.position,
     required this.isSaving,
+    required this.onValueChanged,
+    required this.onRemove,
+    this.onAddDrop,
     super.key,
   });
 
-  final String exerciseId;
   final ExerciseTrackingType trackingType;
-  final PlannedSet set;
+  final num? Function(PlannedSetField field) readValue;
   final int position;
   final bool isSaving;
+  final void Function(PlannedSetField field, num? value) onValueChanged;
+  final VoidCallback onRemove;
+  final VoidCallback? onAddDrop;
 
   static const _metersPerKilometer = 1000;
   static const _maximumKilometers = double.maxFinite / _metersPerKilometer;
@@ -38,7 +39,7 @@ class RoutinePlannedSetRow extends StatelessWidget {
   }
 
   num? _displayValue(PlannedSetField field) {
-    final value = set.valueFor(field);
+    final value = readValue(field);
     if (field == PlannedSetField.distanceMeters && value != null) {
       return value / _metersPerKilometer;
     }
@@ -50,19 +51,14 @@ class RoutinePlannedSetRow extends StatelessWidget {
     required PlannedSetField field,
     required String label,
   }) async {
-    final editor = context.read<RoutineEditorCubit>();
     final isDistance = field == PlannedSetField.distanceMeters;
     void changeValue(num? value) {
-      if (!context.mounted || editor.isClosed) return;
+      if (!context.mounted) return;
 
-      editor.changeSetValue(
-        exerciseId: exerciseId,
-        setId: set.setId,
-        field: field,
-        value: isDistance && value != null
-            ? value * _metersPerKilometer
-            : value,
-      );
+      final storedValue = isDistance && value != null
+          ? value * _metersPerKilometer
+          : value;
+      onValueChanged(field, storedValue);
     }
 
     await showModalBottomSheet<void>(
@@ -71,7 +67,7 @@ class RoutinePlannedSetRow extends StatelessWidget {
       builder: (_) {
         if (_usesMinutesSeconds(field)) {
           return AppDurationValueSheet(
-            initialSeconds: set.durationSeconds,
+            initialSeconds: readValue(field) as int?,
             onChanged: changeValue,
           );
         }
@@ -182,9 +178,11 @@ class RoutinePlannedSetRow extends StatelessWidget {
         ),
     ];
     final textScale = AppTextScaleValue.scaleFactor(context);
+    final isDrop = onAddDrop == null;
+    final positionLabel = numbers.format(position);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surfaceContainer,
+        color: isDrop ? colors.surface : colors.surfaceContainer,
         borderRadius: fieldRadius,
       ),
       child: Padding(
@@ -195,25 +193,42 @@ class RoutinePlannedSetRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            DecoratedBox(
-              decoration: ShapeDecoration(
-                color: colors.surfaceContainerHigh,
-                shape: const StadiumBorder(),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.badgeHorizontalPadding,
-                  vertical: AppSpacing.compactItemGap,
-                ),
-                child: Text(
-                  numbers.format(position),
-                  style: theme.textTheme.labelMedium!.copyWith(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
+            if (onAddDrop case final addDrop?)
+              PopupMenuButton<_SetAction>(
+                enabled: !isSaving,
+                tooltip: strings.routineSetActions(position),
+                onSelected: (_) => addDrop(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: _SetAction.addDrop,
+                    child: Text(strings.routineAddDrop),
+                  ),
+                ],
+                child: Container(
+                  constraints: const BoxConstraints(
+                    minWidth: kMinInteractiveDimension,
+                    minHeight: kMinInteractiveDimension,
+                  ),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.badgeHorizontalPadding,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: colors.surfaceContainerHigh,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    positionLabel,
+                    style: theme.textTheme.labelMedium,
                   ),
                 ),
+              )
+            else
+              Text(
+                'D$positionLabel',
+                textDirection: TextDirection.ltr,
+                style: theme.textTheme.labelMedium,
               ),
-            ),
             const SizedBox(width: AppSpacing.relatedItemGap),
             Expanded(
               child: Center(
@@ -241,17 +256,12 @@ class RoutinePlannedSetRow extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: strings.routineRemoveSet,
+              tooltip: isDrop
+                  ? strings.routineRemoveDrop
+                  : strings.routineRemoveSet,
               color: colors.onSurfaceVariant,
               iconSize: AppIconSizes.compactControl(context),
-              onPressed: isSaving
-                  ? null
-                  : () {
-                      context.read<RoutineEditorCubit>().removeSet(
-                        exerciseId: exerciseId,
-                        setId: set.setId,
-                      );
-                    },
+              onPressed: isSaving ? null : onRemove,
               icon: const Icon(Icons.close, applyTextScaling: false),
             ),
           ],
@@ -260,3 +270,5 @@ class RoutinePlannedSetRow extends StatelessWidget {
     );
   }
 }
+
+enum _SetAction { addDrop }

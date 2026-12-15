@@ -181,7 +181,9 @@ void main() {
       final routineCard = find.byKey(const ValueKey(routineId));
       final menu = find.descendant(
         of: routineCard,
-        matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is PopupMenuButton && widget.tooltip == null,
+        ),
       );
       await _tap(tester, menu);
       await _tap(tester, find.text('Edit routine'));
@@ -348,7 +350,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_exerciseTileOrder(tester), [customId, treadmillId]);
 
-      await _openExerciseMenu(tester, treadmillId);
+      await _tap(tester, dragHandle);
       await _tap(tester, find.text('Move up'));
       expect(_exerciseTileOrder(tester), [treadmillId, customId]);
       await _tap(tester, find.text('Done'));
@@ -419,7 +421,11 @@ void main() {
       await _openWorkout(tester, routines, language: 'ar');
       await _tap(
         tester,
-        find.byWidgetPredicate((widget) => widget is PopupMenuButton).first,
+        find
+            .byWidgetPredicate(
+              (widget) => widget is PopupMenuButton && widget.tooltip == null,
+            )
+            .first,
       );
       await _tap(tester, find.text('تعديل الروتين'));
 
@@ -440,7 +446,9 @@ void main() {
       await tester.pumpAndSettle();
       final menu = find.descendant(
         of: firstCard,
-        matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is PopupMenuButton && widget.tooltip == null,
+        ),
       );
       final foldBounds = tester.getRect(fold);
       final menuBounds = tester.getRect(menu);
@@ -761,6 +769,24 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
+    final setMenu = find.byTooltip('خيارات الجولة 1');
+    for (var index = 0; index < 2; index++) {
+      await tester.ensureVisible(setMenu);
+      await tester.pumpAndSettle();
+      await _tap(tester, setMenu);
+      await _tap(tester, find.text('إضافة Drop'));
+    }
+    expect(draftSet().drops.map((drop) => drop.durationSeconds), [754, 754]);
+    expect(find.textContaining(RegExp(r'^D[٢2]$')), findsOneWidget);
+
+    final firstDropRemove = find.byTooltip('حذف Drop').first;
+    await tester.ensureVisible(firstDropRemove);
+    await tester.pumpAndSettle();
+    await _tap(tester, firstDropRemove);
+    expect(find.textContaining(RegExp(r'^D[٢2]$')), findsNothing);
+    expect(find.textContaining(RegExp(r'^D[١1]$')), findsOneWidget);
+    final retainedDrop = draftSet().drops.single;
+
     tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position
@@ -773,6 +799,7 @@ void main() {
         setId: 'cardio-set',
         durationSeconds: 754,
         distanceMeters: 1.23456789 * 1000,
+        drops: [retainedDrop],
       ),
     );
     expect(tester.takeException(), isNull);
@@ -876,7 +903,9 @@ Future<void> _openExerciseMenu(WidgetTester tester, String exerciseId) async {
   final tile = find.byKey(ValueKey(exerciseId));
   final menu = find.descendant(
     of: tile,
-    matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+    matching: find.byWidgetPredicate(
+      (widget) => widget is PopupMenuButton && widget.tooltip == null,
+    ),
   );
   await tester.ensureVisible(menu);
   await _tap(tester, menu);

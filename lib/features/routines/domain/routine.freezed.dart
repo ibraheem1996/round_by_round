@@ -564,7 +564,7 @@ as List<PlannedSet>,
 /// @nodoc
 mixin _$PlannedSet {
 
- String get setId; double? get weightKg; int? get reps; int? get durationSeconds; double? get distanceMeters;
+ String get setId; double? get weightKg; int? get reps; int? get durationSeconds; double? get distanceMeters; List<PlannedDrop> get drops;
 /// Create a copy of PlannedSet
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -576,20 +576,20 @@ $PlannedSetCopyWith<PlannedSet> get copyWith => _$PlannedSetCopyWithImpl<Planned
 @override
 bool operator ==(Object other) {
   final _this = this as PlannedSet;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlannedSet&&(identical(other.setId, _this.setId) || other.setId == _this.setId)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.reps, _this.reps) || other.reps == _this.reps)&&(identical(other.durationSeconds, _this.durationSeconds) || other.durationSeconds == _this.durationSeconds)&&(identical(other.distanceMeters, _this.distanceMeters) || other.distanceMeters == _this.distanceMeters));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlannedSet&&(identical(other.setId, _this.setId) || other.setId == _this.setId)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.reps, _this.reps) || other.reps == _this.reps)&&(identical(other.durationSeconds, _this.durationSeconds) || other.durationSeconds == _this.durationSeconds)&&(identical(other.distanceMeters, _this.distanceMeters) || other.distanceMeters == _this.distanceMeters)&&const DeepCollectionEquality().equals(other.drops, _this.drops));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PlannedSet;
-  return Object.hash(runtimeType,_this.setId,_this.weightKg,_this.reps,_this.durationSeconds,_this.distanceMeters);
+  return Object.hash(runtimeType,_this.setId,_this.weightKg,_this.reps,_this.durationSeconds,_this.distanceMeters,const DeepCollectionEquality().hash(_this.drops));
 }
 
 @override
 String toString() {
   final _this = this as PlannedSet;
-  return 'PlannedSet(setId: ${_this.setId}, weightKg: ${_this.weightKg}, reps: ${_this.reps}, durationSeconds: ${_this.durationSeconds}, distanceMeters: ${_this.distanceMeters})';
+  return 'PlannedSet(setId: ${_this.setId}, weightKg: ${_this.weightKg}, reps: ${_this.reps}, durationSeconds: ${_this.durationSeconds}, distanceMeters: ${_this.distanceMeters}, drops: ${_this.drops})';
 }
 
 
@@ -600,7 +600,7 @@ abstract mixin class $PlannedSetCopyWith<$Res>  {
   factory $PlannedSetCopyWith(PlannedSet value, $Res Function(PlannedSet) _then) = _$PlannedSetCopyWithImpl;
 @useResult
 $Res call({
- String setId, double? weightKg, int? reps, int? durationSeconds, double? distanceMeters
+ String setId, double? weightKg, int? reps, int? durationSeconds, double? distanceMeters, List<PlannedDrop> drops
 });
 
 
@@ -617,14 +617,15 @@ class _$PlannedSetCopyWithImpl<$Res>
 
 /// Create a copy of PlannedSet
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? setId = null,Object? weightKg = freezed,Object? reps = freezed,Object? durationSeconds = freezed,Object? distanceMeters = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? setId = null,Object? weightKg = freezed,Object? reps = freezed,Object? durationSeconds = freezed,Object? distanceMeters = freezed,Object? drops = null,}) {
   return _then(PlannedSet(
 setId: null == setId ? _self.setId : setId // ignore: cast_nullable_to_non_nullable
 as String,weightKg: freezed == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
 as double?,reps: freezed == reps ? _self.reps : reps // ignore: cast_nullable_to_non_nullable
 as int?,durationSeconds: freezed == durationSeconds ? _self.durationSeconds : durationSeconds // ignore: cast_nullable_to_non_nullable
 as int?,distanceMeters: freezed == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
-as double?,
+as double?,drops: null == drops ? _self.drops : drops // ignore: cast_nullable_to_non_nullable
+as List<PlannedDrop>,
   ));
 }
 
@@ -709,10 +710,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String setId,  double? weightKg,  int? reps,  int? durationSeconds,  double? distanceMeters)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String setId,  double? weightKg,  int? reps,  int? durationSeconds,  double? distanceMeters,  List<PlannedDrop> drops)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlannedSet() when $default != null:
-return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters);case _:
+return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters,_that.drops);case _:
   return orElse();
 
 }
@@ -730,10 +731,10 @@ return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String setId,  double? weightKg,  int? reps,  int? durationSeconds,  double? distanceMeters)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String setId,  double? weightKg,  int? reps,  int? durationSeconds,  double? distanceMeters,  List<PlannedDrop> drops)  $default,) {final _that = this;
 switch (_that) {
 case _PlannedSet():
-return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters);case _:
+return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters,_that.drops);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -750,10 +751,10 @@ return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String setId,  double? weightKg,  int? reps,  int? durationSeconds,  double? distanceMeters)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String setId,  double? weightKg,  int? reps,  int? durationSeconds,  double? distanceMeters,  List<PlannedDrop> drops)?  $default,) {final _that = this;
 switch (_that) {
 case _PlannedSet() when $default != null:
-return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters);case _:
+return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters,_that.drops);case _:
   return null;
 
 }
@@ -765,7 +766,7 @@ return $default(_that.setId,_that.weightKg,_that.reps,_that.durationSeconds,_tha
 
 
 class _PlannedSet extends PlannedSet {
-  const _PlannedSet({required this.setId, this.weightKg, this.reps, this.durationSeconds, this.distanceMeters}): super._();
+  const _PlannedSet({required this.setId, this.weightKg, this.reps, this.durationSeconds, this.distanceMeters,  List<PlannedDrop> drops = const []}): _drops = drops,super._();
   
 
 @override final  String setId;
@@ -773,6 +774,13 @@ class _PlannedSet extends PlannedSet {
 @override final  int? reps;
 @override final  int? durationSeconds;
 @override final  double? distanceMeters;
+ final  List<PlannedDrop> _drops;
+@override@JsonKey() List<PlannedDrop> get drops {
+  if (_drops is EqualUnmodifiableListView) return _drops;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_drops);
+}
+
 
 /// Create a copy of PlannedSet
 /// with the given fields replaced by the non-null parameter values.
@@ -784,18 +792,18 @@ _$PlannedSetCopyWith<_PlannedSet> get copyWith => __$PlannedSetCopyWithImpl<_Pla
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlannedSet&&(identical(other.setId, setId) || other.setId == setId)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.reps, reps) || other.reps == reps)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&(identical(other.distanceMeters, distanceMeters) || other.distanceMeters == distanceMeters));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlannedSet&&(identical(other.setId, setId) || other.setId == setId)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.reps, reps) || other.reps == reps)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&(identical(other.distanceMeters, distanceMeters) || other.distanceMeters == distanceMeters)&&const DeepCollectionEquality().equals(other.drops, _drops));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,setId,weightKg,reps,durationSeconds,distanceMeters);
+    return Object.hash(runtimeType,setId,weightKg,reps,durationSeconds,distanceMeters,const DeepCollectionEquality().hash(_drops));
 }
 
 @override
 String toString() {
-    return 'PlannedSet(setId: $setId, weightKg: $weightKg, reps: $reps, durationSeconds: $durationSeconds, distanceMeters: $distanceMeters)';
+    return 'PlannedSet(setId: $setId, weightKg: $weightKg, reps: $reps, durationSeconds: $durationSeconds, distanceMeters: $distanceMeters, drops: $drops)';
 }
 
 
@@ -806,7 +814,7 @@ abstract mixin class _$PlannedSetCopyWith<$Res> implements $PlannedSetCopyWith<$
   factory _$PlannedSetCopyWith(_PlannedSet value, $Res Function(_PlannedSet) _then) = __$PlannedSetCopyWithImpl;
 @override @useResult
 $Res call({
- String setId, double? weightKg, int? reps, int? durationSeconds, double? distanceMeters
+ String setId, double? weightKg, int? reps, int? durationSeconds, double? distanceMeters, List<PlannedDrop> drops
 });
 
 
@@ -823,9 +831,286 @@ class __$PlannedSetCopyWithImpl<$Res>
 
 /// Create a copy of PlannedSet
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? setId = null,Object? weightKg = freezed,Object? reps = freezed,Object? durationSeconds = freezed,Object? distanceMeters = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? setId = null,Object? weightKg = freezed,Object? reps = freezed,Object? durationSeconds = freezed,Object? distanceMeters = freezed,Object? drops = null,}) {
   return _then(_PlannedSet(
 setId: null == setId ? _self.setId : setId // ignore: cast_nullable_to_non_nullable
+as String,weightKg: freezed == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
+as double?,reps: freezed == reps ? _self.reps : reps // ignore: cast_nullable_to_non_nullable
+as int?,durationSeconds: freezed == durationSeconds ? _self.durationSeconds : durationSeconds // ignore: cast_nullable_to_non_nullable
+as int?,distanceMeters: freezed == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
+as double?,drops: null == drops ? _self._drops : drops // ignore: cast_nullable_to_non_nullable
+as List<PlannedDrop>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$PlannedDrop {
+
+ String get dropId; double? get weightKg; int? get reps; int? get durationSeconds; double? get distanceMeters;
+/// Create a copy of PlannedDrop
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PlannedDropCopyWith<PlannedDrop> get copyWith => _$PlannedDropCopyWithImpl<PlannedDrop>(this as PlannedDrop, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PlannedDrop;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlannedDrop&&(identical(other.dropId, _this.dropId) || other.dropId == _this.dropId)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.reps, _this.reps) || other.reps == _this.reps)&&(identical(other.durationSeconds, _this.durationSeconds) || other.durationSeconds == _this.durationSeconds)&&(identical(other.distanceMeters, _this.distanceMeters) || other.distanceMeters == _this.distanceMeters));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as PlannedDrop;
+  return Object.hash(runtimeType,_this.dropId,_this.weightKg,_this.reps,_this.durationSeconds,_this.distanceMeters);
+}
+
+@override
+String toString() {
+  final _this = this as PlannedDrop;
+  return 'PlannedDrop(dropId: ${_this.dropId}, weightKg: ${_this.weightKg}, reps: ${_this.reps}, durationSeconds: ${_this.durationSeconds}, distanceMeters: ${_this.distanceMeters})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PlannedDropCopyWith<$Res>  {
+  factory $PlannedDropCopyWith(PlannedDrop value, $Res Function(PlannedDrop) _then) = _$PlannedDropCopyWithImpl;
+@useResult
+$Res call({
+ String dropId, double? weightKg, int? reps, int? durationSeconds, double? distanceMeters
+});
+
+
+
+
+}
+/// @nodoc
+class _$PlannedDropCopyWithImpl<$Res>
+    implements $PlannedDropCopyWith<$Res> {
+  _$PlannedDropCopyWithImpl(this._self, this._then);
+
+  final PlannedDrop _self;
+  final $Res Function(PlannedDrop) _then;
+
+/// Create a copy of PlannedDrop
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? dropId = null,Object? weightKg = freezed,Object? reps = freezed,Object? durationSeconds = freezed,Object? distanceMeters = freezed,}) {
+  return _then(PlannedDrop(
+dropId: null == dropId ? _self.dropId : dropId // ignore: cast_nullable_to_non_nullable
+as String,weightKg: freezed == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
+as double?,reps: freezed == reps ? _self.reps : reps // ignore: cast_nullable_to_non_nullable
+as int?,durationSeconds: freezed == durationSeconds ? _self.durationSeconds : durationSeconds // ignore: cast_nullable_to_non_nullable
+as int?,distanceMeters: freezed == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
+as double?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PlannedDrop].
+extension PlannedDropPatterns on PlannedDrop {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PlannedDrop value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PlannedDrop() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PlannedDrop value)  $default,){
+final _that = this;
+switch (_that) {
+case _PlannedDrop():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PlannedDrop value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PlannedDrop() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String dropId,  double? weightKg,  int? reps,  int? durationSeconds,  double? distanceMeters)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PlannedDrop() when $default != null:
+return $default(_that.dropId,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String dropId,  double? weightKg,  int? reps,  int? durationSeconds,  double? distanceMeters)  $default,) {final _that = this;
+switch (_that) {
+case _PlannedDrop():
+return $default(_that.dropId,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String dropId,  double? weightKg,  int? reps,  int? durationSeconds,  double? distanceMeters)?  $default,) {final _that = this;
+switch (_that) {
+case _PlannedDrop() when $default != null:
+return $default(_that.dropId,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _PlannedDrop extends PlannedDrop {
+  const _PlannedDrop({required this.dropId, this.weightKg, this.reps, this.durationSeconds, this.distanceMeters}): super._();
+  
+
+@override final  String dropId;
+@override final  double? weightKg;
+@override final  int? reps;
+@override final  int? durationSeconds;
+@override final  double? distanceMeters;
+
+/// Create a copy of PlannedDrop
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PlannedDropCopyWith<_PlannedDrop> get copyWith => __$PlannedDropCopyWithImpl<_PlannedDrop>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlannedDrop&&(identical(other.dropId, dropId) || other.dropId == dropId)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.reps, reps) || other.reps == reps)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&(identical(other.distanceMeters, distanceMeters) || other.distanceMeters == distanceMeters));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,dropId,weightKg,reps,durationSeconds,distanceMeters);
+}
+
+@override
+String toString() {
+    return 'PlannedDrop(dropId: $dropId, weightKg: $weightKg, reps: $reps, durationSeconds: $durationSeconds, distanceMeters: $distanceMeters)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PlannedDropCopyWith<$Res> implements $PlannedDropCopyWith<$Res> {
+  factory _$PlannedDropCopyWith(_PlannedDrop value, $Res Function(_PlannedDrop) _then) = __$PlannedDropCopyWithImpl;
+@override @useResult
+$Res call({
+ String dropId, double? weightKg, int? reps, int? durationSeconds, double? distanceMeters
+});
+
+
+
+
+}
+/// @nodoc
+class __$PlannedDropCopyWithImpl<$Res>
+    implements _$PlannedDropCopyWith<$Res> {
+  __$PlannedDropCopyWithImpl(this._self, this._then);
+
+  final _PlannedDrop _self;
+  final $Res Function(_PlannedDrop) _then;
+
+/// Create a copy of PlannedDrop
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? dropId = null,Object? weightKg = freezed,Object? reps = freezed,Object? durationSeconds = freezed,Object? distanceMeters = freezed,}) {
+  return _then(_PlannedDrop(
+dropId: null == dropId ? _self.dropId : dropId // ignore: cast_nullable_to_non_nullable
 as String,weightKg: freezed == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
 as double?,reps: freezed == reps ? _self.reps : reps // ignore: cast_nullable_to_non_nullable
 as int?,durationSeconds: freezed == durationSeconds ? _self.durationSeconds : durationSeconds // ignore: cast_nullable_to_non_nullable

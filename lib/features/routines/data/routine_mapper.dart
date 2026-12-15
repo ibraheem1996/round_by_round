@@ -15,13 +15,11 @@ final class RoutineMapper {
   );
   static const _routineFields = {'name', 'createdAt', 'deletedAt', 'exercises'};
   static const _exerciseFields = {'exerciseId', 'sets'};
-  static const _requiredSetFields = {
-    'setId',
-    'weightKg',
-    'reps',
-    'durationSeconds',
-  };
-  static const _setFields = {..._requiredSetFields, 'distanceMeters'};
+  static const _requiredValueFields = {'weightKg', 'reps', 'durationSeconds'};
+  static const _requiredSetFields = {'setId', ..._requiredValueFields};
+  static const _setFields = {..._requiredSetFields, 'distanceMeters', 'drops'};
+  static const _requiredDropFields = {'dropId', ..._requiredValueFields};
+  static const _dropFields = {..._requiredDropFields, 'distanceMeters'};
 
   bool isValidId(String routineId) {
     return routineId.length == 28 && _idPattern.hasMatch(routineId);
@@ -33,6 +31,7 @@ final class RoutineMapper {
   }) {
     final exerciseIds = <String>{};
     final setIds = <String>{};
+    final dropIds = <String>{};
     for (final exercise in exercises) {
       final exerciseId = exercise.exerciseId;
       if (!_exerciseIdPattern.hasMatch(exerciseId) ||
@@ -43,16 +42,40 @@ final class RoutineMapper {
       final allowedFields = trackingTypes[exerciseId]?.setFields;
 
       for (final set in exercise.sets) {
-        if (set.setId.trim().isEmpty || !setIds.add(set.setId)) return false;
-        for (final field in PlannedSetField.values) {
-          final value = set.valueFor(field);
-          if (value == null) continue;
-          if (!value.isFinite ||
-              value < 0 ||
-              (allowedFields != null && !allowedFields.contains(field))) {
+        if (set.setId.trim().isEmpty ||
+            !setIds.add(set.setId) ||
+            !_hasValidValues(
+              readValue: set.valueFor,
+              allowedFields: allowedFields,
+            )) {
+          return false;
+        }
+        for (final drop in set.drops) {
+          if (drop.dropId.trim().isEmpty ||
+              !dropIds.add(drop.dropId) ||
+              !_hasValidValues(
+                readValue: drop.valueFor,
+                allowedFields: allowedFields,
+              )) {
             return false;
           }
         }
+      }
+    }
+    return true;
+  }
+
+  bool _hasValidValues({
+    required num? Function(PlannedSetField) readValue,
+    required List<PlannedSetField>? allowedFields,
+  }) {
+    for (final field in PlannedSetField.values) {
+      final value = readValue(field);
+      if (value == null) continue;
+      if (!value.isFinite ||
+          value < 0 ||
+          (allowedFields != null && !allowedFields.contains(field))) {
+        return false;
       }
     }
     return true;
@@ -163,12 +186,23 @@ final class RoutineMapper {
       for (final set in sets)
         {
           'setId': set.setId,
-          'weightKg': set.weightKg,
-          'reps': set.reps,
-          'durationSeconds': set.durationSeconds,
-          'distanceMeters': ?set.distanceMeters,
+          ..._encodeValues(set.valueFor),
+          if (set.drops.isNotEmpty)
+            'drops': [
+              for (final drop in set.drops)
+                {'dropId': drop.dropId, ..._encodeValues(drop.valueFor)},
+            ],
         },
     ];
+  }
+
+  Map<String, num?> _encodeValues(num? Function(PlannedSetField) readValue) {
+    return {
+      'weightKg': readValue(PlannedSetField.weightKg),
+      'reps': readValue(PlannedSetField.reps),
+      'durationSeconds': readValue(PlannedSetField.durationSeconds),
+      'distanceMeters': ?readValue(PlannedSetField.distanceMeters),
+    };
   }
 
   List<PlannedSet>? _decodeSets(Object? content) {
@@ -181,29 +215,75 @@ final class RoutineMapper {
           !storedSet.keys.every(_setFields.contains)) {
         return null;
       }
+
       final setId = storedSet['setId'];
-      final weightKg = storedSet['weightKg'];
-      final reps = storedSet['reps'];
-      final durationSeconds = storedSet['durationSeconds'];
-      final distanceMeters = storedSet['distanceMeters'];
-      if (setId is! String ||
-          (weightKg != null && weightKg is! num) ||
-          (reps != null && reps is! int) ||
-          (durationSeconds != null && durationSeconds is! int) ||
-          (distanceMeters != null && distanceMeters is! num)) {
-        return null;
-      }
+      final values = _decodeValues(storedSet);
+      final drops = storedSet.containsKey('drops')
+          ? _decodeDrops(storedSet['drops'])
+          : const <PlannedDrop>[];
+      if (setId is! String || values == null || drops == null) return null;
+
       sets.add(
         PlannedSet(
           setId: setId,
-          weightKg: (weightKg as num?)?.toDouble(),
-          reps: reps as int?,
-          durationSeconds: durationSeconds as int?,
-          distanceMeters: (distanceMeters as num?)?.toDouble(),
+          weightKg: values.weightKg,
+          reps: values.reps,
+          durationSeconds: values.durationSeconds,
+          distanceMeters: values.distanceMeters,
+          drops: drops,
         ),
       );
     }
     return sets;
+  }
+
+  List<PlannedDrop>? _decodeDrops(Object? content) {
+    if (content is! List<Object?>) return null;
+
+    final drops = <PlannedDrop>[];
+    for (final storedDrop in content) {
+      if (storedDrop is! Map ||
+          !_requiredDropFields.every(storedDrop.containsKey) ||
+          !storedDrop.keys.every(_dropFields.contains)) {
+        return null;
+      }
+
+      final dropId = storedDrop['dropId'];
+      final values = _decodeValues(storedDrop);
+      if (dropId is! String || values == null) return null;
+
+      drops.add(
+        PlannedDrop(
+          dropId: dropId,
+          weightKg: values.weightKg,
+          reps: values.reps,
+          durationSeconds: values.durationSeconds,
+          distanceMeters: values.distanceMeters,
+        ),
+      );
+    }
+    return drops;
+  }
+
+  ({double? weightKg, int? reps, int? durationSeconds, double? distanceMeters})?
+  _decodeValues(Map<Object?, Object?> storedValues) {
+    final weightKg = storedValues['weightKg'];
+    final reps = storedValues['reps'];
+    final durationSeconds = storedValues['durationSeconds'];
+    final distanceMeters = storedValues['distanceMeters'];
+    if ((weightKg != null && weightKg is! num) ||
+        (reps != null && reps is! int) ||
+        (durationSeconds != null && durationSeconds is! int) ||
+        (distanceMeters != null && distanceMeters is! num)) {
+      return null;
+    }
+
+    return (
+      weightKg: (weightKg as num?)?.toDouble(),
+      reps: reps as int?,
+      durationSeconds: durationSeconds as int?,
+      distanceMeters: (distanceMeters as num?)?.toDouble(),
+    );
   }
 
   DateTime _utcDateFromMicroseconds(int microseconds) =>

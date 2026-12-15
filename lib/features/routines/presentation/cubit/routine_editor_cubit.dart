@@ -178,6 +178,7 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     required String setId,
     required PlannedSetField field,
     required num? value,
+    String? dropId,
   }) {
     if (value != null && (!value.isFinite || value < 0)) return;
 
@@ -187,7 +188,20 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
         final index = sets.indexWhere((set) => set.setId == setId);
         if (index < 0) return;
 
-        sets[index] = sets[index].withValue(field: field, value: value);
+        final set = sets[index];
+        if (dropId != null) {
+          final drops = [...set.drops];
+          final dropIndex = drops.indexWhere((drop) => drop.dropId == dropId);
+          if (dropIndex < 0) return;
+          drops[dropIndex] = drops[dropIndex].withValue(
+            field: field,
+            value: value,
+          );
+          sets[index] = set.copyWith(drops: drops);
+          return;
+        }
+
+        sets[index] = set.withValue(field: field, value: value);
         final autofilledFields = _autofillByExerciseId[exerciseId];
         if (index > 0) {
           autofilledFields?.remove(field);
@@ -203,12 +217,66 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     );
   }
 
+  void addDrop({required String exerciseId, required String setId}) {
+    _editDrops(
+      exerciseId: exerciseId,
+      setId: setId,
+      edit: (set) {
+        final dropId = _newSetEntryId();
+        final previous = set.drops.lastOrNull;
+        final drop =
+            previous?.copyWith(dropId: dropId) ??
+            PlannedDrop(
+              dropId: dropId,
+              weightKg: set.weightKg,
+              reps: set.reps,
+              durationSeconds: set.durationSeconds,
+              distanceMeters: set.distanceMeters,
+            );
+        return [...set.drops, drop];
+      },
+    );
+  }
+
+  void removeDrop({
+    required String exerciseId,
+    required String setId,
+    required String dropId,
+  }) {
+    _editDrops(
+      exerciseId: exerciseId,
+      setId: setId,
+      edit: (set) => [
+        for (final drop in set.drops)
+          if (drop.dropId != dropId) drop,
+      ],
+    );
+  }
+
+  void _editDrops({
+    required String exerciseId,
+    required String setId,
+    required List<PlannedDrop> Function(PlannedSet set) edit,
+  }) {
+    _editSets(
+      exerciseId: exerciseId,
+      edit: (sets) {
+        final index = sets.indexWhere((set) => set.setId == setId);
+        if (index < 0) return;
+
+        final set = sets[index];
+        final drops = edit(set);
+        sets[index] = set.copyWith(drops: drops);
+      },
+    );
+  }
+
   void _editSets({
     required String exerciseId,
     required void Function(List<PlannedSet> sets) edit,
   }) {
     final current = state;
-    if (current is! RoutineEditing || isSaving) return;
+    if (isClosed || current is! RoutineEditing || isSaving) return;
     final exercises = [...current.draft.exercises];
     final position = exercises.indexWhere(
       (exercise) => exercise.exerciseId == exerciseId,
@@ -223,11 +291,16 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
   }
 
   PlannedSet _newSet({PlannedSet? copying}) {
-    final setId = List.generate(
+    final setId = _newSetEntryId();
+    return copying?.copyWith(setId: setId, drops: []) ??
+        PlannedSet(setId: setId);
+  }
+
+  String _newSetEntryId() {
+    return List.generate(
       16,
       (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
-    return copying?.copyWith(setId: setId) ?? PlannedSet(setId: setId);
   }
 
   Future<void> save() async {

@@ -843,6 +843,24 @@ abstract class AppLocalizations {
   /// **'Add set'**
   String get routineAddSet;
 
+  /// No description provided for @routineAddDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Drop'**
+  String get routineAddDrop;
+
+  /// No description provided for @routineRemoveDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Drop'**
+  String get routineRemoveDrop;
+
+  /// No description provided for @routineSetActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {position} options'**
+  String routineSetActions(int position);
+
   /// No description provided for @routineRemoveSet.
   ///
   /// In en, this message translates to:

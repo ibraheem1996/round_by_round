@@ -440,6 +440,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get routineAddSet => 'إضافة جولة';
 
   @override
+  String get routineAddDrop => 'إضافة Drop';
+
+  @override
+  String get routineRemoveDrop => 'حذف Drop';
+
+  @override
+  String routineSetActions(int position) {
+    return 'خيارات الجولة $position';
+  }
+
+  @override
   String get routineRemoveSet => 'حذف الجولة';
 
   @override

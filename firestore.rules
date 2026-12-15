@@ -22,7 +22,7 @@ service cloud.firestore {
       match /routines/{routineId} {
         function validOrderedExercises(exercises) {
           // Both strength and cardio use sets. RoutineMapper validates each
-          // nested set, including the optional distanceMeters field.
+          // nested set, including optional distanceMeters and drops.
           return exercises is list
             && exercises.toSet().size() == exercises.size();
         }

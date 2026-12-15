@@ -175,6 +175,14 @@
   "routineExpandExercise": "Expand exercise",
   "routineCollapseExercise": "Collapse exercise",
   "routineAddSet": "Add set",
+  "routineAddDrop": "Add Drop",
+  "routineRemoveDrop": "Remove Drop",
+  "routineSetActions": "Set {position} options",
+  "@routineSetActions": {
+    "placeholders": {
+      "position": {"type": "int"}
+    }
+  },
   "routineRemoveSet": "Remove set",
   "routineWeight": "Weight",
   "routineAddedWeight": "Added weight",
