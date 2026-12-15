@@ -110,14 +110,11 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     final selectedExercises = <PlannedExercise>[];
     for (final MapEntry(key: exerciseId, value: trackingType)
         in trackingTypesByExerciseId.entries) {
-      final fields = trackingType.resistanceFields;
+      final fields = trackingType.setFields;
       selectedExercises.add(
-        PlannedExercise(
-          exerciseId: exerciseId,
-          sets: [if (fields.isNotEmpty) _newSet()],
-        ),
+        PlannedExercise(exerciseId: exerciseId, sets: [_newSet()]),
       );
-      if (fields.isNotEmpty) _autofillByExerciseId[exerciseId] = fields.toSet();
+      _autofillByExerciseId[exerciseId] = fields.toSet();
     }
     if (replacingExerciseId == null) {
       exercises.addAll(selectedExercises);
@@ -152,8 +149,7 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     required String exerciseId,
     required ExerciseTrackingType trackingType,
   }) {
-    final fields = trackingType.resistanceFields;
-    if (fields.isEmpty) return;
+    final fields = trackingType.setFields;
 
     _editSets(
       exerciseId: exerciseId,
@@ -183,6 +179,8 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
     required PlannedSetField field,
     required num? value,
   }) {
+    if (value != null && (!value.isFinite || value < 0)) return;
+
     _editSets(
       exerciseId: exerciseId,
       edit: (sets) {

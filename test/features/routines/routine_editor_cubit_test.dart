@@ -7,7 +7,7 @@ import 'package:round_by_round/features/routines/presentation/cubit/routine_edit
 import '../../support/test_routine_repository.dart';
 
 void main() {
-  test('only new resistance choices start with an empty set', () async {
+  test('all new and replacement exercises start with one empty set', () async {
     final editor = RoutineEditorCubit(
       const TestRoutineRepository(),
       'account',
@@ -28,17 +28,18 @@ void main() {
       1,
       1,
       1,
-      0,
-      0,
+      1,
+      1,
     ]);
     final sets = exercises.expand((exercise) => exercise.sets).toList();
-    expect(sets.map((set) => set.setId).toSet(), hasLength(5));
+    expect(sets.map((set) => set.setId).toSet(), hasLength(7));
     expect(
       sets.every(
         (set) =>
             set.weightKg == null &&
             set.reps == null &&
-            set.durationSeconds == null,
+            set.durationSeconds == null &&
+            set.distanceMeters == null,
       ),
       isTrue,
     );
@@ -59,68 +60,91 @@ void main() {
     );
     final replacement = (editor.state as RoutineEditing).draft.exercises.first;
     expect(replacement.exerciseId, ExerciseTrackingType.duration.name);
-    expect(replacement.sets, isEmpty);
+    final replacementSet = replacement.sets.single;
+    expect(replacementSet, PlannedSet(setId: replacementSet.setId));
   });
 
-  test('autofill is independent by field, resets after zero, and copies the last set', () async {
-    final editor = RoutineEditorCubit(
-      const TestRoutineRepository(),
-      'account',
-      null,
+  for (final (tracking, firstField, secondField) in [
+    (
+      ExerciseTrackingType.weightReps,
+      PlannedSetField.weightKg,
+      PlannedSetField.reps,
+    ),
+    (
+      ExerciseTrackingType.durationDistance,
+      PlannedSetField.distanceMeters,
+      PlannedSetField.durationSeconds,
+    ),
+  ]) {
+    test(
+      '${tracking.name} autofill is independent, resets after zero, and copies the last set',
+      () async {
+        final editor = RoutineEditorCubit(
+          const TestRoutineRepository(),
+          'account',
+          null,
+        );
+        addTearDown(editor.close);
+        const exerciseId = 'bench';
+        editor.selectExercises(
+          trackingTypesByExerciseId: {exerciseId: tracking, 'row': tracking},
+        );
+
+        List<PlannedSet> sets() => (editor.state as RoutineEditing)
+            .draft
+            .exercises
+            .singleWhere((exercise) => exercise.exerciseId == exerciseId)
+            .sets;
+        void edit({
+          required int index,
+          required PlannedSetField field,
+          required num? value,
+        }) {
+          editor.changeSetValue(
+            exerciseId: exerciseId,
+            setId: sets()[index].setId,
+            field: field,
+            value: value,
+          );
+        }
+
+        editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+        editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+        final originalIds = sets().map((set) => set.setId).toList();
+        edit(index: 0, field: firstField, value: 13.125);
+        edit(index: 1, field: firstField, value: 0);
+        edit(index: 0, field: firstField, value: null);
+        edit(index: 0, field: secondField, value: 5);
+        expect(sets().map((set) => set.valueFor(firstField)), [
+          null,
+          0,
+          13.125,
+        ]);
+        expect(sets().map((set) => set.valueFor(secondField)), [5, 5, 5]);
+
+        edit(index: 2, field: firstField, value: null);
+        editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+        expect(sets().last.valueFor(firstField), isNull);
+        expect(sets().last.valueFor(secondField), 5);
+        expect(sets().take(3).map((set) => set.setId), originalIds);
+        expect(originalIds, isNot(contains(sets().last.setId)));
+        expect(
+          (editor.state as RoutineEditing).draft.exercises[1].sets.single
+              .valueFor(secondField),
+          isNull,
+        );
+
+        for (final set in sets()) {
+          editor.removeSet(exerciseId: exerciseId, setId: set.setId);
+        }
+        expect(sets(), isEmpty);
+        editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+        editor.addSet(exerciseId: exerciseId, trackingType: tracking);
+        edit(index: 0, field: firstField, value: 2.75);
+        expect(sets().map((set) => set.valueFor(firstField)), [2.75, 2.75]);
+      },
     );
-    addTearDown(editor.close);
-    const tracking = ExerciseTrackingType.weightReps;
-    const exerciseId = 'bench';
-    editor.selectExercises(
-      trackingTypesByExerciseId: {exerciseId: tracking, 'row': tracking},
-    );
-
-    List<PlannedSet> sets() => (editor.state as RoutineEditing).draft.exercises
-        .singleWhere((exercise) => exercise.exerciseId == exerciseId)
-        .sets;
-    void edit({
-      required int index,
-      required PlannedSetField field,
-      required num? value,
-    }) {
-      editor.changeSetValue(
-        exerciseId: exerciseId,
-        setId: sets()[index].setId,
-        field: field,
-        value: value,
-      );
-    }
-
-    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
-    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
-    final originalIds = sets().map((set) => set.setId).toList();
-    edit(index: 0, field: PlannedSetField.weightKg, value: 13.125);
-    edit(index: 1, field: PlannedSetField.weightKg, value: 0);
-    edit(index: 0, field: PlannedSetField.weightKg, value: null);
-    edit(index: 0, field: PlannedSetField.reps, value: 5);
-    expect(sets().map((set) => set.weightKg), [null, 0, 13.125]);
-    expect(sets().map((set) => set.reps), [5, 5, 5]);
-
-    edit(index: 2, field: PlannedSetField.weightKg, value: null);
-    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
-    expect(sets().last.weightKg, isNull);
-    expect(sets().last.reps, 5);
-    expect(sets().take(3).map((set) => set.setId), originalIds);
-    expect(originalIds, isNot(contains(sets().last.setId)));
-    expect(
-      (editor.state as RoutineEditing).draft.exercises[1].sets.single.reps,
-      isNull,
-    );
-
-    for (final set in sets()) {
-      editor.removeSet(exerciseId: exerciseId, setId: set.setId);
-    }
-    expect(sets(), isEmpty);
-    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
-    editor.addSet(exerciseId: exerciseId, trackingType: tracking);
-    edit(index: 0, field: PlannedSetField.weightKg, value: 2.75);
-    expect(sets().map((set) => set.weightKg), [2.75, 2.75]);
-  });
+  }
 
   test(
     'saved equal values are independent and undo restores draft equality',

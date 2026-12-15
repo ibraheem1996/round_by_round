@@ -458,6 +458,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get routineDurationSeconds => 'المدة (ث)';
 
   @override
+  String get routineDistance => 'المسافة (كم)';
+
+  @override
+  String get routineCardioDuration => 'المدة';
+
+  @override
+  String get durationMinutes => 'الدقائق';
+
+  @override
+  String get durationSeconds => 'الثواني';
+
+  @override
   String get numericValueInvalid => 'أدخل قيمة صالحة غير سالبة.';
 
   @override

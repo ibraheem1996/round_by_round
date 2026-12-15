@@ -15,6 +15,7 @@ import 'package:round_by_round/features/exercises/data/custom_exercise_local_dat
 import 'package:round_by_round/features/exercises/data/custom_exercise_mapper.dart';
 import 'package:round_by_round/features/routines/data/routine_local_data_source.dart';
 import 'package:round_by_round/features/routines/data/routine_mapper.dart';
+import 'package:round_by_round/features/routines/domain/routine.dart';
 
 const _collection = CustomExerciseLocalDataSource.collection;
 const _first = 'custom_00000000000000000001';
@@ -422,6 +423,78 @@ void main() {
     },
   );
 
+  testWidgets('pushes and restores mixed and cardio-only routines', (
+    tester,
+  ) async {
+    final catalog = AssetExerciseCatalogRepository();
+    await tester.runAsync(catalog.loadAll);
+    final source = _Fixture(includeRoutines: true, catalog: catalog)
+      ..internet.value = false;
+    addTearDown(source.close);
+    const collection = RoutineLocalDataSource.collection;
+    const strength = PlannedExercise(
+      exerciseId: 'builtin:barbell_bench_press',
+      sets: [PlannedSet(setId: 'strength', weightKg: 16, reps: 3)],
+    );
+    const cardio = PlannedExercise(
+      exerciseId: 'builtin:treadmill_run',
+      sets: [
+        PlannedSet(setId: 'distance', distanceMeters: 5432.125),
+        PlannedSet(setId: 'duration', durationSeconds: 95),
+      ],
+    );
+    const plans = {
+      'routine_00000000000000000001': [strength, cardio],
+      'routine_00000000000000000002': [cardio],
+    };
+    final uploaded = <CloudSyncDocument>[];
+    source.cloud.onWrite = (_, collectionName, documentId, documentData) async {
+      expectSync(collectionName, collection);
+      uploaded.add((
+        documentId: documentId,
+        updatedAt: 20 + uploaded.length,
+        documentData: documentData,
+      ));
+      return true;
+    };
+    for (final MapEntry(key: routineId, value: exercises) in plans.entries) {
+      await source.routines.create(
+        uid: 'a',
+        routineId: routineId,
+        name: 'Routine',
+        exercises: exercises,
+        requireActiveUser: () {},
+      );
+    }
+
+    source.start();
+    await tester.pump();
+    expect(uploaded, isEmpty);
+    expect(await source.pending.readPendingChanges('a', 32), hasLength(2));
+
+    source.internet.value = true;
+    await tester.pump();
+    expect(uploaded, hasLength(2));
+    expect(await source.pending.readPendingChanges('a', 32), isEmpty);
+
+    final destination = _Fixture(includeRoutines: true, catalog: catalog);
+    addTearDown(destination.close);
+    destination.cloud.onPull = (_, collectionName, _) async =>
+        collectionName == collection ? uploaded : [];
+    destination.start();
+    await tester.pump();
+
+    for (final MapEntry(key: routineId, value: exercises) in plans.entries) {
+      final routine = await destination.routines.findActiveRoutine(
+        uid: 'a',
+        routineId: routineId,
+      );
+      expect(routine?.exercises, exercises);
+    }
+    expect(await destination.pending.readPendingChanges('a', 32), isEmpty);
+    expect(await destination.metadata.readLastPulledAt('a', collection), 21);
+  });
+
   testWidgets(
     'skips duplicate exercise identities and still imports valid routines',
     (tester) async {
@@ -503,14 +576,18 @@ Map<String, Object?> _payload(String name) => {
 };
 
 final class _Fixture {
-  _Fixture({String? otherCollection, bool includeRoutines = false}) {
+  _Fixture({
+    String? otherCollection,
+    bool includeRoutines = false,
+    AssetExerciseCatalogRepository? catalog,
+  }) {
     pending = PendingChangesDataSource(database);
     metadata = SyncMetadataDataSource(database);
     routines = RoutineLocalDataSource(
       database: database,
       pending: pending,
       mapper: RoutineMapper(),
-      catalog: AssetExerciseCatalogRepository(),
+      catalog: catalog ?? AssetExerciseCatalogRepository(),
     );
     local = CustomExerciseLocalDataSource(
       database: database,

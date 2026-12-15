@@ -30,12 +30,14 @@ abstract class PlannedSet with _$PlannedSet {
     double? weightKg,
     int? reps,
     int? durationSeconds,
+    double? distanceMeters,
   }) = _PlannedSet;
 
   num? valueFor(PlannedSetField field) => switch (field) {
     PlannedSetField.weightKg => weightKg,
     PlannedSetField.reps => reps,
     PlannedSetField.durationSeconds => durationSeconds,
+    PlannedSetField.distanceMeters => distanceMeters,
   };
 
   PlannedSet withValue({required PlannedSetField field, required num? value}) {
@@ -44,6 +46,9 @@ abstract class PlannedSet with _$PlannedSet {
       PlannedSetField.reps => copyWith(reps: value as int?),
       PlannedSetField.durationSeconds => copyWith(
         durationSeconds: value as int?,
+      ),
+      PlannedSetField.distanceMeters => copyWith(
+        distanceMeters: value?.toDouble(),
       ),
     };
   }

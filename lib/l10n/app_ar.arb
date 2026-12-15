@@ -130,6 +130,10 @@
   "routineAssistance": "وزن المساعدة",
   "routineReps": "التكرارات",
   "routineDurationSeconds": "المدة (ث)",
+  "routineDistance": "المسافة (كم)",
+  "routineCardioDuration": "المدة",
+  "durationMinutes": "الدقائق",
+  "durationSeconds": "الثواني",
   "numericValueInvalid": "أدخل قيمة صالحة غير سالبة.",
   "routineSetCount": "{count, plural, =0{بلا جولات مجهزة} =1{جولة مجهزة واحدة} =2{جولتان مجهزتان} few{{count} جولات مجهزة} other{{count} جولة مجهزة}}",
   "@routineSetCount": {"placeholders": {"count": {"type": "int"}}}

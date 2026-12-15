@@ -15,7 +15,13 @@ final class RoutineMapper {
   );
   static const _routineFields = {'name', 'createdAt', 'deletedAt', 'exercises'};
   static const _exerciseFields = {'exerciseId', 'sets'};
-  static const _setFields = {'setId', 'weightKg', 'reps', 'durationSeconds'};
+  static const _requiredSetFields = {
+    'setId',
+    'weightKg',
+    'reps',
+    'durationSeconds',
+  };
+  static const _setFields = {..._requiredSetFields, 'distanceMeters'};
 
   bool isValidId(String routineId) {
     return routineId.length == 28 && _idPattern.hasMatch(routineId);
@@ -34,10 +40,7 @@ final class RoutineMapper {
         return false;
       }
 
-      final allowedFields = trackingTypes[exerciseId]?.resistanceFields;
-      if (allowedFields?.isEmpty == true && exercise.sets.isNotEmpty) {
-        return false;
-      }
+      final allowedFields = trackingTypes[exerciseId]?.setFields;
 
       for (final set in exercise.sets) {
         if (set.setId.trim().isEmpty || !setIds.add(set.setId)) return false;
@@ -163,6 +166,7 @@ final class RoutineMapper {
           'weightKg': set.weightKg,
           'reps': set.reps,
           'durationSeconds': set.durationSeconds,
+          'distanceMeters': ?set.distanceMeters,
         },
     ];
   }
@@ -173,18 +177,20 @@ final class RoutineMapper {
     final sets = <PlannedSet>[];
     for (final storedSet in content) {
       if (storedSet is! Map ||
-          storedSet.length != _setFields.length ||
-          !_setFields.every(storedSet.containsKey)) {
+          !_requiredSetFields.every(storedSet.containsKey) ||
+          !storedSet.keys.every(_setFields.contains)) {
         return null;
       }
       final setId = storedSet['setId'];
       final weightKg = storedSet['weightKg'];
       final reps = storedSet['reps'];
       final durationSeconds = storedSet['durationSeconds'];
+      final distanceMeters = storedSet['distanceMeters'];
       if (setId is! String ||
           (weightKg != null && weightKg is! num) ||
           (reps != null && reps is! int) ||
-          (durationSeconds != null && durationSeconds is! int)) {
+          (durationSeconds != null && durationSeconds is! int) ||
+          (distanceMeters != null && distanceMeters is! num)) {
         return null;
       }
       sets.add(
@@ -193,6 +199,7 @@ final class RoutineMapper {
           weightKg: (weightKg as num?)?.toDouble(),
           reps: reps as int?,
           durationSeconds: durationSeconds as int?,
+          distanceMeters: (distanceMeters as num?)?.toDouble(),
         ),
       );
     }

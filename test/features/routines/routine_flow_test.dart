@@ -430,7 +430,7 @@ void main() {
       );
       final fold = find.descendant(
         of: firstCard,
-        matching: find.widgetWithIcon(IconButton, Icons.expand_less),
+        matching: find.byTooltip('طي التمرين'),
       );
       await tester.scrollUntilVisible(
         fold,
@@ -471,7 +471,7 @@ void main() {
       expect(menu.hitTestable(), findsOneWidget);
       final expand = find.descendant(
         of: firstCard,
-        matching: find.byIcon(Icons.expand_more),
+        matching: find.byTooltip('توسيع التمرين'),
       );
       expect(expand, findsOneWidget);
       final thumbnailSize = tester.getSize(thumbnail);
@@ -632,6 +632,151 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('edits cardio distance and duration on a compact RTL screen', (
+    tester,
+  ) async {
+    mockDeviceOrientation('PortraitUp');
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+
+    final routines = _Routines([
+      const Routine(
+        routineId: 'cardio',
+        name: 'هدف الكارديو',
+        exercises: [
+          PlannedExercise(
+            exerciseId: 'builtin:treadmill_run',
+            sets: [PlannedSet(setId: 'cardio-set')],
+          ),
+        ],
+      ),
+    ]);
+    await _openWorkout(tester, routines, language: 'ar');
+    final card = find.byType(RoutineCard);
+    final menu = find.byTooltip(
+      MaterialLocalizations.of(tester.element(card)).showMenuTooltip,
+    );
+    await _tap(tester, menu);
+    await _tap(tester, find.text('تعديل الروتين'));
+    final editor = tester
+        .element(find.byType(RoutineEditorPage))
+        .read<RoutineEditorCubit>();
+    PlannedSet draftSet() {
+      return (editor.state as RoutineEditing)
+          .draft
+          .exercises
+          .single
+          .sets
+          .single;
+    }
+
+    final duration = find.widgetWithText(TextButton, 'المدة');
+    await tester.ensureVisible(duration);
+    await tester.pumpAndSettle();
+    await _tap(tester, duration);
+    final sheet = find.byType(BottomSheet);
+    final wheel = find.byType(AppWheelPicker);
+    final durationWheels = find.descendant(of: sheet, matching: wheel);
+    expect(sheet, findsOneWidget);
+    expect(durationWheels, findsNWidgets(2));
+    expect(
+      find.descendant(of: sheet, matching: find.byType(TextField)),
+      findsNothing,
+    );
+
+    final minutes = tester
+        .widget<AppWheelPicker>(durationWheels.at(0))
+        .controller;
+    final seconds = tester
+        .widget<AppWheelPicker>(durationWheels.at(1))
+        .controller;
+    minutes.jumpToItem(13);
+    await tester.pumpAndSettle();
+    expect(draftSet().durationSeconds, 720);
+    seconds.jumpToItem(35);
+    await tester.pumpAndSettle();
+    expect(draftSet().durationSeconds, 754);
+    minutes.jumpToItem(0);
+    await tester.pumpAndSettle();
+    expect(draftSet().durationSeconds, 34);
+    seconds.jumpToItem(0);
+    await tester.pumpAndSettle();
+    expect(draftSet().durationSeconds, isNull);
+    minutes.jumpToItem(13);
+    seconds.jumpToItem(35);
+    await tester.pumpAndSettle();
+    expect(draftSet().durationSeconds, 754);
+    expect(tester.takeException(), isNull);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await _tap(tester, duration);
+    expect(
+      tester
+          .widget<AppWheelPicker>(durationWheels.at(0))
+          .controller
+          .selectedItem,
+      13,
+    );
+    expect(
+      tester
+          .widget<AppWheelPicker>(durationWheels.at(1))
+          .controller
+          .selectedItem,
+      35,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    final input = find.descendant(of: sheet, matching: find.byType(TextField));
+    final distance = find.widgetWithText(TextButton, 'المسافة (كم)');
+    await tester.ensureVisible(distance);
+    await tester.pumpAndSettle();
+    await _tap(tester, distance);
+    tester.widget<AppWheelPicker>(wheel).controller.jumpToItem(2);
+    await tester.pumpAndSettle();
+    expect(draftSet().distanceMeters, 100);
+    final selectedDistance = find.descendant(
+      of: wheel,
+      matching: find.byWidgetPredicate((widget) {
+        return widget is TextButton &&
+            widget.child is Text &&
+            RegExp(r'^[٠0][٫.][١1]$')
+                .hasMatch((widget.child as Text).data ?? '');
+      }),
+    );
+    await _tap(tester, selectedDistance);
+    for (final invalid in ['-1', 'NaN', '1e999', '1e308']) {
+      await tester.enterText(input, invalid);
+      await tester.pumpAndSettle();
+      expect(draftSet().distanceMeters, 100);
+    }
+    await tester.enterText(input, '١٫٢٣٤٥٦٧٨٩');
+    await tester.pumpAndSettle();
+    expect(draftSet().distanceMeters, 1.23456789 * 1000);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(0);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('حفظ'));
+    expect(
+      routines.routines.single.exercises.single.sets.single,
+      PlannedSet(
+        setId: 'cardio-set',
+        durationSeconds: 754,
+        distanceMeters: 1.23456789 * 1000,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'lays out long names and confirms or cancels delete across responsive constraints',

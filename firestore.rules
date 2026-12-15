@@ -20,13 +20,19 @@ service cloud.firestore {
         && validWeight();
 
       match /routines/{routineId} {
+        function validOrderedExercises(exercises) {
+          // Both strength and cardio use sets. RoutineMapper validates each
+          // nested set, including the optional distanceMeters field.
+          return exercises is list
+            && exercises.toSet().size() == exercises.size();
+        }
+
         function validRoutine() {
           let routine = request.resource.data;
           let fields = ['name', 'createdAt', 'deletedAt', 'updatedAt', 'exercises'];
           return routineId.matches('routine_[A-Za-z0-9]{20}')
             && routine.keys().hasAll(fields) && routine.keys().hasOnly(fields)
-            && routine.exercises is list
-            && routine.exercises.toSet().size() == routine.exercises.size()
+            && validOrderedExercises(routine.exercises)
             && (routine.deletedAt == null || routine.exercises.size() == 0)
             && routine.name is string
             && routine.name.matches('(?s).*[^\\s\\p{Z}\\x{0085}\\x{FEFF}].*')

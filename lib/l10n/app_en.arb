@@ -181,6 +181,10 @@
   "routineAssistance": "Assistance",
   "routineReps": "Reps",
   "routineDurationSeconds": "Duration (s)",
+  "routineDistance": "Distance (km)",
+  "routineCardioDuration": "Duration",
+  "durationMinutes": "Minutes",
+  "durationSeconds": "Seconds",
   "numericValueInvalid": "Enter a valid nonnegative value.",
   "routineSetCount": "{count, plural, =0{No planned sets} =1{1 planned set} other{{count} planned sets}}",
   "@routineSetCount": {"placeholders": {"count": {"type": "int"}}}

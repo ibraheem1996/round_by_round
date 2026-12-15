@@ -167,10 +167,7 @@ class _ExerciseCard extends StatelessWidget {
         definition?.displayName(languageCode) ??
         strings.routineExerciseUnavailable;
     final trackingType = definition?.trackingType;
-    final canShowSets =
-        reorderHandle == null &&
-        trackingType != null &&
-        trackingType.resistanceFields.isNotEmpty;
+    final canShowSets = reorderHandle == null && trackingType != null;
 
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: AppTextScaleLimits.contentCard,

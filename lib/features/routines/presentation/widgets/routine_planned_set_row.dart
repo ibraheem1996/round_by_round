@@ -1,5 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../l10n/app_localizations.dart';
@@ -28,45 +28,86 @@ class RoutinePlannedSetRow extends StatelessWidget {
   final int position;
   final bool isSaving;
 
+  static const _metersPerKilometer = 1000;
+  static const _maximumKilometers = double.maxFinite / _metersPerKilometer;
+
+  bool _usesMinutesSeconds(PlannedSetField field) {
+    return field == PlannedSetField.durationSeconds &&
+        (trackingType == ExerciseTrackingType.duration ||
+            trackingType == ExerciseTrackingType.durationDistance);
+  }
+
+  num? _displayValue(PlannedSetField field) {
+    final value = set.valueFor(field);
+    if (field == PlannedSetField.distanceMeters && value != null) {
+      return value / _metersPerKilometer;
+    }
+    return value;
+  }
+
   Future<void> _editValue(
     BuildContext context, {
     required PlannedSetField field,
     required String label,
   }) async {
     final editor = context.read<RoutineEditorCubit>();
-    final allowsDecimal = field == PlannedSetField.weightKg;
-    final itemCount = field == PlannedSetField.reps ? 201 : 601;
+    final isDistance = field == PlannedSetField.distanceMeters;
+    void changeValue(num? value) {
+      if (!context.mounted || editor.isClosed) return;
+
+      editor.changeSetValue(
+        exerciseId: exerciseId,
+        setId: set.setId,
+        field: field,
+        value: isDistance && value != null
+            ? value * _metersPerKilometer
+            : value,
+      );
+    }
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => AppNumericValueSheet(
-        label: label,
-        initialValue: set.valueFor(field),
-        allowsDecimal: allowsDecimal,
-        wheelValues: [
-          for (var index = 0; index < itemCount; index++)
-            allowsDecimal ? index / 2 : index,
-        ],
-        onChanged: (value) {
-          if (!context.mounted || editor.isClosed) return;
-
-          editor.changeSetValue(
-            exerciseId: exerciseId,
-            setId: set.setId,
-            field: field,
-            value: value,
+      builder: (_) {
+        if (_usesMinutesSeconds(field)) {
+          return AppDurationValueSheet(
+            initialSeconds: set.durationSeconds,
+            onChanged: changeValue,
           );
-        },
-      ),
+        }
+
+        final wheelValues = switch (field) {
+          PlannedSetField.weightKg => [
+            for (var index = 0; index <= 600; index++) index / 2,
+          ],
+          PlannedSetField.reps => [
+            for (var index = 0; index <= 200; index++) index,
+          ],
+          PlannedSetField.durationSeconds => [
+            for (var seconds = 0; seconds <= 600; seconds++) seconds,
+          ],
+          PlannedSetField.distanceMeters => [
+            for (var index = 0; index <= 600; index++) index / 10,
+          ],
+        };
+        return AppNumericValueSheet(
+          label: label,
+          initialValue: _displayValue(field),
+          allowsDecimal: isDistance || field == PlannedSetField.weightKg,
+          wheelValues: wheelValues,
+          onChanged: changeValue,
+          maximumValue: isDistance ? _maximumKilometers : null,
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    final numbers = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toString(),
-    )..maximumFractionDigits = 6;
+    final locale = Localizations.localeOf(context).toString();
+    final numbers = NumberFormat.decimalPattern(locale)
+      ..maximumFractionDigits = 6;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final stringsByField = {
@@ -78,7 +119,11 @@ class RoutinePlannedSetRow extends StatelessWidget {
         _ => strings.routineWeight,
       },
       PlannedSetField.reps: strings.routineReps,
-      PlannedSetField.durationSeconds: strings.routineDurationSeconds,
+      PlannedSetField.durationSeconds:
+          _usesMinutesSeconds(PlannedSetField.durationSeconds)
+          ? strings.routineCardioDuration
+          : strings.routineDurationSeconds,
+      PlannedSetField.distanceMeters: strings.routineDistance,
     };
     const fieldRadius = BorderRadius.all(
       Radius.circular(AppRadius.textFieldRadius),
@@ -95,7 +140,7 @@ class RoutinePlannedSetRow extends StatelessWidget {
       ),
     );
     final fields = [
-      for (final field in trackingType.resistanceFields)
+      for (final field in trackingType.setFields)
         TextButton(
           style: fieldStyle,
           onPressed: isSaving
@@ -117,11 +162,19 @@ class RoutinePlannedSetRow extends StatelessWidget {
                 ),
               ),
               Text(
-                switch (set.valueFor(field)) {
+                switch (_displayValue(field)) {
+                  final int totalSeconds when _usesMinutesSeconds(field) =>
+                    AppDurationValueSheet.formatMinutesSeconds(
+                      totalSeconds: totalSeconds,
+                      locale: locale,
+                    ),
                   final value? => numbers.format(value),
                   null => '—',
                 },
                 textAlign: TextAlign.center,
+                textDirection: _usesMinutesSeconds(field)
+                    ? TextDirection.ltr
+                    : null,
                 style: theme.textTheme.titleSmall,
               ),
             ],

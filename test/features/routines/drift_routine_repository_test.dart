@@ -30,11 +30,19 @@ void main() {
         PlannedSet(setId: 'second'),
       ],
     );
-    const treadmillRun = PlannedExercise(exerciseId: 'builtin:treadmill_run');
+    const treadmillRun = PlannedExercise(
+      exerciseId: 'builtin:treadmill_run',
+      sets: [
+        PlannedSet(setId: 'exact-distance', distanceMeters: 1234.56789),
+        PlannedSet(setId: 'zero-duration', durationSeconds: 0),
+        PlannedSet(setId: 'zero-distance', distanceMeters: 0),
+      ],
+    );
+    const durationOnly = PlannedExercise(exerciseId: 'builtin:stair_climber');
     await repository.create(
       uid: _uid,
       name: '  Strength  ',
-      exercises: [benchPress, treadmillRun],
+      exercises: [benchPress, treadmillRun, durationOnly],
     );
     final older = (await repository.watchAll(_uid).first).single;
     await repository.create(uid: _uid, name: 'Strength');
@@ -56,7 +64,7 @@ void main() {
       uid: _uid,
       routineId: older.routineId,
       name: '  Strength B  ',
-      exercises: [treadmillRun, benchPress],
+      exercises: [treadmillRun, benchPress, durationOnly],
     );
     expect(await firstSession.outbox.removeSyncedChange(oldRevision), 0);
     await firstSession.database.close();
@@ -65,11 +73,17 @@ void main() {
     addTearDown(reopened.database.close);
     expect(await reopened.repository.watchAll(_uid).first, [
       newer,
-      older.copyWith(name: 'Strength B', exercises: [treadmillRun, benchPress]),
+      older.copyWith(
+        name: 'Strength B',
+        exercises: [treadmillRun, benchPress, durationOnly],
+      ),
     ]);
     await reopened.repository.remove(_uid, newer.routineId);
     expect(await reopened.repository.watchAll(_uid).first, [
-      older.copyWith(name: 'Strength B', exercises: [treadmillRun, benchPress]),
+      older.copyWith(
+        name: 'Strength B',
+        exercises: [treadmillRun, benchPress, durationOnly],
+      ),
     ]);
     await expectLater(
       reopened.repository.update(
@@ -92,7 +106,31 @@ void main() {
       ...firstSession.outbox.decodeDocumentData(oldRevision),
       'name': 'Strength B',
       'exercises': [
-        {'exerciseId': treadmillRun.exerciseId, 'sets': []},
+        {
+          'exerciseId': treadmillRun.exerciseId,
+          'sets': [
+            {
+              'setId': 'exact-distance',
+              'weightKg': null,
+              'reps': null,
+              'durationSeconds': null,
+              'distanceMeters': 1234.56789,
+            },
+            {
+              'setId': 'zero-duration',
+              'weightKg': null,
+              'reps': null,
+              'durationSeconds': 0,
+            },
+            {
+              'setId': 'zero-distance',
+              'weightKg': null,
+              'reps': null,
+              'durationSeconds': null,
+              'distanceMeters': 0,
+            },
+          ],
+        },
         {
           'exerciseId': benchPress.exerciseId,
           'sets': [
@@ -110,6 +148,7 @@ void main() {
             },
           ],
         },
+        {'exerciseId': durationOnly.exerciseId, 'sets': []},
       ],
     });
     expect(
@@ -127,7 +166,10 @@ void main() {
     await restored.database.transaction(remote.apply);
     expect(
       await restored.repository.get(_uid, older.routineId),
-      older.copyWith(name: 'Strength B', exercises: [treadmillRun, benchPress]),
+      older.copyWith(
+        name: 'Strength B',
+        exercises: [treadmillRun, benchPress, durationOnly],
+      ),
     );
     expect(await restored.outbox.readPendingChanges(_uid, 32), isEmpty);
 
@@ -217,6 +259,70 @@ void main() {
       );
     },
   );
+
+  test('rejects invalid distance on local save and incoming sync', () async {
+    final storage = _Storage(TrainingDatabase(NativeDatabase.memory()));
+    addTearDown(storage.database.close);
+    const treadmillId = 'builtin:treadmill_run';
+    const benchId = 'builtin:barbell_bench_press';
+    const routineId = 'routine_00000000000000000001';
+
+    for (final (exerciseId, distanceMeters) in [
+      (treadmillId, -1.0),
+      (treadmillId, double.infinity),
+      (treadmillId, double.nan),
+      (benchId, 0.0),
+    ]) {
+      await expectLater(
+        storage.repository.create(
+          uid: _uid,
+          name: 'Invalid distance',
+          exercises: [
+            PlannedExercise(
+              exerciseId: exerciseId,
+              sets: [
+                PlannedSet(setId: 'distance', distanceMeters: distanceMeters),
+              ],
+            ),
+          ],
+        ),
+        throwsArgumentError,
+      );
+    }
+
+    for (final (exerciseId, distanceMeters) in [
+      (treadmillId, -1),
+      (treadmillId, double.infinity),
+      (treadmillId, double.nan),
+      (treadmillId, '500'),
+      (benchId, 0),
+    ]) {
+      expect(
+        await storage.local.prepareIncoming(_uid, routineId, {
+          'name': 'Invalid distance',
+          'createdAt': DateTime.utc(2026),
+          'deletedAt': null,
+          'exercises': [
+            {
+              'exerciseId': exerciseId,
+              'sets': [
+                {
+                  'setId': 'distance',
+                  'weightKg': null,
+                  'reps': null,
+                  'durationSeconds': null,
+                  'distanceMeters': distanceMeters,
+                },
+              ],
+            },
+          ],
+        }),
+        isNull,
+      );
+    }
+    expect(await storage.repository.watchAll(_uid).first, isEmpty);
+    expect(await storage.outbox.readPendingChanges(_uid, 32), isEmpty);
+  });
 
   test(
     'applies a valid remote tombstone without enqueueing or reviving it',

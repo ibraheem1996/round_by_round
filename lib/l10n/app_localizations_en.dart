@@ -453,6 +453,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routineDurationSeconds => 'Duration (s)';
 
   @override
+  String get routineDistance => 'Distance (km)';
+
+  @override
+  String get routineCardioDuration => 'Duration';
+
+  @override
+  String get durationMinutes => 'Minutes';
+
+  @override
+  String get durationSeconds => 'Seconds';
+
+  @override
   String get numericValueInvalid => 'Enter a valid nonnegative value.';
 
   @override

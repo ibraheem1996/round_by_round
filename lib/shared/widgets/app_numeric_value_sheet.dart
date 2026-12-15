@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_typography.dart';
@@ -16,6 +16,7 @@ class AppNumericValueSheet extends StatefulWidget {
     required this.allowsDecimal,
     required this.wheelValues,
     required this.onChanged,
+    this.maximumValue,
     super.key,
   });
 
@@ -26,6 +27,7 @@ class AppNumericValueSheet extends StatefulWidget {
   /// Preset values in ascending order. The sheet adds an empty option.
   final List<num> wheelValues;
   final ValueChanged<num?> onChanged;
+  final num? maximumValue;
 
   @override
   State<AppNumericValueSheet> createState() => _AppNumericValueSheetState();
@@ -76,6 +78,7 @@ class _AppNumericValueSheetState extends State<AppNumericValueSheet> {
         initialValue: value,
         allowsDecimal: widget.allowsDecimal,
         onChanged: _changeValue,
+        maximumValue: widget.maximumValue,
       ),
     );
     if (!mounted || previousValue == _value) return;
@@ -90,9 +93,9 @@ class _AppNumericValueSheetState extends State<AppNumericValueSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final numbers = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toString(),
-    )..maximumFractionDigits = 6;
+    final locale = Localizations.localeOf(context).toString();
+    final numbers = NumberFormat.decimalPattern(locale)
+      ..maximumFractionDigits = 6;
 
     return _NumericSheetFrame(
       builder: (context, constraints) => Column(
@@ -131,12 +134,14 @@ class _NumericEntrySheet extends StatefulWidget {
     required this.initialValue,
     required this.allowsDecimal,
     required this.onChanged,
+    required this.maximumValue,
   });
 
   final String label;
   final num? initialValue;
   final bool allowsDecimal;
   final ValueChanged<num> onChanged;
+  final num? maximumValue;
 
   @override
   State<_NumericEntrySheet> createState() => _NumericEntrySheetState();
@@ -178,11 +183,13 @@ class _NumericEntrySheetState extends State<_NumericEntrySheet> {
     final value = widget.allowsDecimal
         ? double.tryParse(normalized)
         : int.tryParse(normalized, radix: 10);
+    final maximumValue = widget.maximumValue;
     final isValid =
         value != null &&
         value.isFinite &&
         value >= 0 &&
-        !normalized.startsWith('-');
+        !normalized.startsWith('-') &&
+        (maximumValue == null || value <= maximumValue);
 
     final invalid = normalized.isNotEmpty && !isValid;
     if (invalid != _invalid) setState(() => _invalid = invalid);
@@ -211,6 +218,152 @@ class _NumericEntrySheetState extends State<_NumericEntrySheet> {
             if (!_invalid) Navigator.of(context).pop();
           },
         ),
+      ),
+    );
+  }
+}
+
+class AppDurationValueSheet extends StatefulWidget {
+  const AppDurationValueSheet({
+    required this.initialSeconds,
+    required this.onChanged,
+    super.key,
+  });
+
+  final int? initialSeconds;
+  final ValueChanged<int?> onChanged;
+
+  static String formatMinutesSeconds({
+    required int totalSeconds,
+    required String locale,
+  }) {
+    final minutes = NumberFormat('0', locale).format(totalSeconds ~/ 60);
+    final seconds = NumberFormat('00', locale).format(totalSeconds % 60);
+    return '$minutes:$seconds';
+  }
+
+  @override
+  State<AppDurationValueSheet> createState() => _AppDurationValueSheetState();
+}
+
+class _AppDurationValueSheetState extends State<AppDurationValueSheet> {
+  static const _lastPresetMinute = 120;
+  late int? _minutes = switch (widget.initialSeconds) {
+    final totalSeconds? => totalSeconds ~/ 60,
+    null => null,
+  };
+  late int? _seconds = switch (widget.initialSeconds) {
+    final totalSeconds? => totalSeconds % 60,
+    null => null,
+  };
+  late final _minuteValues = <int?>[
+    null,
+    for (var minutes = 0; minutes <= _lastPresetMinute; minutes++) minutes,
+    if (_minutes case final minutes? when minutes > _lastPresetMinute) minutes,
+  ];
+  final _secondValues = <int?>[
+    null,
+    for (var seconds = 0; seconds < 60; seconds++) seconds,
+  ];
+  late final _minutesWheel = FixedExtentScrollController(
+    initialItem: _minuteValues.indexOf(_minutes),
+  );
+  late final _secondsWheel = FixedExtentScrollController(
+    initialItem: _secondValues.indexOf(_seconds),
+  );
+
+  @override
+  void dispose() {
+    _minutesWheel.dispose();
+    _secondsWheel.dispose();
+    super.dispose();
+  }
+
+  void _changeDuration() {
+    if (_minutes == null && _seconds == null) {
+      widget.onChanged(null);
+      return;
+    }
+
+    final minutes = _minutes ?? 0;
+    final seconds = _seconds ?? 0;
+    const maximumDuration = 0x7fffffffffffffff;
+    if (minutes > (maximumDuration - seconds) ~/ 60) return;
+
+    widget.onChanged(minutes * 60 + seconds);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
+    final numbers = NumberFormat('0', locale);
+
+    return _NumericSheetFrame(
+      builder: (context, constraints) {
+        final visibleItemCount = constraints.maxHeight < 310 ? 3 : 5;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          spacing: AppSpacing.relatedItemGap,
+          children: [
+            _buildWheel(
+              label: strings.durationMinutes,
+              controller: _minutesWheel,
+              visibleItemCount: visibleItemCount,
+              values: _minuteValues,
+              numbers: numbers,
+              onChanged: (minutes) {
+                _minutes = minutes;
+                _changeDuration();
+              },
+            ),
+            _buildWheel(
+              label: strings.durationSeconds,
+              controller: _secondsWheel,
+              visibleItemCount: visibleItemCount,
+              values: _secondValues,
+              numbers: numbers,
+              onChanged: (seconds) {
+                _seconds = seconds;
+                _changeDuration();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildWheel({
+    required String label,
+    required FixedExtentScrollController controller,
+    required int visibleItemCount,
+    required List<int?> values,
+    required NumberFormat numbers,
+    required ValueChanged<int?> onChanged,
+  }) {
+    return Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.relatedItemGap,
+        children: [
+          Text(label, textAlign: TextAlign.center),
+          AppWheelPicker(
+            controller: controller,
+            itemExtent: kMinInteractiveDimension,
+            visibleItemCount: visibleItemCount,
+            itemCount: values.length,
+            enableSound: false,
+            changeReportingBehavior: ChangeReportingBehavior.onScrollEnd,
+            onSelectedItemChanged: (index) => onChanged(values[index]),
+            itemBuilder: (context, index) {
+              final value = values[index];
+              return Center(
+                child: Text(value == null ? '—' : numbers.format(value)),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

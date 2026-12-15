@@ -122,6 +122,33 @@ test('owner can write ordered content and a legacy-shaped write cannot erase it'
   await expectStatus(write(path, owner, { ...legacyLive, exerciseIds: ordered }), 403);
 });
 
+test('owner can update phase-three content with cardio rounds and restore exact distance', async () => {
+  const path = `${collection}/routine_0123456789ABCDEFGHIJ`;
+  const strength = exercise('builtin:row', set('strength', 12.375, 0));
+  await expectStatus(write(path, owner, {
+    ...live,
+    exercises: exercises(strength, exercise('builtin:treadmill_run')),
+  }), 200);
+
+  const distance = {
+    mapValue: {
+      fields: {
+        setId: string('cardio'),
+        weightKg: { nullValue: null },
+        reps: { nullValue: null },
+        durationSeconds: { nullValue: null },
+        distanceMeters: { doubleValue: 1234.56789 },
+      },
+    },
+  };
+  const mixed = exercises(strength, exercise('builtin:treadmill_run', distance));
+  await expectStatus(write(path, other, { ...live, exercises: mixed }), 403);
+  await expectStatus(write(path, owner, { ...live, exercises: mixed }), 200);
+  const response = await request(`/${path}`, owner);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).fields.exercises, mixed);
+});
+
 test('custom exercise activity and tracking are fixed from creation', async () => {
   const path = `users/${owner.localId}/customExercises/custom_00000000000000000001`;
   const exercise = {

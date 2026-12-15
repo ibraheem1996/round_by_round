@@ -879,6 +879,30 @@ abstract class AppLocalizations {
   /// **'Duration (s)'**
   String get routineDurationSeconds;
 
+  /// No description provided for @routineDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance (km)'**
+  String get routineDistance;
+
+  /// No description provided for @routineCardioDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get routineCardioDuration;
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes'**
+  String get durationMinutes;
+
+  /// No description provided for @durationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds'**
+  String get durationSeconds;
+
   /// No description provided for @numericValueInvalid.
   ///
   /// In en, this message translates to:
