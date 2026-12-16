@@ -15,6 +15,7 @@ import 'package:round_by_round/features/routines/presentation/cubit/routine_edit
 import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_state.dart';
 import 'package:round_by_round/features/routines/presentation/routine_editor_page.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_card.dart';
+import 'package:round_by_round/features/routines/presentation/widgets/routine_planned_set_row.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_exercises_section.dart';
 import 'package:round_by_round/shared/design_system/app_aspect_ratios.dart';
 import 'package:round_by_round/shared/widgets/app_exercise_thumbnail.dart';
@@ -285,6 +286,7 @@ void main() {
         120,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.pumpAndSettle();
       await _tap(tester, addExercise);
       await _searchForExercise(tester, 'Barbell Bench Press');
       final alreadyAddedCard = find.descendant(
@@ -547,8 +549,10 @@ void main() {
       await _tap(tester, find.text('Add (1)'));
       await _tap(tester, find.text('Add set'));
       expect(find.text('Weight and reps'), findsNothing);
-      final weightField = find.widgetWithText(TextButton, 'Weight');
-      final repsField = find.widgetWithText(TextButton, 'Reps');
+      expect(find.text('Weight'), findsOneWidget);
+      expect(find.text('Reps'), findsOneWidget);
+      final weightField = find.byTooltip('Weight');
+      final repsField = find.byTooltip('Reps');
 
       await _tap(tester, weightField.first);
       final editor = tester
@@ -631,6 +635,24 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
+      await _tap(tester, find.text('Add set'));
+      final thirdSet = find.byKey(ValueKey(draftSets().last.setId));
+      await tester.ensureVisible(thirdSet);
+      await tester.pumpAndSettle();
+      final removeSet = find.byTooltip('Remove set').hitTestable();
+      await tester.drag(thirdSet, const Offset(150, 0));
+      await tester.pumpAndSettle();
+      expect(removeSet, findsNothing);
+      await tester.drag(thirdSet, const Offset(-150, 0));
+      await tester.pumpAndSettle();
+      await _tap(tester, removeSet);
+      expect(find.byType(AlertDialog), findsNothing);
+
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
       await _tap(tester, find.text('Save'));
       final sets = routines.routines.single.exercises.single.sets;
       expect(sets.map((set) => set.weightKg), [12.125, 12.125]);
@@ -681,7 +703,7 @@ void main() {
           .single;
     }
 
-    final duration = find.widgetWithText(TextButton, 'المدة');
+    final duration = find.byTooltip('المدة');
     await tester.ensureVisible(duration);
     await tester.pumpAndSettle();
     await _tap(tester, duration);
@@ -739,7 +761,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final input = find.descendant(of: sheet, matching: find.byType(TextField));
-    final distance = find.widgetWithText(TextButton, 'المسافة (كم)');
+    final distance = find.byTooltip('المسافة (كم)');
     await tester.ensureVisible(distance);
     await tester.pumpAndSettle();
     await _tap(tester, distance);
@@ -779,10 +801,37 @@ void main() {
     expect(draftSet().drops.map((drop) => drop.durationSeconds), [754, 754]);
     expect(find.textContaining(RegExp(r'^D[٢2]$')), findsOneWidget);
 
-    final firstDropRemove = find.byTooltip('حذف Drop').first;
-    await tester.ensureVisible(firstDropRemove);
+    expect(find.text('المدة'), findsOneWidget);
+    expect(find.text('المسافة (كم)'), findsOneWidget);
+    final firstDrop = find.ancestor(
+      of: find.textContaining(RegExp(r'^D[١1]$')),
+      matching: find.byType(RoutinePlannedSetRow),
+    );
+    await tester.ensureVisible(firstDrop);
+    await tester.pumpAndSettle();
+    final firstDropRemove = find.descendant(
+      of: firstDrop,
+      matching: find.byTooltip('حذف Drop'),
+    );
+    final originalSize = tester.getSize(firstDrop);
+    final mainSet = find.byKey(const ValueKey('cardio-set'));
+    expect(tester.getSize(mainSet).width, greaterThan(originalSize.width));
+    expect(
+      tester.getTopRight(firstDrop).dx,
+      lessThan(tester.getTopRight(mainSet).dx),
+    );
+    expect(firstDropRemove.hitTestable(), findsNothing);
+    await tester.drag(firstDrop, const Offset(145, 0));
+    await tester.pumpAndSettle();
+    expect(firstDropRemove.hitTestable(), findsOneWidget);
+    expect(tester.getSize(firstDrop), originalSize);
+    await tester.drag(firstDrop, const Offset(-145, 0));
+    await tester.pumpAndSettle();
+    expect(firstDropRemove.hitTestable(), findsNothing);
+    await tester.drag(firstDrop, const Offset(145, 0));
     await tester.pumpAndSettle();
     await _tap(tester, firstDropRemove);
+    expect(find.byType(AlertDialog), findsNothing);
     expect(find.textContaining(RegExp(r'^D[٢2]$')), findsNothing);
     expect(find.textContaining(RegExp(r'^D[١1]$')), findsOneWidget);
     final retainedDrop = draftSet().drops.single;

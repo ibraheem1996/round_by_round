@@ -359,7 +359,12 @@ class _AppDurationValueSheetState extends State<AppDurationValueSheet> {
             itemBuilder: (context, index) {
               final value = values[index];
               return Center(
-                child: Text(value == null ? '—' : numbers.format(value)),
+                child: Text(
+                  value == null ? '—' : numbers.format(value),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
               );
             },
           ),

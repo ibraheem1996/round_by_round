@@ -255,6 +255,8 @@ class _ExerciseCard extends StatelessWidget {
                   ),
                 ),
               if (canShowSets && !isCollapsed) ...[
+                if (exercise.sets.isNotEmpty)
+                  RoutinePlannedSetHeader(trackingType: trackingType),
                 for (final (index, set) in exercise.sets.indexed) ...[
                   RoutinePlannedSetRow(
                     key: ValueKey(set.setId),
@@ -283,33 +285,51 @@ class _ExerciseCard extends StatelessWidget {
                       );
                     },
                   ),
-                  for (final (dropIndex, drop) in set.drops.indexed)
-                    Padding(
-                      key: ValueKey((set.setId, drop.dropId)),
+                  if (set.drops.isNotEmpty)
+                    Container(
+                      key: ValueKey((set.setId, 'drops')),
+                      margin: const EdgeInsetsDirectional.only(
+                        start: AppSpacing.sectionGap,
+                      ),
                       padding: const EdgeInsetsDirectional.only(
                         start: AppSpacing.relatedItemGap,
                       ),
-                      child: RoutinePlannedSetRow(
-                        trackingType: trackingType,
-                        readValue: drop.valueFor,
-                        position: dropIndex + 1,
-                        isSaving: isSaving,
-                        onValueChanged: (field, value) {
-                          context.read<RoutineEditorCubit>().changeSetValue(
-                            exerciseId: exercise.exerciseId,
-                            setId: set.setId,
-                            dropId: drop.dropId,
-                            field: field,
-                            value: value,
-                          );
-                        },
-                        onRemove: () {
-                          context.read<RoutineEditorCubit>().removeDrop(
-                            exerciseId: exercise.exerciseId,
-                            setId: set.setId,
-                            dropId: drop.dropId,
-                          );
-                        },
+                      foregroundDecoration: BoxDecoration(
+                        border: BorderDirectional(
+                          start: BorderSide(color: colors.primary, width: 2),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.compactItemGap,
+                        children: [
+                          for (final (dropIndex, drop) in set.drops.indexed)
+                            RoutinePlannedSetRow(
+                              key: ValueKey(drop.dropId),
+                              trackingType: trackingType,
+                              readValue: drop.valueFor,
+                              position: dropIndex + 1,
+                              isSaving: isSaving,
+                              onValueChanged: (field, value) {
+                                context
+                                    .read<RoutineEditorCubit>()
+                                    .changeSetValue(
+                                      exerciseId: exercise.exerciseId,
+                                      setId: set.setId,
+                                      dropId: drop.dropId,
+                                      field: field,
+                                      value: value,
+                                    );
+                              },
+                              onRemove: () {
+                                context.read<RoutineEditorCubit>().removeDrop(
+                                  exerciseId: exercise.exerciseId,
+                                  setId: set.setId,
+                                  dropId: drop.dropId,
+                                );
+                              },
+                            ),
+                        ],
                       ),
                     ),
                 ],
