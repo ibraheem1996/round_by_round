@@ -63,3 +63,4 @@ devtools_options.yaml
 gha-creds-*.json
 # Widget Preview related
 .widget_preview/
+.widget_preview/

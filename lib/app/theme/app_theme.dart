@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/design_system/app_icon_sizes.dart';
 import '../../shared/design_system/app_radius.dart';
+import '../../shared/design_system/app_spacing.dart';
+import 'app_typography.dart';
 
 final lightTheme = _buildAppTheme(ThemeData.light());
 final darkTheme = _buildAppTheme(ThemeData.dark());
@@ -26,9 +29,38 @@ ThemeData _buildAppTheme(ThemeData defaults) {
 
     onSurfaceVariant: dark ? const Color(0xFFA3A3A3) : const Color(0xFF4B5563),
   );
+  const primaryButtonStyle = ButtonStyle(
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(
+          Radius.circular(AppRadius.primaryButtonRadius),
+        ),
+      ),
+    ),
+  );
   return defaults.copyWith(
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
+    appBarTheme: AppBarThemeData(
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: true,
+      titleSpacing: AppSpacing.relatedItemGap,
+      iconTheme: IconThemeData(
+        color: scheme.onSurfaceVariant,
+        applyTextScaling: false,
+      ),
+    ),
+    popupMenuTheme: defaults.popupMenuTheme.copyWith(
+      iconColor: scheme.onSurfaceVariant,
+    ),
+    filledButtonTheme: const FilledButtonThemeData(style: primaryButtonStyle),
+    outlinedButtonTheme: const OutlinedButtonThemeData(
+      style: primaryButtonStyle,
+    ),
     cardTheme: defaults.cardTheme.copyWith(
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.all(
@@ -42,5 +74,20 @@ ThemeData _buildAppTheme(ThemeData defaults) {
       surfaceTintColor: Colors.transparent,
     ),
     iconTheme: IconThemeData(applyTextScaling: true),
+  );
+}
+
+Widget buildResponsiveAppBarTheme(BuildContext context, Widget? child) {
+  final appBarTheme = AppBarTheme.of(context);
+  final iconTheme = appBarTheme.iconTheme?.copyWith(
+    size: AppIconSizes.toolbarControl(context),
+  );
+  return AppBarTheme(
+    data: appBarTheme.copyWith(
+      titleTextStyle: context.appTypography.appBarTitle,
+      iconTheme: iconTheme,
+      actionsIconTheme: iconTheme,
+    ),
+    child: child ?? const SizedBox.shrink(),
   );
 }

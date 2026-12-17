@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/design_system/app_icon_sizes.dart';
-import '../../../shared/design_system/app_radius.dart';
 import '../../../shared/design_system/app_spacing.dart';
 import '../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../shared/widgets/app_page_frame.dart';
+import '../../../shared/widgets/app_toolbar_title.dart';
 import '../../exercises/domain/exercise_definition.dart';
 import 'cubit/routine_editor_cubit.dart';
 import 'cubit/routine_editor_state.dart';
@@ -187,182 +187,131 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
             if (!didPop) _requestExit();
           },
           child: Scaffold(
-            body: AppPageFrame(
-              maxContentWidth: 600,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_isReordering)
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: AppSpacing.relatedItemGap,
-                      ),
-                      child: FilledButton.icon(
-                        onPressed: _finishReordering,
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            kMinInteractiveDimension,
-                          ),
-                        ),
-                        icon: const Icon(Icons.check),
-                        label: Text(strings.routineFinishReordering),
-                      ),
+            appBar: AppBar(
+              centerTitle: false,
+              backgroundColor: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerLow,
+              automaticallyImplyLeading: false,
+              leading: _isReordering
+                  ? null
+                  : IconButton(
+                      onPressed: isSaving ? null : _requestExit,
+                      icon: const BackButtonIcon(),
+                      tooltip: MaterialLocalizations.of(context)
+                          .backButtonTooltip,
                     ),
-                  Expanded(
-                    child: CustomScrollView(
-                      slivers: [
-                        if (!_isReordering) ...[
-                          SliverToBoxAdapter(
-                            child: OverflowBar(
-                              alignment: MainAxisAlignment.spaceBetween,
-                              overflowAlignment: OverflowBarAlignment.end,
-                              spacing: AppSpacing.relatedItemGap,
-                              overflowSpacing: AppSpacing.relatedItemGap,
-                              children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      onPressed: isSaving ? null : _requestExit,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                      icon: const BackButtonIcon(),
-                                      tooltip: MaterialLocalizations.of(context)
-                                          .backButtonTooltip,
-                                    ),
-                                    Flexible(
-                                      child: Text(
-                                        title,
-                                        style: context
-                                            .appTypography
-                                            .routeHeaderTitle,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (state is RoutineEditing)
-                                  MediaQuery.withClampedTextScaling(
-                                    maxScaleFactor:
-                                        AppTextScaleLimits.compactButton,
-                                    child: FilledButton.icon(
-                                      onPressed: isSaving ? null : _submit,
-                                      style: FilledButton.styleFrom(
-                                        shape: const RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.all(
-                                            Radius.circular(
-                                              AppRadius.primaryButtonRadius,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      icon: Icon(
-                                        Icons.check,
-                                        size: AppIconSizes.buttonAction(
-                                          context,
-                                        ),
-                                      ),
-                                      label: Text(strings.routineSave),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: AppSpacing.sectionGap),
-                          ),
-                          SliverToBoxAdapter(
-                            child: state.map<Widget>(
-                              loading: (_) => const Center(
-                                child: CircularProgressIndicator.adaptive(),
-                              ),
-                              loadFailed: (_) => _ReadIssue(
-                                message: strings.routineLoadFailed,
-                                onRetry: editor.load,
-                              ),
-                              unavailable: (_) => _ReadIssue(
-                                message: strings.routineUnavailable,
-                                onRetry: editor.load,
-                              ),
-                              editing: (draft) => Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                spacing: AppSpacing.relatedItemGap,
-                                children: [
-                                  RoutineNameField(
-                                    draft: draft,
-                                    onChanged: editor.changeName,
-                                    onSubmitted: _submit,
-                                  ),
-                                  if (isSaving) const LinearProgressIndicator(),
-                                  if (draft.status == RoutineSaveStatus.failed)
-                                    Text(
-                                      strings.routineSaveFailed,
-                                      style: context
-                                          .appTypography
-                                          .supportingBody
-                                          .copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .error,
-                                          ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                        if (state is RoutineEditing)
-                          RoutineExercisesSection(
-                            exercises: state.draft.exercises,
-                            exerciseDefinitions: widget.exerciseDefinitions,
-                            isSaving: isSaving,
-                            isReordering: _isReordering,
-                            collapsedExerciseIds: _collapsedExerciseIds,
-                            onReplace: (exerciseId) =>
-                                _pickExercise(replacingExerciseId: exerciseId),
-                            onRemove: (exerciseId) {
-                              _collapsedExerciseIds.remove(exerciseId);
-                              editor.removeExercise(exerciseId);
-                            },
-                            onEnterReordering: _enterReordering,
-                            onToggleCollapsed: _toggleCollapsed,
-                          ),
-                        if (!_isReordering && state is RoutineEditing)
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpacing.relatedItemGap,
-                              ),
-                              child: MediaQuery.withClampedTextScaling(
-                                maxScaleFactor:
-                                    AppTextScaleLimits.compactButton,
-                                child: FilledButton.icon(
-                                  onPressed: isSaving ? null : _pickExercise,
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(
-                                      kMinInteractiveDimension,
-                                    ),
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.all(
-                                        Radius.circular(
-                                          AppRadius.primaryButtonRadius,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  icon: Icon(
-                                    Icons.add,
-                                    size: AppIconSizes.buttonAction(context),
-                                    applyTextScaling: false,
-                                  ),
-                                  label: Text(strings.routineAddExercise),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+              title: AppToolbarTitle(title),
+              actionsPadding: const EdgeInsetsDirectional.only(
+                end: AppSpacing.relatedItemGap,
+              ),
+              actions: [
+                if (_isReordering || state is RoutineEditing)
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: AppTextScaleLimits.toolbar,
+                    child: FilledButton.icon(
+                      onPressed: _isReordering
+                          ? _finishReordering
+                          : isSaving
+                          ? null
+                          : _submit,
+                      icon: Icon(
+                        Icons.check,
+                        size: AppIconSizes.compactControl(context),
+                        applyTextScaling: false,
+                      ),
+                      label: Text(
+                        _isReordering
+                            ? strings.routineFinishReordering
+                            : strings.routineSave,
+                      ),
                     ),
                   ),
+              ],
+            ),
+            body: AppPageFrame(
+              maxContentWidth: 840,
+              child: CustomScrollView(
+                slivers: [
+                  if (!_isReordering)
+                    SliverToBoxAdapter(
+                      child: state.map<Widget>(
+                        loading: (_) => const Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        ),
+                        loadFailed: (_) => _ReadIssue(
+                          message: strings.routineLoadFailed,
+                          onRetry: editor.load,
+                        ),
+                        unavailable: (_) => _ReadIssue(
+                          message: strings.routineUnavailable,
+                          onRetry: editor.load,
+                        ),
+                        editing: (draft) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSpacing.relatedItemGap,
+                          children: [
+                            RoutineNameField(
+                              draft: draft,
+                              onChanged: editor.changeName,
+                              onSubmitted: _submit,
+                            ),
+                            if (isSaving) const LinearProgressIndicator(),
+                            if (draft.status == RoutineSaveStatus.failed)
+                              Text(
+                                strings.routineSaveFailed,
+                                style: context.appTypography.supportingBody
+                                    .copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (state is RoutineEditing)
+                    RoutineExercisesSection(
+                      exercises: state.draft.exercises,
+                      exerciseDefinitions: widget.exerciseDefinitions,
+                      isSaving: isSaving,
+                      isReordering: _isReordering,
+                      collapsedExerciseIds: _collapsedExerciseIds,
+                      onReplace: (exerciseId) =>
+                          _pickExercise(replacingExerciseId: exerciseId),
+                      onRemove: (exerciseId) {
+                        _collapsedExerciseIds.remove(exerciseId);
+                        editor.removeExercise(exerciseId);
+                      },
+                      onEnterReordering: _enterReordering,
+                      onToggleCollapsed: _toggleCollapsed,
+                    ),
+                  if (!_isReordering && state is RoutineEditing)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          top: AppSpacing.relatedItemGap,
+                        ),
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: AppTextScaleLimits.compactButton,
+                          child: FilledButton.icon(
+                            onPressed: isSaving ? null : _pickExercise,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(
+                                kMinInteractiveDimension,
+                              ),
+                            ),
+                            icon: Icon(
+                              Icons.add,
+                              size: AppIconSizes.compactControl(context),
+                              applyTextScaling: false,
+                            ),
+                            label: Text(strings.routineAddExercise),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

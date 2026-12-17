@@ -7,22 +7,25 @@ abstract final class AppIconSizes {
   static double buttonAction(BuildContext context) =>
       _responsive(context, compact: 21, medium: 22, expanded: 23);
 
-  static double compactControl(BuildContext context) => _responsive(
-    context,
-    compact: _increaseSize(
+  static double compactControl(BuildContext context) {
+    final baseSize = _responsive(
       context,
-      19,
-      largeIncrease: 3,
-      extraLargeIncrease: 4,
-    ),
-    medium: _increaseSize(context, 20, largeIncrease: 4, extraLargeIncrease: 5),
-    expanded: _increaseSize(
+      compact: 19,
+      medium: 21,
+      expanded: 23,
+    );
+    return _increaseSize(context, baseSize);
+  }
+
+  static double toolbarControl(BuildContext context) {
+    final baseSize = _responsive(
       context,
-      21,
-      largeIncrease: 6,
-      extraLargeIncrease: 7,
-    ),
-  );
+      compact: 24,
+      medium: 25,
+      expanded: 26,
+    );
+    return _increaseSize(context, baseSize);
+  }
 
   static double _responsive(
     BuildContext context, {
@@ -37,21 +40,17 @@ abstract final class AppIconSizes {
     };
   }
 
-  // ignore: unused_element
   static double _increaseSize(
     BuildContext context,
     double size, {
-    double? normalIncrease,
-    double? largeIncrease,
-    double? extraLargeIncrease,
-    double fontSize = AppTextScaleValue.defaultBaseFontSize,
+    double largeIncrease = 6,
+    double extraLargeIncrease = 10,
   }) {
     return AppTextScaleValue.resolve<double>(
       context,
-      fontSize: fontSize,
-      normal: size + (normalIncrease ?? 0),
-      large: size + (largeIncrease ?? 0),
-      extraLarge: size + (extraLargeIncrease ?? 0),
+      normal: size,
+      large: size + largeIncrease,
+      extraLarge: size + extraLargeIncrease,
     );
   }
 }

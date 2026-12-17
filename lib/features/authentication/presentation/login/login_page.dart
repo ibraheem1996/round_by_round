@@ -8,7 +8,6 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/assets/app_assets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/design_system/app_control_sizes.dart';
-import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_responsive_value.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_window_class.dart';
@@ -176,11 +175,6 @@ class _LoginContent extends StatelessWidget {
               horizontal: AppSpacing.buttonHorizontalPadding,
               vertical: AppSpacing.buttonVerticalPadding,
             ),
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(
-                Radius.circular(AppRadius.primaryButtonRadius),
-              ),
-            ),
             textStyle: typography.buttonLabel,
           ),
           child: Text(strings.authContinueApple, textAlign: TextAlign.center),
@@ -197,11 +191,6 @@ class _LoginContent extends StatelessWidget {
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.buttonHorizontalPadding,
               vertical: AppSpacing.buttonVerticalPadding,
-            ),
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(
-                Radius.circular(AppRadius.primaryButtonRadius),
-              ),
             ),
             textStyle: typography.buttonLabel.copyWith(
               fontWeight: FontWeight.w500,

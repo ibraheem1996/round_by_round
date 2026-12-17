@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/design_system/app_icon_sizes.dart';
-import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../../shared/widgets/app_exercise_thumbnail.dart';
@@ -59,37 +58,40 @@ class RoutineExercisesSection extends StatelessWidget {
         final languageCode = Localizations.localeOf(sheetContext).languageCode;
         return FractionallySizedBox(
           heightFactor: 0.75,
-          child: AppPageFrame(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return ListView.builder(
-                  itemCount: candidates.length,
-                  itemBuilder: (context, index) {
-                    final candidate = candidates[index];
-                    final definition =
-                        exerciseDefinitions[candidate.exerciseId];
-                    final color = supersetColors[candidate.supersetId];
-                    return ListTile(
-                      leading: AppExerciseThumbnail.compact(
-                        imageRef: definition?.imageRef,
-                        availableWidth: constraints.maxWidth,
-                      ),
-                      title: Text(
-                        definition?.displayName(languageCode) ??
-                            strings.routineExerciseUnavailable,
-                      ),
-                      subtitle: color == null
-                          ? null
-                          : Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: AppSupersetBadge(color: color),
-                            ),
-                      onTap: () =>
-                          Navigator.pop(sheetContext, candidate.exerciseId),
-                    );
-                  },
-                );
-              },
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: AppTextScaleLimits.bottomSheet,
+            child: AppPageFrame(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return ListView.builder(
+                    itemCount: candidates.length,
+                    itemBuilder: (context, index) {
+                      final candidate = candidates[index];
+                      final definition =
+                          exerciseDefinitions[candidate.exerciseId];
+                      final color = supersetColors[candidate.supersetId];
+                      return ListTile(
+                        leading: AppExerciseThumbnail.compact(
+                          imageRef: definition?.imageRef,
+                          availableWidth: constraints.maxWidth,
+                        ),
+                        title: Text(
+                          definition?.displayName(languageCode) ??
+                              strings.routineExerciseUnavailable,
+                        ),
+                        subtitle: color == null
+                            ? null
+                            : Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: AppSupersetBadge(color: color),
+                              ),
+                        onTap: () =>
+                            Navigator.pop(sheetContext, candidate.exerciseId),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
         );
@@ -157,16 +159,12 @@ class RoutineExercisesSection extends StatelessWidget {
                           kMinInteractiveDimension,
                         ),
                         foregroundColor: colors.onSurfaceVariant,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(AppRadius.primaryButtonRadius),
-                          ),
-                        ),
                       ),
                       icon: Icon(
                         Icons.reorder,
                         color: isSaving ? null : colors.primary,
-                        size: AppIconSizes.buttonAction(context),
+                        size: AppIconSizes.compactControl(context),
+                        applyTextScaling: false,
                       ),
                       label: Text(strings.routineReorderExercises),
                     ),
@@ -309,7 +307,7 @@ class _ExerciseCard extends StatelessWidget {
                               ? strings.routineExpandExercise
                               : strings.routineCollapseExercise,
                           color: colors.onSurfaceVariant,
-                          iconSize: AppIconSizes.buttonAction(context),
+                          iconSize: AppIconSizes.compactControl(context),
                           onPressed: isSaving ? null : onToggleCollapsed,
                           icon: Icon(
                             isCollapsed ? Icons.unfold_more : Icons.unfold_less,
@@ -331,6 +329,11 @@ class _ExerciseCard extends StatelessWidget {
                     ),
                     enabled: !isSaving,
                     iconColor: colors.onSurfaceVariant,
+                    icon: Icon(
+                      Icons.more_vert,
+                      size: AppIconSizes.compactControl(context),
+                      applyTextScaling: false,
+                    ),
                     itemBuilder: (_) => [
                       PopupMenuItem(
                         value: _ExerciseAction.replace,
@@ -441,29 +444,29 @@ class _ExerciseCard extends StatelessWidget {
                       ),
                     ),
                 ],
-                FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.surfaceContainer,
-                    foregroundColor: colors.onSurface,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(AppRadius.primaryButtonRadius),
-                      ),
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: AppTextScaleLimits.compactButton,
+                  child: FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.surfaceContainer,
+                      foregroundColor: colors.onSurface,
                     ),
+                    onPressed: isSaving
+                        ? null
+                        : () {
+                            context.read<RoutineEditorCubit>().addSet(
+                              exerciseId: exercise.exerciseId,
+                              trackingType: trackingType,
+                            );
+                          },
+                    icon: Icon(
+                      Icons.add,
+                      size: AppIconSizes.compactControl(context),
+                      applyTextScaling: false,
+                      color: isSaving ? null : colors.primary,
+                    ),
+                    label: Text(strings.routineAddSet),
                   ),
-                  onPressed: isSaving
-                      ? null
-                      : () {
-                          context.read<RoutineEditorCubit>().addSet(
-                            exerciseId: exercise.exerciseId,
-                            trackingType: trackingType,
-                          );
-                        },
-                  icon: Icon(
-                    Icons.add,
-                    color: isSaving ? null : colors.primary,
-                  ),
-                  label: Text(strings.routineAddSet),
                 ),
               ],
             ],

@@ -23,6 +23,8 @@
 - In database queries and filters, call the table parameter `table` or use its table name. Name stored records by what they represent, such as `storedRoutine` or `pendingChange`. Avoid `row`, `rows`, and the `Row` suffix in storage and query identifiers.
 - Use approved Stitch designs for colors, visual identity, composition, and imagery. Treat HTML measurements as guidance and adapt semantic typography and layout to locale, text scaling, and local content constraints.
 - For any Flutter UI or widget change, you must use `$responsive-ui` and the app's shared responsive system. Use `AppWindowClass` and `AppResponsiveValue` for window decisions, and `AppPageFrame` or `AppSafeArea` with `AppScreenInsets` for safe areas and constraint-based padding across supported orientations.
+- Use the shared `AppBarTheme` for backgrounds that match the scaffold and stay stable during scroll, title alignment and typography, and adaptive icon sizing. Override individual properties only when a page needs distinct behavior.
+- Let filled and outlined buttons inherit their corner shape from the app theme. Define shared corner radii in `AppRadius` and preserve intentional local shapes.
 - Reuse shared design roles only when their purpose and behavior match. If a needed shared role is missing, add a named static member to the owning group (`AppIconSizes`, `AppRadius`, or `AppSpacing`) or a semantic getter in `AppTypography`. Keep feature-specific layout values with their feature.
 - Keep `main()` to one line that starts the app. Put logic, initialization, and callbacks outside it.
 - Use built-in widget accessibility. Do not add explicit `Semantics` wrappers.

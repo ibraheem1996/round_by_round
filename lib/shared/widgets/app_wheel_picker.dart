@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../design_system/app_radius.dart';
+
 class AppWheelPicker extends StatelessWidget {
   const AppWheelPicker({
     super.key,
@@ -49,7 +51,9 @@ class AppWheelPicker extends StatelessWidget {
               height: itemExtent * _magnification,
               decoration: BoxDecoration(
                 color: colors.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(
+                  AppRadius.wheelSelectionRadius,
+                ),
               ),
             ),
             ListWheelScrollView.useDelegate(

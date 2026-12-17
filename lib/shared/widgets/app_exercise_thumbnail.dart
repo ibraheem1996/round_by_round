@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../design_system/app_icon_sizes.dart';
 import '../design_system/app_aspect_ratios.dart';
 import '../design_system/app_radius.dart';
 import '../design_system/app_responsive_value.dart';
@@ -51,8 +52,12 @@ class AppExerciseThumbnail extends StatelessWidget {
       preferredWidth + textScaleIncrease,
       availableWidth / 3,
     );
-    const placeholder = Center(
-      child: Icon(Icons.image_outlined, applyTextScaling: false),
+    final placeholder = Center(
+      child: Icon(
+        Icons.image_outlined,
+        size: math.min(AppIconSizes.compactControl(context), width / 2),
+        applyTextScaling: false,
+      ),
     );
     final asset = imageRef;
 

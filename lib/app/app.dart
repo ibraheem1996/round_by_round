@@ -83,6 +83,7 @@ class _MainAppState extends State<MainApp> {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       routerConfig: _router,
+      builder: buildResponsiveAppBarTheme,
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: ThemeMode.system,

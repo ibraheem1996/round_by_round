@@ -7,6 +7,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../../shared/widgets/app_page_frame.dart';
+import '../../../../shared/widgets/app_toolbar_title.dart';
 import '../../domain/exercise_definition.dart';
 import '../catalog/exercise_catalog_labels.dart';
 import 'custom_exercise_cubit.dart';
@@ -51,9 +52,14 @@ class CustomExercisePage extends StatelessWidget {
         return PopScope(
           canPop: !busy,
           child: Scaffold(
-            appBar: AppBar(title: Text(title)),
+            appBar: AppBar(
+              backgroundColor: mode == CustomExerciseMode.create
+                  ? Theme.of(context).colorScheme.surfaceContainerLow
+                  : null,
+              title: AppToolbarTitle(title),
+            ),
             body: AppPageFrame(
-              maxContentWidth: 600,
+              maxContentWidth: 720,
               child: switch (mode) {
                 _ when state.loading => const Center(
                   child: CircularProgressIndicator.adaptive(),

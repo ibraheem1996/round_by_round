@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../design_system/app_icon_sizes.dart';
+
 /// A compact reorderable list with both drag and keyboard-accessible handles.
 class AppReorderableSliverList extends StatelessWidget {
   const AppReorderableSliverList({
@@ -30,7 +32,11 @@ class AppReorderableSliverList extends StatelessWidget {
           child: PopupMenuButton<int>(
             tooltip: handleLabel,
             iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
-            icon: const Icon(Icons.drag_handle, applyTextScaling: false),
+            icon: Icon(
+              Icons.drag_handle,
+              size: AppIconSizes.toolbarControl(context),
+              applyTextScaling: false,
+            ),
             onSelected: (destination) => onReorder(index, destination),
             itemBuilder: (_) => [
               PopupMenuItem(

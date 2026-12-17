@@ -11,7 +11,6 @@ import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/design_system/app_control_sizes.dart';
-import '../../../shared/design_system/app_radius.dart';
 import '../../../shared/design_system/app_responsive_value.dart';
 import '../../../shared/design_system/app_spacing.dart';
 import '../../../shared/widgets/app_page_frame.dart';
@@ -203,11 +202,6 @@ class _SaveWeightAction extends StatelessWidget {
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.buttonHorizontalPadding,
                 vertical: AppSpacing.buttonVerticalPadding,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(
-                  AppRadius.primaryButtonRadius,
-                ),
               ),
             ),
             child: Wrap(

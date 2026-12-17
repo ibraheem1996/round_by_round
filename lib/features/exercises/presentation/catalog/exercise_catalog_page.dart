@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../../shared/widgets/app_page_frame.dart';
+import '../../../../shared/widgets/app_toolbar_title.dart';
 import 'exercise_catalog_cubit.dart';
 import 'widgets/exercise_catalog_header.dart';
 import 'widgets/exercise_catalog_results.dart';
@@ -62,24 +62,23 @@ class _ExerciseCatalogPageState extends State<ExerciseCatalogPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        centerTitle: false,
+        backgroundColor: isPicker
+            ? null
+            : Theme.of(context).colorScheme.surfaceContainerLow,
+        title: AppToolbarTitle(title),
         actionsPadding: const EdgeInsetsDirectional.only(
           end: AppSpacing.relatedItemGap,
         ),
         actions: [
           MediaQuery.withClampedTextScaling(
-            maxScaleFactor: AppTextScaleLimits.compactButton,
+            maxScaleFactor: AppTextScaleLimits.toolbar,
             child: Tooltip(
               message: l.customExerciseCreate,
               child: FilledButton(
                 onPressed: () => context.pushNamed('exercise-create'),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.square(kMinInteractiveDimension),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(AppRadius.primaryButtonRadius),
-                    ),
-                  ),
                 ),
                 child: Text(l.customExerciseCreateAction),
               ),

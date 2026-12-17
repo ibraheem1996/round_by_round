@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design_system/app_radius.dart';
 import '../design_system/app_spacing.dart';
+import '../design_system/app_text_scale_limits.dart';
 
 class AppSupersetBadge extends StatelessWidget {
   const AppSupersetBadge({required this.color, super.key});
@@ -47,10 +48,13 @@ class AppSupersetBadge extends StatelessWidget {
           horizontal: AppSpacing.badgeHorizontalPadding,
           vertical: AppSpacing.badgeVerticalPadding,
         ),
-        child: Text(
-          'Superset',
-          style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(color: foreground),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: AppTextScaleLimits.badge,
+          child: Text(
+            'Superset',
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: foreground),
+          ),
         ),
       ),
     );

@@ -5,7 +5,9 @@ import '../../../app/theme/app_typography.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/design_system/app_icon_sizes.dart';
 import '../../../shared/design_system/app_spacing.dart';
+import '../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../shared/widgets/app_page_frame.dart';
+import '../../../shared/widgets/app_toolbar_title.dart';
 import '../../../shared/widgets/app_superset_badge.dart';
 import '../../exercises/domain/exercise_definition.dart';
 import '../domain/routine.dart';
@@ -62,8 +64,7 @@ class RoutineDetailsPage extends StatelessWidget {
         maxContentWidth: 840,
         child: BlocBuilder<RoutineDetailsCubit, RoutineDetailsState>(
           builder: (context, state) {
-            final theme = Theme.of(context);
-            final colors = theme.colorScheme;
+            final colors = Theme.of(context).colorScheme;
             final routine = switch (state) {
               RoutineDetailsReady(:final routine) => routine,
               _ => null,
@@ -80,20 +81,8 @@ class RoutineDetailsPage extends StatelessWidget {
                 SliverAppBar(
                   primary: false,
                   pinned: true,
-                  titleSpacing: 0,
-                  backgroundColor: colors.surface,
-                  foregroundColor: colors.onSurface,
-                  surfaceTintColor: Colors.transparent,
-                  scrolledUnderElevation: 0,
-                  titleTextStyle: theme.textTheme.titleMedium?.copyWith(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  leading: BackButton(
-                    color: colors.onSurfaceVariant,
-                    onPressed: onReturnToList,
-                  ),
-                  title: Text(strings.routineDetails),
+                  leading: BackButton(onPressed: onReturnToList),
+                  title: AppToolbarTitle(strings.routineDetails),
                   actions: [
                     if (routine != null)
                       RoutineActionsMenu(
@@ -176,13 +165,18 @@ class RoutineDetailsPage extends StatelessWidget {
                                 strings.routineExercisesTitle,
                                 style: context.appTypography.routineCardTitle,
                               ),
-                              TextButton.icon(
-                                onPressed: onEdit,
-                                icon: Icon(
-                                  Icons.edit_outlined,
-                                  size: AppIconSizes.buttonAction(context),
+                              MediaQuery.withClampedTextScaling(
+                                maxScaleFactor:
+                                    AppTextScaleLimits.compactButton,
+                                child: TextButton.icon(
+                                  onPressed: onEdit,
+                                  icon: Icon(
+                                    Icons.edit_outlined,
+                                    size: AppIconSizes.compactControl(context),
+                                    applyTextScaling: false,
+                                  ),
+                                  label: Text(strings.routineEdit),
                                 ),
-                                label: Text(strings.routineEdit),
                               ),
                             ],
                           ),

@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_spacing.dart';
+import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../../shared/widgets/app_exercise_thumbnail.dart';
 import '../../../../shared/widgets/app_superset_badge.dart';
 import '../../../exercises/domain/exercise_definition.dart';
@@ -30,116 +31,126 @@ class RoutineDetailsExerciseCard extends StatelessWidget {
     final trackingType = definition?.trackingType;
     final numbers = NumberFormat.decimalPattern(locale.toString());
     final colors = Theme.of(context).colorScheme;
-    return Card(
-      color: colors.surfaceContainerLow,
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: AppSpacing.relatedItemGap),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.sectionGap),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.relatedItemGap,
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                return Row(
-                  spacing: AppSpacing.relatedItemGap,
-                  children: [
-                    AppExerciseThumbnail.compact(
-                      imageRef: definition?.imageRef,
-                      availableWidth: constraints.maxWidth,
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: AppSpacing.compactItemGap,
-                        children: [
-                          Text(
-                            definition?.displayName(locale.languageCode) ??
-                                strings.routineExerciseUnavailable,
-                            style: context.appTypography.routineCardTitle,
-                          ),
-                          if (definition?.source == ExerciseSource.custom ||
-                              supersetColor != null)
-                            Wrap(
-                              spacing: AppSpacing.compactItemGap,
-                              runSpacing: AppSpacing.compactItemGap,
-                              children: [
-                                if (supersetColor case final color?)
-                                  AppSupersetBadge(color: color),
-                                if (definition?.source == ExerciseSource.custom)
-                                  DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: colors.surfaceContainerHigh,
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.badgeRadius,
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: AppTextScaleLimits.contentCard,
+      child: Card(
+        color: colors.surfaceContainerLow,
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: AppSpacing.relatedItemGap),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sectionGap),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.relatedItemGap,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  return Row(
+                    spacing: AppSpacing.relatedItemGap,
+                    children: [
+                      AppExerciseThumbnail.compact(
+                        imageRef: definition?.imageRef,
+                        availableWidth: constraints.maxWidth,
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: AppSpacing.compactItemGap,
+                          children: [
+                            Text(
+                              definition?.displayName(locale.languageCode) ??
+                                  strings.routineExerciseUnavailable,
+                              style: context.appTypography.routineCardTitle,
+                            ),
+                            if (definition?.source == ExerciseSource.custom ||
+                                supersetColor != null)
+                              Wrap(
+                                spacing: AppSpacing.compactItemGap,
+                                runSpacing: AppSpacing.compactItemGap,
+                                children: [
+                                  if (supersetColor case final color?)
+                                    AppSupersetBadge(color: color),
+                                  if (definition?.source ==
+                                      ExerciseSource.custom)
+                                    DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: colors.surfaceContainerHigh,
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.badgeRadius,
+                                        ),
                                       ),
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal:
-                                            AppSpacing.badgeHorizontalPadding,
-                                        vertical:
-                                            AppSpacing.badgeVerticalPadding,
-                                      ),
-                                      child: Text(
-                                        strings.customExerciseBadge,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelSmall
-                                            ?.copyWith(
-                                              color: colors.onSurfaceVariant,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal:
+                                              AppSpacing.badgeHorizontalPadding,
+                                          vertical:
+                                              AppSpacing.badgeVerticalPadding,
+                                        ),
+                                        child:
+                                            MediaQuery.withClampedTextScaling(
+                                              maxScaleFactor:
+                                                  AppTextScaleLimits.badge,
+                                              child: Text(
+                                                strings.customExerciseBadge,
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .labelSmall
+                                                    ?.copyWith(
+                                                      color: colors
+                                                          .onSurfaceVariant,
+                                                    ),
+                                              ),
                                             ),
                                       ),
                                     ),
-                                  ),
-                              ],
-                            ),
-                        ],
+                                ],
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                );
-              },
-            ),
-            if (trackingType != null)
-              if (exercise.sets.isEmpty)
-                Text(strings.routineSetCount(0))
-              else ...[
-                DefaultTextStyle(
-                  style: context.appTypography.supportingBody,
-                  textAlign: TextAlign.center,
-                  child: _SetColumns(
-                    children: [
-                      Text(strings.routineDetailsSetColumn),
-                      for (final field in trackingType.setFields)
-                        Text(
-                          routineSetFieldLabel(
-                            strings: strings,
-                            trackingType: trackingType,
-                            field: field,
+                    ],
+                  );
+                },
+              ),
+              if (trackingType != null)
+                if (exercise.sets.isEmpty)
+                  Text(strings.routineSetCount(0))
+                else ...[
+                  DefaultTextStyle(
+                    style: context.appTypography.supportingBody,
+                    textAlign: TextAlign.center,
+                    child: _SetColumns(
+                      children: [
+                        Text(strings.routineDetailsSetColumn),
+                        for (final field in trackingType.setFields)
+                          Text(
+                            routineSetFieldLabel(
+                              strings: strings,
+                              trackingType: trackingType,
+                              field: field,
+                            ),
                           ),
+                      ],
+                    ),
+                  ),
+                  if (exercise.sets.isNotEmpty)
+                    for (final (index, set) in exercise.sets.indexed) ...[
+                      _SetValues(
+                        label: numbers.format(index + 1),
+                        trackingType: trackingType,
+                        readValue: set.valueFor,
+                      ),
+                      for (final (dropIndex, drop) in set.drops.indexed)
+                        _SetValues(
+                          label: 'D${numbers.format(dropIndex + 1)}',
+                          trackingType: trackingType,
+                          readValue: drop.valueFor,
+                          isDrop: true,
                         ),
                     ],
-                  ),
-                ),
-                if (exercise.sets.isNotEmpty)
-                  for (final (index, set) in exercise.sets.indexed) ...[
-                    _SetValues(
-                      label: numbers.format(index + 1),
-                      trackingType: trackingType,
-                      readValue: set.valueFor,
-                    ),
-                    for (final (dropIndex, drop) in set.drops.indexed)
-                      _SetValues(
-                        label: 'D${numbers.format(dropIndex + 1)}',
-                        trackingType: trackingType,
-                        readValue: drop.valueFor,
-                        isDrop: true,
-                      ),
-                  ],
-              ],
-          ],
+                ],
+            ],
+          ),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/design_system/app_icon_sizes.dart';
 import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_value.dart';
@@ -199,6 +200,7 @@ class _SetNumber extends StatelessWidget {
             Flexible(child: Text(label, style: theme.textTheme.labelMedium)),
             Icon(
               Icons.arrow_drop_down,
+              size: AppIconSizes.compactControl(context),
               color: colors.primary,
               applyTextScaling: false,
             ),

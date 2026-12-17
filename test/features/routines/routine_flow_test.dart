@@ -20,6 +20,9 @@ import 'package:round_by_round/features/routines/presentation/widgets/routine_ca
 import 'package:round_by_round/features/routines/presentation/widgets/routine_planned_set_row.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_exercises_section.dart';
 import 'package:round_by_round/shared/design_system/app_aspect_ratios.dart';
+import 'package:round_by_round/shared/design_system/app_icon_sizes.dart';
+import 'package:round_by_round/shared/design_system/app_radius.dart';
+import 'package:round_by_round/shared/design_system/app_text_scale_limits.dart';
 import 'package:round_by_round/shared/widgets/app_exercise_thumbnail.dart';
 import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
 import 'package:round_by_round/shared/widgets/app_superset_badge.dart';
@@ -38,7 +41,7 @@ void main() {
     mockDeviceOrientation('PortraitUp');
     tester.view.physicalSize = const Size(340, 650);
     tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 3.2;
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.view.reset);
     const benchId = 'builtin:barbell_bench_press';
@@ -69,17 +72,44 @@ void main() {
     final routines = _Routines([routine]);
     final customExercises = TestCustomExerciseRepository();
     await _openWorkout(tester, routines, customExercises: customExercises);
-    await _tap(tester, find.text(routine.name));
+    final routineName = find.text(routine.name);
+    await tester.scrollUntilVisible(routineName.hitTestable(), 120);
+    await tester.pumpAndSettle();
+    final menuIcon = tester.element(find.byIcon(Icons.more_vert));
+    expect(
+      IconTheme.of(menuIcon).color,
+      Theme.of(menuIcon).colorScheme.onSurfaceVariant,
+    );
+    await _tap(tester, routineName);
     expect(find.byType(RoutineDetailsPage), findsOneWidget);
     final back = find.byType(BackButton);
+    final backIcon = find.descendant(of: back, matching: find.byType(Icon));
+    final largeBackIconSize = tester.getSize(backIcon);
+    tester.platformDispatcher.textScaleFactorTestValue = 1;
+    await tester.pumpAndSettle();
+    expect(tester.getSize(backIcon).width, lessThan(largeBackIconSize.width));
+    tester.platformDispatcher.textScaleFactorTestValue = 3.2;
+    await tester.pumpAndSettle();
+    final toolbarIconSize = AppIconSizes.toolbarControl(tester.element(back));
+    expect(largeBackIconSize.width, toolbarIconSize);
+    expect(tester.getSize(find.byIcon(Icons.more_vert)).width, toolbarIconSize);
+    double scaleFor(Finder finder) {
+      return MediaQuery.textScalerOf(tester.element(finder)).scale(10) / 10;
+    }
+
+    expect(
+      scaleFor(find.text('Routine details')),
+      lessThanOrEqualTo(AppTextScaleLimits.toolbar),
+    );
     final initialBackPosition = tester.getCenter(back);
     final appBarMaterial = find
         .descendant(of: find.byType(AppBar), matching: find.byType(Material))
         .first;
     final appBarColor = tester.widget<Material>(appBarMaterial).color;
+    expect(appBarColor, Theme.of(tester.element(back)).scaffoldBackgroundColor);
     expect(Theme.of(tester.element(back)).brightness, Brightness.dark);
     expect(
-      tester.widget<BackButton>(back).color,
+      IconTheme.of(tester.element(backIcon)).color,
       Theme.of(tester.element(back)).colorScheme.onSurfaceVariant,
     );
     await tester.scrollUntilVisible(find.text('3 planned sets'), 100);
@@ -87,6 +117,7 @@ void main() {
     expect(find.byType(RoutinePlannedSetRow), findsNothing);
     final first = find.byKey(const ValueKey(benchId));
     await tester.scrollUntilVisible(find.text('D1'), 150);
+    expect(scaleFor(find.text('D1')), AppTextScaleLimits.contentCard);
     expect(
       find.descendant(of: first, matching: find.text('0')),
       findsOneWidget,
@@ -131,6 +162,11 @@ void main() {
       tester.widget<Wrap>(badgeWrap).children.first,
       isA<AppSupersetBadge>(),
     );
+    final customBadge = find.descendant(
+      of: customCard,
+      matching: find.text('Custom'),
+    );
+    expect(scaleFor(customBadge), AppTextScaleLimits.badge);
     expect(tester.takeException(), isNull);
 
     await _tap(tester, find.byIcon(Icons.more_vert));
@@ -332,6 +368,16 @@ void main() {
     final routines = _Routines();
     await _openWorkout(tester, routines);
     expect(find.text('No routines yet'), findsOneWidget);
+    final createButton = find.widgetWithText(FilledButton, 'Create routine');
+    final buttonMaterial = find
+        .descendant(of: createButton, matching: find.byType(Material))
+        .first;
+    final shape = tester.widget<Material>(buttonMaterial).shape;
+    expect(shape, isA<RoundedRectangleBorder>());
+    expect(
+      (shape as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(AppRadius.primaryButtonRadius),
+    );
     await _tap(tester, find.text('Create routine'));
     await _tap(tester, find.text('Save'));
     expect(find.text('Enter a routine name.'), findsOneWidget);
@@ -795,12 +841,21 @@ void main() {
       expect(expand, findsOneWidget);
       final thumbnailSize = tester.getSize(thumbnail);
       expect(thumbnailSize.aspectRatio, AppAspectRatios.cardThumbnail);
+      final save = find.widgetWithText(FilledButton, 'حفظ');
+      final savePosition = tester.getTopLeft(save);
+      final appBar = find.byType(AppBar);
+      expect(
+        tester.widget<AppBar>(appBar).backgroundColor,
+        Theme.of(tester.element(appBar)).colorScheme.surfaceContainerLow,
+      );
       final addExercise = find.widgetWithText(FilledButton, 'إضافة تمرين');
       expect(addExercise.hitTestable(), findsNothing);
       final scrollable = find.byType(Scrollable).first;
       await tester.scrollUntilVisible(addExercise, 300, scrollable: scrollable);
       await tester.pumpAndSettle();
       expect(addExercise.hitTestable(), findsOneWidget);
+      expect(save.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(save), savePosition);
 
       tester.state<ScrollableState>(scrollable).position.jumpTo(0);
       await tester.pumpAndSettle();
@@ -1298,7 +1353,12 @@ Future<void> _openWorkout(
     ),
   );
   await tester.pumpAndSettle();
-  await _tap(tester, find.text(language == 'ar' ? 'تمرين' : 'Workout'));
+  final workout = find.text(language == 'ar' ? 'تمرين' : 'Workout');
+  if (workout.hitTestable().evaluate().isEmpty) {
+    await tester.ensureVisible(workout);
+    await tester.pumpAndSettle();
+  }
+  await _tap(tester, workout);
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {

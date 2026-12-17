@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/app_typography.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../../shared/design_system/app_icon_sizes.dart';
 import '../../../../../shared/design_system/app_radius.dart';
 import '../../../../../shared/design_system/app_spacing.dart';
 import '../../../../../shared/design_system/app_text_scale_limits.dart';
@@ -119,11 +120,14 @@ class _ExerciseCatalogCardState extends State<ExerciseCatalogCard> {
                       ),
                     ),
                     if (selectionNumber != null)
-                      Badge(
-                        label: Text('$selectionNumber'),
-                        largeSize: 24,
-                        backgroundColor: colors.primary.withValues(alpha: .8),
-                        textColor: colors.onPrimary,
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: AppTextScaleLimits.badge,
+                        child: Badge(
+                          label: Text('$selectionNumber'),
+                          largeSize: 24,
+                          backgroundColor: colors.primary.withValues(alpha: .8),
+                          textColor: colors.onPrimary,
+                        ),
                       )
                     else if (widget.showChevron && widget.onTap != null)
                       Icon(
@@ -131,6 +135,7 @@ class _ExerciseCatalogCardState extends State<ExerciseCatalogCard> {
                             ? Icons.chevron_left
                             : Icons.chevron_right,
                         color: colors.onSurfaceVariant,
+                        size: AppIconSizes.compactControl(context),
                         applyTextScaling: false,
                       ),
                   ],
@@ -150,22 +155,25 @@ class _CardLabel extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: color ?? Theme.of(context).colorScheme.surfaceContainer,
-      borderRadius: const BorderRadius.all(
-        Radius.circular(AppRadius.badgeRadius),
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: AppTextScaleLimits.badge,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: color ?? Theme.of(context).colorScheme.surfaceContainer,
+        borderRadius: const BorderRadius.all(
+          Radius.circular(AppRadius.badgeRadius),
+        ),
       ),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.badgeHorizontalPadding,
-        vertical: AppSpacing.badgeVerticalPadding,
-      ),
-      child: Text(
-        label,
-        style: context.appTypography.catalogCardLabel.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.badgeHorizontalPadding,
+          vertical: AppSpacing.badgeVerticalPadding,
+        ),
+        child: Text(
+          label,
+          style: context.appTypography.catalogCardLabel.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     ),

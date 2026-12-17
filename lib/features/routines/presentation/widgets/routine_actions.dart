@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../shared/design_system/app_icon_sizes.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/routine.dart';
 import '../cubit/routine_editor_state.dart';
@@ -61,8 +62,11 @@ class RoutineActionsMenu extends StatelessWidget {
     final strings = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     return PopupMenuButton<_RoutineAction>(
-      icon: const Icon(Icons.more_vert),
-      iconColor: colors.onSurfaceVariant,
+      icon: Icon(
+        Icons.more_vert,
+        size: AppIconSizes.toolbarControl(context),
+        applyTextScaling: false,
+      ),
       itemBuilder: (_) => [
         PopupMenuItem(
           value: _RoutineAction.edit,

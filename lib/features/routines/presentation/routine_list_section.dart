@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/design_system/app_icon_sizes.dart';
-import '../../../shared/design_system/app_radius.dart';
 import '../../../shared/design_system/app_spacing.dart';
 import '../../../shared/design_system/app_text_scale_limits.dart';
 import '../../exercises/domain/exercise_definition.dart';
@@ -82,15 +81,11 @@ class RoutineListSection extends StatelessWidget {
                           backgroundColor: Theme.of(context)
                               .colorScheme
                               .surfaceContainer,
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.all(
-                              Radius.circular(AppRadius.primaryButtonRadius),
-                            ),
-                          ),
                         ),
                         icon: Icon(
                           Icons.add,
-                          size: AppIconSizes.buttonAction(context),
+                          size: AppIconSizes.compactControl(context),
+                          applyTextScaling: false,
                           color: Theme.of(context).colorScheme.primary,
                         ),
                         label: Text(strings.routineCreate),
