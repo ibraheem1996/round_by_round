@@ -120,6 +120,11 @@
     }
   },
   "routineCreate": "Create routine",
+  "routineDetailsSetColumn": "Set",
+  "routineDetails": "Routine details",
+  "routineCopy": "Copy routine",
+  "routineCopyName": "{name} (Copy)",
+  "@routineCopyName": {"placeholders": {"name": {"type": "String"}}},
   "routineEdit": "Edit routine",
   "routineDelete": "Delete routine",
   "routineRetry": "Retry",

@@ -3,6 +3,8 @@ import 'routine.dart';
 abstract interface class RoutineRepository {
   Stream<List<Routine>> watchAll(String uid);
 
+  Stream<Routine?> watch({required String uid, required String routineId});
+
   Future<Routine?> get(String uid, String routineId);
 
   Future<void> create({

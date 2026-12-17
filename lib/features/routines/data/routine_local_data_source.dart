@@ -43,6 +43,23 @@ final class RoutineLocalDataSource {
     });
   }
 
+  Stream<Routine?> watchActiveRoutine({
+    required String uid,
+    required String routineId,
+  }) {
+    final query = _selectActiveRoutines(uid: uid)
+      ..where(_database.routines.routineId.equals(routineId));
+    return query
+        .watch()
+        .map((storedRoutines) {
+          return _readJoinedRoutines(storedRoutines).firstOrNull;
+        })
+        .handleError((Object error, StackTrace stack) {
+          _reportStorageFailure(error, stack, reading: true);
+          Error.throwWithStackTrace(error, stack);
+        });
+  }
+
   Future<Routine?> findActiveRoutine({
     required String uid,
     required String routineId,

@@ -53,6 +53,8 @@ import '../../features/routines/data/drift_routine_repository.dart' as _i138;
 import '../../features/routines/data/routine_local_data_source.dart' as _i915;
 import '../../features/routines/data/routine_mapper.dart' as _i323;
 import '../../features/routines/domain/routine_repository.dart' as _i176;
+import '../../features/routines/presentation/cubit/routine_details_cubit.dart'
+    as _i925;
 import '../../features/routines/presentation/cubit/routine_editor_cubit.dart'
     as _i601;
 import '../../features/routines/presentation/cubit/routine_list_cubit.dart'
@@ -166,6 +168,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factoryParam<_i961.RoutineListCubit, String, dynamic>(
       (_uid, _) => _i961.RoutineListCubit(gh<_i176.RoutineRepository>(), _uid),
+    );
+    gh.factoryParam<_i925.RoutineDetailsCubit, String, String>(
+      (_uid, _routineId) => _i925.RoutineDetailsCubit(
+        gh<_i176.RoutineRepository>(),
+        _uid,
+        _routineId,
+      ),
     );
     gh.factoryParam<_i717.CustomExerciseCubit, String, dynamic>(
       (_uid, _) =>

@@ -322,6 +322,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get routineCreate => 'إنشاء روتين';
 
   @override
+  String get routineDetailsSetColumn => 'جولة';
+
+  @override
+  String get routineDetails => 'تفاصيل الروتين';
+
+  @override
+  String get routineCopy => 'نسخ الروتين';
+
+  @override
+  String routineCopyName(String name) {
+    return '$name (نسخة)';
+  }
+
+  @override
   String get routineEdit => 'تعديل الروتين';
 
   @override

@@ -319,6 +319,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routineCreate => 'Create routine';
 
   @override
+  String get routineDetailsSetColumn => 'Set';
+
+  @override
+  String get routineDetails => 'Routine details';
+
+  @override
+  String get routineCopy => 'Copy routine';
+
+  @override
+  String routineCopyName(String name) {
+    return '$name (Copy)';
+  }
+
+  @override
   String get routineEdit => 'Edit routine';
 
   @override

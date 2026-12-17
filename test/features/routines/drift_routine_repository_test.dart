@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -16,6 +17,68 @@ const _uid = 'account-a';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('watches one routine and stores a copy independently', () async {
+    final storage = _Storage(TrainingDatabase(NativeDatabase.memory()));
+    addTearDown(storage.database.close);
+    addTearDown(storage.auth.close);
+    final repository = storage.repository;
+    const exercises = [
+      PlannedExercise(
+        exerciseId: 'builtin:treadmill_run',
+        supersetId: 1,
+        sets: [
+          PlannedSet(
+            setId: 'run',
+            distanceMeters: 1000,
+            drops: [PlannedDrop(dropId: 'shorter', distanceMeters: 400)],
+          ),
+        ],
+      ),
+      PlannedExercise(exerciseId: 'builtin:barbell_bench_press', supersetId: 1),
+    ];
+    await repository.create(uid: _uid, name: 'Original', exercises: exercises);
+    final original = (await repository.watchAll(_uid).first).single;
+    final updates = StreamIterator(
+      repository.watch(uid: _uid, routineId: original.routineId),
+    );
+    addTearDown(updates.cancel);
+    expect(await updates.moveNext(), isTrue);
+    expect(updates.current?.exercises, exercises);
+
+    final reversed = exercises.reversed.toList();
+    await repository.update(
+      uid: _uid,
+      routineId: original.routineId,
+      name: 'Edited',
+      exercises: reversed,
+    );
+    expect(await updates.moveNext(), isTrue);
+    final edited = updates.current!;
+    expect(edited.name, 'Edited');
+    expect(edited.exercises, reversed);
+
+    await repository.create(
+      uid: _uid,
+      name: 'Edited (Copy)',
+      exercises: edited.exercises,
+    );
+    final copy = (await repository.watchAll(_uid).first).singleWhere(
+      (routine) => routine.routineId != original.routineId,
+    );
+    expect(copy.exercises, edited.exercises);
+    await repository.update(
+      uid: _uid,
+      routineId: copy.routineId,
+      name: 'Changed copy',
+      exercises: [],
+    );
+    await repository.remove(_uid, copy.routineId);
+    expect(await repository.get(_uid, original.routineId), edited);
+    await repository.remove(_uid, original.routineId);
+    while (await updates.moveNext() && updates.current != null) {}
+    expect(updates.current, isNull);
+  });
+
   for (final deletion in [
     'local',
     'remote with outbox',

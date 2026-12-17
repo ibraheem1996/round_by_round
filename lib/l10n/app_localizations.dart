@@ -639,6 +639,30 @@ abstract class AppLocalizations {
   /// **'Create routine'**
   String get routineCreate;
 
+  /// No description provided for @routineDetailsSetColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get routineDetailsSetColumn;
+
+  /// No description provided for @routineDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine details'**
+  String get routineDetails;
+
+  /// No description provided for @routineCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy routine'**
+  String get routineCopy;
+
+  /// No description provided for @routineCopyName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (Copy)'**
+  String routineCopyName(String name);
+
   /// No description provided for @routineEdit.
   ///
   /// In en, this message translates to:

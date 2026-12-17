@@ -19,6 +19,7 @@ import 'package:round_by_round/features/exercises/presentation/catalog/exercise_
 import 'package:round_by_round/features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import 'package:round_by_round/features/onboarding/data/onboarding_intro_completion.dart';
 import 'package:round_by_round/features/routines/domain/routine_repository.dart';
+import 'package:round_by_round/features/routines/presentation/cubit/routine_details_cubit.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_cubit.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_list_cubit.dart';
 
@@ -112,6 +113,10 @@ Widget testApp(
       )
       ..registerFactoryParam<RoutineListCubit, String, Object?>(
         (uid, _) => RoutineListCubit(routineRepository, uid),
+      )
+      ..registerFactoryParam<RoutineDetailsCubit, String, String>(
+        (uid, routineId) =>
+            RoutineDetailsCubit(routineRepository, uid, routineId),
       )
       ..registerFactoryParam<RoutineEditorCubit, String, String?>(
         (uid, routineId) =>

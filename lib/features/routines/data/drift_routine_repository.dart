@@ -29,6 +29,25 @@ final class DriftRoutineRepository implements RoutineRepository {
   }
 
   @override
+  Stream<Routine?> watch({
+    required String uid,
+    required String routineId,
+  }) async* {
+    _requireActiveUser(uid);
+    if (!_mapper.isValidId(routineId)) {
+      yield null;
+      return;
+    }
+    await for (final routine in _local.watchActiveRoutine(
+      uid: uid,
+      routineId: routineId,
+    )) {
+      _requireActiveUser(uid);
+      yield routine;
+    }
+  }
+
+  @override
   Future<Routine?> get(String uid, String routineId) async {
     _requireActiveUser(uid);
     if (!_mapper.isValidId(routineId)) return null;

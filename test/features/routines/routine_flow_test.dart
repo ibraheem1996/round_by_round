@@ -13,7 +13,9 @@ import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/features/routines/domain/routine_repository.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_cubit.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_state.dart';
+import 'package:round_by_round/features/routines/presentation/routine_details_page.dart';
 import 'package:round_by_round/features/routines/presentation/routine_editor_page.dart';
+import 'package:round_by_round/features/routines/presentation/widgets/routine_details_exercise_card.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_card.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_planned_set_row.dart';
 import 'package:round_by_round/features/routines/presentation/widgets/routine_exercises_section.dart';
@@ -29,6 +31,181 @@ import '../../support/test_preferences.dart';
 
 void main() {
   setUpAll(_catalog.loadAll);
+
+  testWidgets('reads the live plan and copies it through the create editor', (
+    tester,
+  ) async {
+    mockDeviceOrientation('PortraitUp');
+    tester.view.physicalSize = const Size(340, 650);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.view.reset);
+    const benchId = 'builtin:barbell_bench_press';
+    const missingId = 'custom_00000000000000000001';
+    const routine = Routine(
+      routineId: 'original',
+      name: 'Strength and conditioning with a long display name',
+      exercises: [
+        PlannedExercise(
+          exerciseId: benchId,
+          supersetId: 1,
+          sets: [
+            PlannedSet(
+              setId: 'bench',
+              reps: 0,
+              drops: [PlannedDrop(dropId: 'drop', reps: 9)],
+            ),
+            PlannedSet(setId: 'second', reps: 4),
+          ],
+        ),
+        PlannedExercise(
+          exerciseId: missingId,
+          supersetId: 1,
+          sets: [PlannedSet(setId: 'missing', reps: 987)],
+        ),
+      ],
+    );
+    final routines = _Routines([routine]);
+    final customExercises = TestCustomExerciseRepository();
+    await _openWorkout(tester, routines, customExercises: customExercises);
+    await _tap(tester, find.text(routine.name));
+    expect(find.byType(RoutineDetailsPage), findsOneWidget);
+    final back = find.byType(BackButton);
+    final initialBackPosition = tester.getCenter(back);
+    final appBarMaterial = find
+        .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+        .first;
+    final appBarColor = tester.widget<Material>(appBarMaterial).color;
+    expect(Theme.of(tester.element(back)).brightness, Brightness.dark);
+    expect(
+      tester.widget<BackButton>(back).color,
+      Theme.of(tester.element(back)).colorScheme.onSurfaceVariant,
+    );
+    await tester.scrollUntilVisible(find.text('3 planned sets'), 100);
+    expect(find.text('3 planned sets'), findsOneWidget);
+    expect(find.byType(RoutinePlannedSetRow), findsNothing);
+    final first = find.byKey(const ValueKey(benchId));
+    await tester.scrollUntilVisible(find.text('D1'), 150);
+    expect(
+      find.descendant(of: first, matching: find.text('0')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: first, matching: find.text('—')), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Exercise unavailable'), 150);
+    expect(find.text('987'), findsNothing);
+    await customExercises.save(
+      'account-a',
+      const ExerciseDefinition(
+        exerciseId: missingId,
+        source: ExerciseSource.custom,
+        customName: 'Restored exercise',
+        aliases: [],
+        activity: ExerciseActivity.strength,
+        trackingType: ExerciseTrackingType.repsOnly,
+        group: ExerciseGroup.chest,
+        sortOrder: 0,
+      ),
+      create: true,
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('987'), 100);
+    expect(find.text('Exercise unavailable'), findsNothing);
+    final customCard = find.byKey(const ValueKey(missingId));
+    expect(
+      find.descendant(of: customCard, matching: find.text('Custom')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: first, matching: find.text('Custom')),
+      findsNothing,
+    );
+    expect(find.byType(AppSupersetBadge), findsWidgets);
+    expect(tester.getCenter(back), initialBackPosition);
+    expect(tester.widget<Material>(appBarMaterial).color, appBarColor);
+    final badgeWrap = find.descendant(
+      of: customCard,
+      matching: find.byType(Wrap),
+    );
+    expect(
+      tester.widget<Wrap>(badgeWrap).children.first,
+      isA<AppSupersetBadge>(),
+    );
+    expect(tester.takeException(), isNull);
+
+    await _tap(tester, find.byIcon(Icons.more_vert));
+    await _tap(tester, find.text('Copy routine'));
+    expect(find.text('${routine.name} (Copy)'), findsOneWidget);
+    expect(routines.createCalls, 0);
+    await _tap(tester, find.text('Save'));
+    expect(routines.createCalls, 1);
+    expect(routines.routines.first.exercises, routine.exercises);
+    expect(routines.routines.first.routineId, isNot(routine.routineId));
+    expect(find.byType(RoutineDetailsPage), findsOneWidget);
+
+    final editButton = find.widgetWithText(TextButton, 'Edit routine');
+    await tester.scrollUntilVisible(editButton.hitTestable(), -100);
+    await tester.pumpAndSettle();
+    await _tap(tester, editButton);
+    await tester.enterText(find.byType(TextFormField), 'Renamed original');
+    await _tap(tester, find.text('Save'));
+    expect(find.byType(RoutineDetailsPage), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Renamed original'), -100);
+    expect(find.text('Renamed original'), findsOneWidget);
+    expect(routines.routines.first.name, '${routine.name} (Copy)');
+
+    await routines.remove('account-a', routine.routineId);
+    await tester.pumpAndSettle();
+    expect(find.text('This routine is unavailable.'), findsOneWidget);
+    expect(find.byType(RoutineDetailsExerciseCard), findsNothing);
+  });
+
+  testWidgets(
+    'copies from the Arabic card and handles confirmation and deletion',
+    (tester) async {
+      mockDeviceOrientation('PortraitUp');
+      final routines = _Routines([
+        const Routine(routineId: 'original', name: 'روتين'),
+      ]);
+      await _openWorkout(tester, routines, language: 'ar');
+      await _tap(tester, find.byIcon(Icons.more_vert));
+      await _tap(tester, find.text('نسخ الروتين'));
+      expect(find.text('روتين (نسخة)'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(routines.createCalls, 0);
+
+      await _tap(tester, find.byIcon(Icons.more_vert));
+      await _tap(tester, find.text('نسخ الروتين'));
+      await tester.enterText(find.byType(TextFormField), 'نسختي');
+      await _tap(tester, find.text('حفظ'));
+      expect(routines.routines.first.name, 'نسختي');
+
+      await _tap(tester, find.text('روتين'));
+      final menu = find.byIcon(Icons.more_vert);
+      final delete = find.text('حذف الروتين');
+      await _tap(tester, menu);
+      await _tap(tester, delete);
+      final strings = MaterialLocalizations.of(
+        tester.element(find.byType(AlertDialog)),
+      );
+      await _tap(tester, find.text(strings.cancelButtonLabel));
+      expect(routines.routines.length, 2);
+
+      routines.failNextRemove = true;
+      await _tap(tester, menu);
+      await _tap(tester, delete);
+      await _tap(tester, find.widgetWithText(TextButton, 'حذف الروتين'));
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(RoutineDetailsPage), findsOneWidget);
+      await _tap(tester, menu);
+      await _tap(tester, delete);
+      await _tap(tester, find.widgetWithText(TextButton, 'حذف الروتين'));
+      expect(find.byType(RoutineDetailsPage), findsNothing);
+      expect(find.text('نسختي'), findsOneWidget);
+      expect(routines.routines.length, 1);
+    },
+  );
 
   for (final language in ['en', 'ar']) {
     testWidgets('adds a Superset from the ordered sheet in $language', (
@@ -1139,6 +1316,7 @@ class _Routines implements RoutineRepository {
   int createCalls = 0;
   bool failNextListRead = false;
   bool failNextRead = false;
+  bool failNextRemove = false;
 
   @override
   Stream<List<Routine>> watchAll(String uid) async* {
@@ -1148,6 +1326,15 @@ class _Routines implements RoutineRepository {
     }
     yield List.of(routines);
     yield* changes.stream;
+  }
+
+  @override
+  Stream<Routine?> watch({required String uid, required String routineId}) {
+    return watchAll(uid).map((routines) {
+      return routines
+          .where((routine) => routine.routineId == routineId)
+          .firstOrNull;
+    });
   }
 
   @override
@@ -1199,6 +1386,10 @@ class _Routines implements RoutineRepository {
 
   @override
   Future<void> remove(String uid, String routineId) async {
+    if (failNextRemove) {
+      failNextRemove = false;
+      throw StateError('Delete failed');
+    }
     routines.removeWhere((routine) => routine.routineId == routineId);
     changes.add(List.of(routines));
   }

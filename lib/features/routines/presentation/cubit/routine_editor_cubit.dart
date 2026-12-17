@@ -30,6 +30,13 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
   final _autofillByExerciseId = <String, Set<PlannedSetField>>{};
   final _random = Random.secure();
 
+  void initializeCopy(RoutineDraft initialDraft) {
+    if (routineId != null || isClosed) return;
+    emit(
+      RoutineEditorState.editing(original: initialDraft, draft: initialDraft),
+    );
+  }
+
   Future<void> load() async {
     final routineId = this.routineId;
     if (routineId == null || isClosed || _loadInProgress) return;

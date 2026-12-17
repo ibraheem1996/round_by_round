@@ -28,6 +28,42 @@ String routineSetFieldLabel({
   };
 }
 
+const _metersPerKilometer = 1000;
+
+bool _usesMinutesSeconds(
+  PlannedSetField field,
+  ExerciseTrackingType trackingType,
+) {
+  return field == PlannedSetField.durationSeconds &&
+      trackingType != ExerciseTrackingType.durationOptionalWeight;
+}
+
+num? _plannedDisplayValue(PlannedSetField field, num? value) {
+  if (field == PlannedSetField.distanceMeters && value != null) {
+    return value / _metersPerKilometer;
+  }
+  return value;
+}
+
+String formatRoutineSetValue({
+  required PlannedSetField field,
+  required ExerciseTrackingType trackingType,
+  required num? value,
+  required String locale,
+}) {
+  final displayValue = _plannedDisplayValue(field, value);
+  if (displayValue == null) return '—';
+  if (_usesMinutesSeconds(field, trackingType) && displayValue is int) {
+    return AppDurationValueSheet.formatMinutesSeconds(
+      totalSeconds: displayValue,
+      locale: locale,
+    );
+  }
+  final numbers = NumberFormat.decimalPattern(locale)
+    ..maximumFractionDigits = 6;
+  return numbers.format(displayValue);
+}
+
 class RoutineSetValueField extends StatelessWidget {
   const RoutineSetValueField({
     required this.field,
@@ -44,20 +80,9 @@ class RoutineSetValueField extends StatelessWidget {
   final num? value;
   final ValueChanged<num?>? onChanged;
 
-  bool get usesMinutesSeconds =>
-      field == PlannedSetField.durationSeconds &&
-      trackingType != ExerciseTrackingType.durationOptionalWeight;
+  bool get usesMinutesSeconds => _usesMinutesSeconds(field, trackingType);
 
-  static const _metersPerKilometer = 1000;
   static const _maximumKilometers = double.maxFinite / _metersPerKilometer;
-
-  num? _displayValue() {
-    final storedValue = value;
-    if (field == PlannedSetField.distanceMeters && storedValue != null) {
-      return storedValue / _metersPerKilometer;
-    }
-    return storedValue;
-  }
 
   Future<void> _editValue(BuildContext context) {
     final isDistance = field == PlannedSetField.distanceMeters;
@@ -97,7 +122,7 @@ class RoutineSetValueField extends StatelessWidget {
         };
         return AppNumericValueSheet(
           label: label,
-          initialValue: _displayValue(),
+          initialValue: _plannedDisplayValue(field, value),
           allowsDecimal: isDistance || field == PlannedSetField.weightKg,
           wheelValues: wheelValues,
           onChanged: changeValue,
@@ -110,19 +135,14 @@ class RoutineSetValueField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toString();
-    final numbers = NumberFormat.decimalPattern(locale)
-      ..maximumFractionDigits = 6;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final displayValue = switch (_displayValue()) {
-      final int seconds when usesMinutesSeconds =>
-        AppDurationValueSheet.formatMinutesSeconds(
-          totalSeconds: seconds,
-          locale: locale,
-        ),
-      final value? => numbers.format(value),
-      null => '—',
-    };
+    final displayValue = formatRoutineSetValue(
+      field: field,
+      trackingType: trackingType,
+      value: value,
+      locale: locale,
+    );
     return Tooltip(
       message: label,
       child: TextButton(

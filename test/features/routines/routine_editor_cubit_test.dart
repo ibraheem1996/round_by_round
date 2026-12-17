@@ -7,6 +7,40 @@ import 'package:round_by_round/features/routines/presentation/cubit/routine_edit
 import '../../support/test_routine_repository.dart';
 
 void main() {
+  test('edits copied values without autofilling other copied sets', () {
+    final editor = RoutineEditorCubit(
+      const TestRoutineRepository(),
+      'account',
+      null,
+    );
+    addTearDown(editor.close);
+    const initialDraft = RoutineDraft(
+      name: 'Strength (Copy)',
+      exercises: [
+        PlannedExercise(
+          exerciseId: 'strength',
+          sets: [
+            PlannedSet(setId: 'first', reps: 5),
+            PlannedSet(setId: 'second', reps: 5),
+          ],
+        ),
+      ],
+    );
+    editor.initializeCopy(initialDraft);
+    expect(editor.hasUnsavedChanges, isFalse);
+
+    editor.changeSetValue(
+      exerciseId: 'strength',
+      setId: 'first',
+      field: PlannedSetField.reps,
+      value: 8,
+    );
+    final editing = editor.state as RoutineEditing;
+    expect(editing.draft.exercises.single.sets.map((set) => set.reps), [8, 5]);
+    expect(editing.original, initialDraft);
+    expect(editor.hasUnsavedChanges, isTrue);
+  });
+
   test('changes membership independently of exercise order and sets', () {
     final editor = RoutineEditorCubit(
       const TestRoutineRepository(),

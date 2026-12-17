@@ -9,21 +9,27 @@ import '../../../shared/design_system/app_spacing.dart';
 import '../../../shared/design_system/app_text_scale_limits.dart';
 import '../../exercises/domain/exercise_definition.dart';
 import '../domain/routine.dart';
+import 'cubit/routine_editor_state.dart';
 import 'cubit/routine_list_cubit.dart';
 import 'cubit/routine_list_state.dart';
+import 'widgets/routine_actions.dart';
 import 'widgets/routine_card.dart';
 
 class RoutineListSection extends StatelessWidget {
   const RoutineListSection({
     required this.exerciseDefinitions,
     required this.onCreate,
+    required this.onOpen,
     required this.onEdit,
+    required this.onCopy,
     super.key,
   });
 
   final Map<String, ExerciseDefinition> exerciseDefinitions;
   final VoidCallback onCreate;
+  final ValueChanged<String> onOpen;
   final ValueChanged<String> onEdit;
+  final ValueChanged<RoutineDraft> onCopy;
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +138,8 @@ class RoutineListSection extends StatelessWidget {
                       key: ValueKey(routine.routineId),
                       routine: routine,
                       exerciseDefinitions: exerciseDefinitions,
+                      onOpen: () => onOpen(routine.routineId),
+                      onCopy: () => onCopy(routineCopyDraft(context, routine)),
                       onEdit: () => onEdit(routine.routineId),
                       onDelete: deletingId == null
                           ? () => _confirmDelete(
@@ -155,29 +163,9 @@ class RoutineListSection extends StatelessWidget {
     required BuildContext context,
     required Routine routine,
   }) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await confirmRoutineDeletion(
       context: context,
-      builder: (context) {
-        final strings = AppLocalizations.of(context)!;
-        return AlertDialog(
-          scrollable: true,
-          title: Text(strings.routineDelete),
-          content: Text(strings.routineDeleteConfirm(routine.name)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              child: Text(strings.routineDelete),
-            ),
-          ],
-        );
-      },
+      name: routine.name,
     );
     if (!context.mounted || confirmed != true) return;
     await context.read<RoutineListCubit>().remove(routine.routineId);
