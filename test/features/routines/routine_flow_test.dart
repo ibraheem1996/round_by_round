@@ -20,6 +20,7 @@ import 'package:round_by_round/features/routines/presentation/widgets/routine_ex
 import 'package:round_by_round/shared/design_system/app_aspect_ratios.dart';
 import 'package:round_by_round/shared/widgets/app_exercise_thumbnail.dart';
 import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
+import 'package:round_by_round/shared/widgets/app_superset_badge.dart';
 
 import '../../support/mock_device_orientation.dart';
 import '../../support/test_auth_gateway.dart';
@@ -28,6 +29,112 @@ import '../../support/test_preferences.dart';
 
 void main() {
   setUpAll(_catalog.loadAll);
+
+  for (final language in ['en', 'ar']) {
+    testWidgets('adds a Superset from the ordered sheet in $language', (
+      tester,
+    ) async {
+      mockDeviceOrientation('PortraitUp');
+      tester.view.physicalSize = const Size(340, 660);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      final definitions = (await _catalog.loadAll()).take(3).toList();
+      final exercises = [
+        for (final definition in definitions)
+          PlannedExercise(exerciseId: definition.exerciseId),
+      ];
+      await _openWorkout(
+        tester,
+        _Routines([
+          Routine(routineId: 'mixed', name: 'Mixed', exercises: exercises),
+        ]),
+        language: language,
+      );
+      await _tap(
+        tester,
+        find
+            .byWidgetPredicate(
+              (widget) => widget is PopupMenuButton && widget.tooltip == null,
+            )
+            .first,
+      );
+      await _tap(
+        tester,
+        find.text(language == 'ar' ? 'تعديل الروتين' : 'Edit routine'),
+      );
+
+      final exerciseId = exercises.first.exerciseId;
+      final add = find.text(
+        language == 'ar' ? 'إضافة إلى Superset' : 'Add to Superset',
+      );
+      final remove = find.text(
+        language == 'ar' ? 'إزالة من Superset' : 'Remove from Superset',
+      );
+      final sheet = find.byType(BottomSheet);
+      final exerciseMenu = find.descendant(
+        of: find.byKey(ValueKey(exerciseId)),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is PopupMenuButton && widget.tooltip == null,
+        ),
+      );
+      await tester.scrollUntilVisible(
+        exerciseMenu,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await _openExerciseMenu(tester, exerciseId);
+      await _tap(tester, add);
+      final candidates = find.descendant(
+        of: sheet,
+        matching: find.byType(ListTile),
+      );
+      expect(
+        tester
+            .widgetList<ListTile>(candidates)
+            .map((tile) => (tile.title as Text).data),
+        definitions
+            .skip(1)
+            .map((definition) => definition.displayName(language)),
+      );
+      Navigator.of(tester.element(sheet)).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Superset'), findsNothing);
+      await _openExerciseMenu(tester, exerciseId);
+      await _tap(tester, add);
+      await _tap(tester, candidates.first);
+      final badges = tester.widgetList<AppSupersetBadge>(
+        find.byType(AppSupersetBadge),
+      );
+      expect(badges.map((badge) => badge.color).toSet(), hasLength(1));
+      expect(find.text('Superset'), findsAtLeastNWidgets(1));
+      await _openExerciseMenu(tester, exerciseId);
+      expect(add, findsNothing);
+      await _tap(tester, remove);
+      expect(find.text('Superset'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('Superset colors are unique and independent of exercise order in both themes', () {
+    final memberships = List<int>.generate(1500, (index) => index + 1);
+    for (final brightness in Brightness.values) {
+      final colors = AppSupersetBadge.colorsFor(
+        supersetIds: memberships,
+        brightness: brightness,
+      );
+      expect(colors.values.toSet(), hasLength(memberships.length));
+      expect(
+        AppSupersetBadge.colorsFor(
+          supersetIds: [...memberships.reversed, 1],
+          brightness: brightness,
+        ),
+        colors,
+      );
+      expect(colors[1], isNot(colors[2]));
+    }
+  });
 
   testWidgets('retries the routine list after its stream ends with an error', (
     tester,
@@ -314,6 +421,15 @@ void main() {
       expect(_exerciseTileOrder(tester), [benchId, customId]);
 
       await _openExerciseMenu(tester, benchId);
+      await _tap(tester, find.text('Add to Superset'));
+      await _tap(
+        tester,
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text(customName),
+        ),
+      );
+      await _openExerciseMenu(tester, benchId);
       await _tap(tester, find.text('Replace exercise'));
       expect(find.widgetWithText(AppBar, 'Replace exercise'), findsOneWidget);
       expect(find.text('Add (0)'), findsNothing);
@@ -340,6 +456,13 @@ void main() {
         of: find.byKey(const ValueKey(treadmillId)),
         matching: find.byIcon(Icons.drag_handle),
       );
+      final treadmillBadge = find.descendant(
+        of: find.byKey(const ValueKey(treadmillId)),
+        matching: find.byType(AppSupersetBadge),
+      );
+      final supersetColor = tester
+          .widget<AppSupersetBadge>(treadmillBadge)
+          .color;
       final dragStart = tester.getCenter(dragHandle);
       final nextTile = tester.getCenter(find.byKey(const ValueKey(customId)));
       final dragDistance = nextTile.dy - dragStart.dy;
@@ -351,6 +474,10 @@ void main() {
       await drag.up();
       await tester.pumpAndSettle();
       expect(_exerciseTileOrder(tester), [customId, treadmillId]);
+      expect(
+        tester.widget<AppSupersetBadge>(treadmillBadge).color,
+        supersetColor,
+      );
 
       await _tap(tester, dragHandle);
       await _tap(tester, find.text('Move up'));
@@ -364,6 +491,11 @@ void main() {
 
       await _openExerciseMenu(tester, treadmillId);
       await _tap(tester, find.text('Remove exercise'));
+      expect(find.byType(AppSupersetBadge), findsNothing);
+      await _openExerciseMenu(tester, customId);
+      expect(find.text('Add to Superset'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Discard changes?'), findsOneWidget);

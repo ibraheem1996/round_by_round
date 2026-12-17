@@ -8,7 +8,9 @@ import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../../shared/widgets/app_exercise_thumbnail.dart';
+import '../../../../shared/widgets/app_page_frame.dart';
 import '../../../../shared/widgets/app_reorderable_sliver_list.dart';
+import '../../../../shared/widgets/app_superset_badge.dart';
 import '../../../exercises/domain/exercise_definition.dart';
 import '../../domain/routine.dart';
 import '../cubit/routine_editor_cubit.dart';
@@ -38,11 +40,78 @@ class RoutineExercisesSection extends StatelessWidget {
   final VoidCallback onEnterReordering;
   final ValueChanged<String> onToggleCollapsed;
 
+  Future<void> _chooseSupersetExercise({
+    required BuildContext context,
+    required RoutineEditorCubit editor,
+    required String exerciseId,
+    required Map<int, Color> supersetColors,
+  }) async {
+    final candidates = [
+      for (final exercise in exercises)
+        if (exercise.exerciseId != exerciseId) exercise,
+    ];
+    final targetExerciseId = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) {
+        final strings = AppLocalizations.of(sheetContext)!;
+        final languageCode = Localizations.localeOf(sheetContext).languageCode;
+        return FractionallySizedBox(
+          heightFactor: 0.75,
+          child: AppPageFrame(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return ListView.builder(
+                  itemCount: candidates.length,
+                  itemBuilder: (context, index) {
+                    final candidate = candidates[index];
+                    final definition =
+                        exerciseDefinitions[candidate.exerciseId];
+                    final color = supersetColors[candidate.supersetId];
+                    return ListTile(
+                      leading: AppExerciseThumbnail.compact(
+                        imageRef: definition?.imageRef,
+                        availableWidth: constraints.maxWidth,
+                      ),
+                      title: Text(
+                        definition?.displayName(languageCode) ??
+                            strings.routineExerciseUnavailable,
+                      ),
+                      subtitle: color == null
+                          ? null
+                          : Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: AppSupersetBadge(color: color),
+                            ),
+                      onTap: () =>
+                          Navigator.pop(sheetContext, candidate.exerciseId),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+    if (!context.mounted || targetExerciseId == null) return;
+
+    editor.addToSuperset(
+      exerciseId: exerciseId,
+      targetExerciseId: targetExerciseId,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final editor = context.read<RoutineEditorCubit>();
     final colors = Theme.of(context).colorScheme;
+    final supersetColors = AppSupersetBadge.colorsFor(
+      supersetIds: exercises.map((exercise) => exercise.supersetId).nonNulls,
+      brightness: colors.brightness,
+    );
     if (isReordering) {
       return AppReorderableSliverList(
         itemCount: exercises.length,
@@ -56,6 +125,7 @@ class RoutineExercisesSection extends StatelessWidget {
             key: ValueKey(exercise.exerciseId),
             exercise: exercise,
             definition: exerciseDefinitions[exercise.exerciseId],
+            supersetColor: supersetColors[exercise.supersetId],
             reorderHandle: handle,
           );
         },
@@ -123,6 +193,18 @@ class RoutineExercisesSection extends StatelessWidget {
                 onToggleCollapsed: () => onToggleCollapsed(exerciseId),
                 onReplace: () => onReplace(exerciseId),
                 onRemove: () => onRemove(exerciseId),
+                supersetColor: supersetColors[exercise.supersetId],
+                onSupersetAction: switch (exercise.supersetId) {
+                  _? => () => editor.removeFromSuperset(exerciseId),
+                  null when exercises.length > 1 =>
+                    () => _chooseSupersetExercise(
+                      context: context,
+                      editor: editor,
+                      exerciseId: exerciseId,
+                      supersetColors: supersetColors,
+                    ),
+                  null => null,
+                },
               );
             },
           ),
@@ -131,13 +213,15 @@ class RoutineExercisesSection extends StatelessWidget {
   }
 }
 
-enum _ExerciseAction { replace, remove }
+enum _ExerciseAction { replace, remove, superset }
 
 class _ExerciseCard extends StatelessWidget {
   const _ExerciseCard({
     required this.exercise,
     required this.definition,
     this.reorderHandle,
+    this.supersetColor,
+    this.onSupersetAction,
     this.isSaving = false,
     this.isCollapsed = false,
     this.onLongPressName,
@@ -150,6 +234,8 @@ class _ExerciseCard extends StatelessWidget {
   final PlannedExercise exercise;
   final ExerciseDefinition? definition;
   final Widget? reorderHandle;
+  final Color? supersetColor;
+  final VoidCallback? onSupersetAction;
   final bool isSaving;
   final bool isCollapsed;
   final VoidCallback? onLongPressName;
@@ -189,14 +275,25 @@ class _ExerciseCard extends StatelessWidget {
                         availableWidth: constraints.maxWidth,
                       ),
                       Expanded(
-                        child: InkWell(
-                          onLongPress: onLongPressName,
-                          child: Text(
-                            name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSpacing.compactItemGap,
+                          children: [
+                            InkWell(
+                              onLongPress: onLongPressName,
+                              child: Text(
+                                name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                            ),
+                            if (supersetColor case final color?)
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: AppSupersetBadge(color: color),
+                              ),
+                          ],
                         ),
                       ),
                       if (reorderHandle case final handle?)
@@ -243,6 +340,15 @@ class _ExerciseCard extends StatelessWidget {
                         value: _ExerciseAction.remove,
                         child: Text(strings.routineRemoveExercise),
                       ),
+                      if (onSupersetAction != null)
+                        PopupMenuItem(
+                          value: _ExerciseAction.superset,
+                          child: Text(
+                            exercise.supersetId == null
+                                ? strings.routineAddToSuperset
+                                : strings.routineRemoveFromSuperset,
+                          ),
+                        ),
                     ],
                     onSelected: (action) {
                       switch (action) {
@@ -250,6 +356,8 @@ class _ExerciseCard extends StatelessWidget {
                           onReplace?.call();
                         case _ExerciseAction.remove:
                           onRemove?.call();
+                        case _ExerciseAction.superset:
+                          onSupersetAction?.call();
                       }
                     },
                   ),

@@ -120,7 +120,9 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
       exercises.addAll(selectedExercises);
     } else {
       _autofillByExerciseId.remove(replacingExerciseId);
-      exercises[position] = selectedExercises.single;
+      exercises[position] = selectedExercises.single.copyWith(
+        supersetId: exercises[position].supersetId,
+      );
     }
     emit(current.copyWith(draft: current.draft.copyWith(exercises: exercises)));
   }
@@ -132,7 +134,74 @@ final class RoutineEditorCubit extends Cubit<RoutineEditorState> {
         .where((exercise) => exercise.exerciseId != exerciseId)
         .toList();
     _autofillByExerciseId.remove(exerciseId);
+    emit(
+      current.copyWith(
+        draft: current.draft.copyWith(
+          exercises: clearSingletonSupersets(exercises),
+        ),
+      ),
+    );
+  }
+
+  void addToSuperset({
+    required String exerciseId,
+    required String targetExerciseId,
+  }) {
+    final current = state;
+    if (current is! RoutineEditing ||
+        isSaving ||
+        exerciseId == targetExerciseId) {
+      return;
+    }
+
+    final exercises = [...current.draft.exercises];
+    final sourceIndex = exercises.indexWhere(
+      (exercise) => exercise.exerciseId == exerciseId,
+    );
+    final targetIndex = exercises.indexWhere(
+      (exercise) => exercise.exerciseId == targetExerciseId,
+    );
+    if (sourceIndex < 0 ||
+        targetIndex < 0 ||
+        exercises[sourceIndex].supersetId != null) {
+      return;
+    }
+
+    final target = exercises[targetIndex];
+    var supersetId = target.supersetId;
+    if (supersetId == null) {
+      final usedIds = countSupersetMembers(exercises);
+      var availableId = 1;
+      while (usedIds.containsKey(availableId)) {
+        availableId++;
+      }
+      supersetId = availableId;
+      exercises[targetIndex] = target.copyWith(supersetId: supersetId);
+    }
+    exercises[sourceIndex] = exercises[sourceIndex].copyWith(
+      supersetId: supersetId,
+    );
     emit(current.copyWith(draft: current.draft.copyWith(exercises: exercises)));
+  }
+
+  void removeFromSuperset(String exerciseId) {
+    final current = state;
+    if (current is! RoutineEditing || isSaving) return;
+
+    final exercises = [
+      for (final exercise in current.draft.exercises)
+        if (exercise.exerciseId == exerciseId)
+          exercise.copyWith(supersetId: null)
+        else
+          exercise,
+    ];
+    emit(
+      current.copyWith(
+        draft: current.draft.copyWith(
+          exercises: clearSingletonSupersets(exercises),
+        ),
+      ),
+    );
   }
 
   void moveExercise({required int fromIndex, required int toIndex}) {

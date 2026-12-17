@@ -291,7 +291,7 @@ as List<PlannedExercise>,
 /// @nodoc
 mixin _$PlannedExercise {
 
- String get exerciseId; List<PlannedSet> get sets;
+ String get exerciseId; int? get supersetId; List<PlannedSet> get sets;
 /// Create a copy of PlannedExercise
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -303,20 +303,20 @@ $PlannedExerciseCopyWith<PlannedExercise> get copyWith => _$PlannedExerciseCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as PlannedExercise;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlannedExercise&&(identical(other.exerciseId, _this.exerciseId) || other.exerciseId == _this.exerciseId)&&const DeepCollectionEquality().equals(other.sets, _this.sets));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlannedExercise&&(identical(other.exerciseId, _this.exerciseId) || other.exerciseId == _this.exerciseId)&&(identical(other.supersetId, _this.supersetId) || other.supersetId == _this.supersetId)&&const DeepCollectionEquality().equals(other.sets, _this.sets));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PlannedExercise;
-  return Object.hash(runtimeType,_this.exerciseId,const DeepCollectionEquality().hash(_this.sets));
+  return Object.hash(runtimeType,_this.exerciseId,_this.supersetId,const DeepCollectionEquality().hash(_this.sets));
 }
 
 @override
 String toString() {
   final _this = this as PlannedExercise;
-  return 'PlannedExercise(exerciseId: ${_this.exerciseId}, sets: ${_this.sets})';
+  return 'PlannedExercise(exerciseId: ${_this.exerciseId}, supersetId: ${_this.supersetId}, sets: ${_this.sets})';
 }
 
 
@@ -327,7 +327,7 @@ abstract mixin class $PlannedExerciseCopyWith<$Res>  {
   factory $PlannedExerciseCopyWith(PlannedExercise value, $Res Function(PlannedExercise) _then) = _$PlannedExerciseCopyWithImpl;
 @useResult
 $Res call({
- String exerciseId, List<PlannedSet> sets
+ String exerciseId, int? supersetId, List<PlannedSet> sets
 });
 
 
@@ -344,10 +344,11 @@ class _$PlannedExerciseCopyWithImpl<$Res>
 
 /// Create a copy of PlannedExercise
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? exerciseId = null,Object? sets = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? exerciseId = null,Object? supersetId = freezed,Object? sets = null,}) {
   return _then(PlannedExercise(
 exerciseId: null == exerciseId ? _self.exerciseId : exerciseId // ignore: cast_nullable_to_non_nullable
-as String,sets: null == sets ? _self.sets : sets // ignore: cast_nullable_to_non_nullable
+as String,supersetId: freezed == supersetId ? _self.supersetId : supersetId // ignore: cast_nullable_to_non_nullable
+as int?,sets: null == sets ? _self.sets : sets // ignore: cast_nullable_to_non_nullable
 as List<PlannedSet>,
   ));
 }
@@ -433,10 +434,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String exerciseId,  List<PlannedSet> sets)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String exerciseId,  int? supersetId,  List<PlannedSet> sets)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlannedExercise() when $default != null:
-return $default(_that.exerciseId,_that.sets);case _:
+return $default(_that.exerciseId,_that.supersetId,_that.sets);case _:
   return orElse();
 
 }
@@ -454,10 +455,10 @@ return $default(_that.exerciseId,_that.sets);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String exerciseId,  List<PlannedSet> sets)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String exerciseId,  int? supersetId,  List<PlannedSet> sets)  $default,) {final _that = this;
 switch (_that) {
 case _PlannedExercise():
-return $default(_that.exerciseId,_that.sets);case _:
+return $default(_that.exerciseId,_that.supersetId,_that.sets);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -474,10 +475,10 @@ return $default(_that.exerciseId,_that.sets);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String exerciseId,  List<PlannedSet> sets)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String exerciseId,  int? supersetId,  List<PlannedSet> sets)?  $default,) {final _that = this;
 switch (_that) {
 case _PlannedExercise() when $default != null:
-return $default(_that.exerciseId,_that.sets);case _:
+return $default(_that.exerciseId,_that.supersetId,_that.sets);case _:
   return null;
 
 }
@@ -489,10 +490,11 @@ return $default(_that.exerciseId,_that.sets);case _:
 
 
 class _PlannedExercise implements PlannedExercise {
-  const _PlannedExercise({required this.exerciseId,  List<PlannedSet> sets = const []}): _sets = sets;
+  const _PlannedExercise({required this.exerciseId, this.supersetId,  List<PlannedSet> sets = const []}): _sets = sets;
   
 
 @override final  String exerciseId;
+@override final  int? supersetId;
  final  List<PlannedSet> _sets;
 @override@JsonKey() List<PlannedSet> get sets {
   if (_sets is EqualUnmodifiableListView) return _sets;
@@ -511,18 +513,18 @@ _$PlannedExerciseCopyWith<_PlannedExercise> get copyWith => __$PlannedExerciseCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlannedExercise&&(identical(other.exerciseId, exerciseId) || other.exerciseId == exerciseId)&&const DeepCollectionEquality().equals(other.sets, _sets));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlannedExercise&&(identical(other.exerciseId, exerciseId) || other.exerciseId == exerciseId)&&(identical(other.supersetId, supersetId) || other.supersetId == supersetId)&&const DeepCollectionEquality().equals(other.sets, _sets));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,exerciseId,const DeepCollectionEquality().hash(_sets));
+    return Object.hash(runtimeType,exerciseId,supersetId,const DeepCollectionEquality().hash(_sets));
 }
 
 @override
 String toString() {
-    return 'PlannedExercise(exerciseId: $exerciseId, sets: $sets)';
+    return 'PlannedExercise(exerciseId: $exerciseId, supersetId: $supersetId, sets: $sets)';
 }
 
 
@@ -533,7 +535,7 @@ abstract mixin class _$PlannedExerciseCopyWith<$Res> implements $PlannedExercise
   factory _$PlannedExerciseCopyWith(_PlannedExercise value, $Res Function(_PlannedExercise) _then) = __$PlannedExerciseCopyWithImpl;
 @override @useResult
 $Res call({
- String exerciseId, List<PlannedSet> sets
+ String exerciseId, int? supersetId, List<PlannedSet> sets
 });
 
 
@@ -550,10 +552,11 @@ class __$PlannedExerciseCopyWithImpl<$Res>
 
 /// Create a copy of PlannedExercise
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? exerciseId = null,Object? sets = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? exerciseId = null,Object? supersetId = freezed,Object? sets = null,}) {
   return _then(_PlannedExercise(
 exerciseId: null == exerciseId ? _self.exerciseId : exerciseId // ignore: cast_nullable_to_non_nullable
-as String,sets: null == sets ? _self._sets : sets // ignore: cast_nullable_to_non_nullable
+as String,supersetId: freezed == supersetId ? _self.supersetId : supersetId // ignore: cast_nullable_to_non_nullable
+as int?,sets: null == sets ? _self._sets : sets // ignore: cast_nullable_to_non_nullable
 as List<PlannedSet>,
   ));
 }

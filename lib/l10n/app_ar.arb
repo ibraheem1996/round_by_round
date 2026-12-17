@@ -115,6 +115,8 @@
   "routineExercisesEmpty": "لا توجد تمارين بعد.",
   "routineAddExercise": "إضافة تمرين",
   "routineReplaceExercise": "استبدال التمرين",
+  "routineAddToSuperset": "إضافة إلى Superset",
+  "routineRemoveFromSuperset": "إزالة من Superset",
   "routineRemoveExercise": "إزالة التمرين",
   "routineReorderExercise": "إعادة ترتيب التمرين",
   "routineExerciseUnavailable": "التمرين غير متاح",

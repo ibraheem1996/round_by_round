@@ -220,6 +220,33 @@ final class RoutineLocalDataSource {
 
     for (final reference in removedReferences) {
       final routineId = reference.routineId;
+      final removedExercise = _mapper.decodeStoredExercise(reference);
+      if (removedExercise.supersetId != null) {
+        final referencesQuery = _database.select(_database.routineExercises)
+          ..where(
+            (table) =>
+                table.uid.equals(uid) & table.routineId.equals(routineId),
+          );
+        final references = await referencesQuery.get();
+        final exercises = references.map(_mapper.decodeStoredExercise).toList();
+        final cleanedExercises = clearSingletonSupersets(exercises);
+        for (final (index, exercise) in cleanedExercises.indexed) {
+          if (exercise == exercises[index]) continue;
+
+          final update = _database.update(_database.routineExercises)
+            ..where(
+              (table) =>
+                  table.uid.equals(uid) &
+                  table.routineId.equals(routineId) &
+                  table.exerciseId.equals(exercise.exerciseId),
+            );
+          await update.write(
+            RoutineExercisesCompanion(
+              contentJson: Value(_mapper.encodeStoredContent(exercise)),
+            ),
+          );
+        }
+      }
       var status = PendingChangeStatus.pending;
       if (isRemoteDeletion) {
         final localChange = await _pending.findLocalChange(
@@ -367,10 +394,13 @@ final class RoutineLocalDataSource {
       deletedExerciseIds.add(exerciseId);
     }
 
+    final remainingExercises = clearSingletonSupersets([
+      for (final exercise in exercises)
+        if (!deletedExerciseIds.contains(exercise.exerciseId)) exercise,
+    ]);
     final references = <RoutineExercisesCompanion>[];
-    for (final (position, exercise) in exercises.indexed) {
+    for (final (position, exercise) in remainingExercises.indexed) {
       final exerciseId = exercise.exerciseId;
-      if (deletedExerciseIds.contains(exerciseId)) continue;
       references.add(
         RoutineExercisesCompanion.insert(
           uid: uid,

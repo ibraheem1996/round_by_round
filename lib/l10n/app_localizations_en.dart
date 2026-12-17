@@ -400,6 +400,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routineReplaceExercise => 'Replace exercise';
 
   @override
+  String get routineAddToSuperset => 'Add to Superset';
+
+  @override
+  String get routineRemoveFromSuperset => 'Remove from Superset';
+
+  @override
   String get routineRemoveExercise => 'Remove exercise';
 
   @override

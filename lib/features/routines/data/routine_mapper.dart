@@ -14,7 +14,8 @@ final class RoutineMapper {
     r'^(builtin:[a-z0-9_]+|custom_[A-Za-z0-9]{20})$',
   );
   static const _routineFields = {'name', 'createdAt', 'deletedAt', 'exercises'};
-  static const _exerciseFields = {'exerciseId', 'sets'};
+  static const _storedExerciseFields = {'sets', 'supersetId'};
+  static const _remoteExerciseFields = {'exerciseId', ..._storedExerciseFields};
   static const _requiredValueFields = {'weightKg', 'reps', 'durationSeconds'};
   static const _requiredSetFields = {'setId', ..._requiredValueFields};
   static const _setFields = {..._requiredSetFields, 'distanceMeters', 'drops'};
@@ -62,7 +63,8 @@ final class RoutineMapper {
         }
       }
     }
-    return true;
+    return countSupersetMembers(exercises).entries
+        .every((membership) => membership.key > 0 && membership.value >= 2);
   }
 
   bool _hasValidValues({
@@ -83,21 +85,25 @@ final class RoutineMapper {
 
   String encodeStoredContent(PlannedExercise exercise) {
     final sets = _encodeSets(exercise.sets);
-    return jsonEncode({'sets': sets});
+    return jsonEncode({'sets': sets, 'supersetId': ?exercise.supersetId});
   }
 
   PlannedExercise decodeStoredExercise(StoredRoutineExercise storedExercise) {
     final content = jsonDecode(storedExercise.contentJson);
     if (content is! Map ||
-        content.length != 1 ||
-        !content.containsKey('sets')) {
+        !content.keys.every(_storedExerciseFields.contains) ||
+        !_hasValidSupersetId(content)) {
       throw const FormatException('Invalid stored routine exercise');
     }
     final sets = _decodeSets(content['sets']);
     if (sets == null) {
       throw const FormatException('Invalid stored routine sets');
     }
-    return PlannedExercise(exerciseId: storedExercise.exerciseId, sets: sets);
+    return PlannedExercise(
+      exerciseId: storedExercise.exerciseId,
+      supersetId: content['supersetId'] as int?,
+      sets: sets,
+    );
   }
 
   Map<String, Object?> toSyncPayload({
@@ -116,6 +122,7 @@ final class RoutineMapper {
           {
             'exerciseId': exercise.exerciseId,
             'sets': _encodeSets(exercise.sets),
+            'supersetId': ?exercise.supersetId,
           },
       ],
     };
@@ -153,14 +160,20 @@ final class RoutineMapper {
     final exercises = <PlannedExercise>[];
     for (final remoteExercise in remoteExercises) {
       if (remoteExercise is! Map ||
-          remoteExercise.length != _exerciseFields.length ||
-          !_exerciseFields.every(remoteExercise.containsKey)) {
+          !remoteExercise.keys.every(_remoteExerciseFields.contains) ||
+          !_hasValidSupersetId(remoteExercise)) {
         return null;
       }
       final exerciseId = remoteExercise['exerciseId'];
       final sets = _decodeSets(remoteExercise['sets']);
       if (exerciseId is! String || sets == null) return null;
-      exercises.add(PlannedExercise(exerciseId: exerciseId, sets: sets));
+      exercises.add(
+        PlannedExercise(
+          exerciseId: exerciseId,
+          supersetId: remoteExercise['supersetId'] as int?,
+          sets: sets,
+        ),
+      );
     }
 
     final trackingTypes = await readTrackingTypes(exercises);
@@ -179,6 +192,12 @@ final class RoutineMapper {
       deletedAt: Value((deletedAt as DateTime?)?.microsecondsSinceEpoch),
     );
     return (routine: routine, exercises: exercises);
+  }
+
+  bool _hasValidSupersetId(Map<Object?, Object?> exercise) {
+    if (!exercise.containsKey('supersetId')) return true;
+    final supersetId = exercise['supersetId'];
+    return supersetId is int && supersetId > 0;
   }
 
   List<Map<String, Object?>> _encodeSets(List<PlannedSet> sets) {

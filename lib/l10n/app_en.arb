@@ -159,6 +159,8 @@
   "routineExercisesEmpty": "No exercises yet.",
   "routineAddExercise": "Add exercise",
   "routineReplaceExercise": "Replace exercise",
+  "routineAddToSuperset": "Add to Superset",
+  "routineRemoveFromSuperset": "Remove from Superset",
   "routineRemoveExercise": "Remove exercise",
   "routineReorderExercise": "Reorder exercise",
   "routineExerciseUnavailable": "Exercise unavailable",

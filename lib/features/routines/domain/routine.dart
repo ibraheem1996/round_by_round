@@ -17,6 +17,7 @@ abstract class Routine with _$Routine {
 abstract class PlannedExercise with _$PlannedExercise {
   const factory PlannedExercise({
     required String exerciseId,
+    int? supersetId,
     @Default([]) List<PlannedSet> sets,
   }) = _PlannedExercise;
 }
@@ -86,4 +87,29 @@ abstract class PlannedDrop with _$PlannedDrop {
       ),
     };
   }
+}
+
+List<PlannedExercise> clearSingletonSupersets(List<PlannedExercise> exercises) {
+  final membershipCounts = countSupersetMembers(exercises);
+  return [
+    for (final exercise in exercises)
+      if (membershipCounts[exercise.supersetId] == 1)
+        exercise.copyWith(supersetId: null)
+      else
+        exercise,
+  ];
+}
+
+Map<int, int> countSupersetMembers(List<PlannedExercise> exercises) {
+  final membershipCounts = <int, int>{};
+  for (final exercise in exercises) {
+    if (exercise.supersetId case final supersetId?) {
+      membershipCounts.update(
+        supersetId,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+    }
+  }
+  return membershipCounts;
 }

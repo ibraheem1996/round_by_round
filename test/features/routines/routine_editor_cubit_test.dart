@@ -7,6 +7,75 @@ import 'package:round_by_round/features/routines/presentation/cubit/routine_edit
 import '../../support/test_routine_repository.dart';
 
 void main() {
+  test('changes membership independently of exercise order and sets', () {
+    final editor = RoutineEditorCubit(
+      const TestRoutineRepository(),
+      'account',
+      null,
+    );
+    addTearDown(editor.close);
+    List<PlannedExercise> exercises() =>
+        (editor.state as RoutineEditing).draft.exercises;
+    editor.selectExercises(
+      trackingTypesByExerciseId: const {
+        'strength': ExerciseTrackingType.weightReps,
+        'standalone': ExerciseTrackingType.repsOnly,
+        'cardio': ExerciseTrackingType.durationDistance,
+        'third': ExerciseTrackingType.duration,
+      },
+    );
+    final setId = exercises().first.sets.single.setId;
+    editor.changeSetValue(
+      exerciseId: 'strength',
+      setId: setId,
+      field: PlannedSetField.weightKg,
+      value: 42.5,
+    );
+    editor.addDrop(exerciseId: 'strength', setId: setId);
+    final initial = exercises();
+    editor.addToSuperset(exerciseId: 'strength', targetExerciseId: 'cardio');
+    editor.addToSuperset(exerciseId: 'third', targetExerciseId: 'cardio');
+    expect(exercises().map((exercise) => exercise.supersetId), [1, null, 1, 1]);
+    expect(
+      exercises().map((exercise) => exercise.sets),
+      initial.map((exercise) => exercise.sets),
+    );
+
+    editor.removeFromSuperset('third');
+    expect(exercises().map((exercise) => exercise.supersetId), [
+      1,
+      null,
+      1,
+      null,
+    ]);
+    expect(
+      exercises().map((exercise) => exercise.sets),
+      initial.map((exercise) => exercise.sets),
+    );
+    editor.addToSuperset(exerciseId: 'third', targetExerciseId: 'cardio');
+    editor.selectExercises(
+      replacingExerciseId: 'third',
+      trackingTypesByExerciseId: const {
+        'replacement': ExerciseTrackingType.duration,
+      },
+    );
+    expect(exercises().last.exerciseId, 'replacement');
+    expect(exercises().last.supersetId, 1);
+    expect(
+      exercises().last.sets.single.setId,
+      isNot(initial.last.sets.single.setId),
+    );
+
+    editor.removeExercise('replacement');
+    expect(exercises().map((exercise) => exercise.supersetId), [1, null, 1]);
+    editor.removeExercise('strength');
+    expect(exercises().map((exercise) => exercise.supersetId), [null, null]);
+    expect(exercises().map((exercise) => exercise.exerciseId), [
+      'standalone',
+      'cardio',
+    ]);
+  });
+
   test('all new and replacement exercises start with one empty set', () async {
     final editor = RoutineEditorCubit(
       const TestRoutineRepository(),

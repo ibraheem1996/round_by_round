@@ -789,6 +789,18 @@ abstract class AppLocalizations {
   /// **'Replace exercise'**
   String get routineReplaceExercise;
 
+  /// No description provided for @routineAddToSuperset.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Superset'**
+  String get routineAddToSuperset;
+
+  /// No description provided for @routineRemoveFromSuperset.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Superset'**
+  String get routineRemoveFromSuperset;
+
   /// No description provided for @routineRemoveExercise.
   ///
   /// In en, this message translates to:

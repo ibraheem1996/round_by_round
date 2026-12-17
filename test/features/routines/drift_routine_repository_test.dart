@@ -16,6 +16,92 @@ const _uid = 'account-a';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  for (final deletion in [
+    'local',
+    'remote with outbox',
+    'remote without outbox',
+  ]) {
+    test(
+      'persists supersets and repairs membership after $deletion deletion',
+      () async {
+        final storage = _Storage(TrainingDatabase(NativeDatabase.memory()));
+        addTearDown(storage.database.close);
+        addTearDown(storage.auth.close);
+        const customId = 'custom_00000000000000000001';
+        const exercises = [
+          PlannedExercise(exerciseId: customId, supersetId: 1),
+          PlannedExercise(exerciseId: 'builtin:treadmill_run', supersetId: 1),
+          PlannedExercise(exerciseId: 'builtin:barbell_bench_press'),
+        ];
+        await storage.repository.create(
+          uid: _uid,
+          name: 'Mixed',
+          exercises: exercises,
+        );
+        final change = (await storage.outbox.readPendingChanges(
+          _uid,
+          32,
+        )).single;
+        final routineId = change.documentId;
+        final payload = storage.outbox.decodeDocumentData(change);
+        expect(
+          (await storage.repository.get(_uid, routineId))?.exercises,
+          exercises,
+        );
+        final incoming = await storage.local.prepareIncoming(
+          _uid,
+          routineId,
+          payload,
+        );
+        expect(incoming, isNotNull);
+        await storage.database.transaction(incoming!.apply);
+
+        final remoteExercises = payload['exercises'] as List<Object?>;
+        final firstExercise = remoteExercises.first as Map;
+        for (final invalidId in [0, '1', 9, null]) {
+          expect(
+            await storage.local.prepareIncoming(_uid, routineId, {
+              ...payload,
+              'exercises': [
+                {...firstExercise, 'supersetId': invalidId},
+                ...remoteExercises.skip(1),
+              ],
+            }),
+            isNull,
+          );
+        }
+        final keepPending = deletion != 'remote without outbox';
+        if (!keepPending) await storage.outbox.removeSyncedChange(change);
+        await storage.database.transaction(
+          () => storage.local.removeDeletedExerciseReferences(
+            uid: _uid,
+            exerciseId: customId,
+            isRemoteDeletion: deletion != 'local',
+          ),
+        );
+        final remaining = (await storage.repository.get(
+          _uid,
+          routineId,
+        ))!.exercises;
+        expect(remaining, [
+          exercises[1].copyWith(supersetId: null),
+          exercises[2],
+        ]);
+        final changes = await storage.outbox.readPendingChanges(_uid, 32);
+        if (keepPending) {
+          expect(changes.single.revision, isNot(change.revision));
+          final repaired = storage.outbox.decodeDocumentData(changes.single);
+          expect(repaired['exercises'], [
+            for (final exercise in remaining)
+              {'exerciseId': exercise.exerciseId, 'sets': []},
+          ]);
+        } else {
+          expect(changes, isEmpty);
+        }
+      },
+    );
+  }
+
   test('duplicate names, rename and tombstone persist with their latest outbox revisions', () async {
     final directory = await Directory.systemTemp.createTemp('routine_test_');
     addTearDown(() => directory.delete(recursive: true));
