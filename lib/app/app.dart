@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/services/internet_connection_service.dart';
 import '../l10n/app_localizations.dart';
+import 'navigation/app_route_guard.dart';
 import 'navigation/app_router.dart';
 import 'startup/app_entry_cubit.dart';
 import 'startup/app_entry_state.dart';
@@ -41,7 +42,8 @@ class MainApp extends StatefulWidget {
 
 class _MainAppState extends State<MainApp> {
   late final StreamSubscription<AppEntryState> _entryChanges;
-  late final GoRouter _router;
+  late GoRouter _router;
+  String? _activeReadyUid;
   AppLifecycleListener? _lifecycle;
 
   @override
@@ -49,7 +51,8 @@ class _MainAppState extends State<MainApp> {
     super.initState();
     final entry = context.read<AppEntryCubit>();
     _router = widget.createRouter(entry);
-    widget.syncService?.setAccount(_readyUid(entry.state));
+    _activeReadyUid = _readyUid(entry.state);
+    widget.syncService?.setAccount(_activeReadyUid);
 
     _onLifecycleChanged(WidgetsBinding.instance.lifecycleState);
 
@@ -61,8 +64,25 @@ class _MainAppState extends State<MainApp> {
               before.activeUid == after.activeUid,
         )
         .listen((state) {
-          widget.syncService?.setAccount(_readyUid(state));
-          refreshAppRoute(_router, state.destination);
+          final readyUid = _readyUid(state);
+          widget.syncService?.setAccount(readyUid);
+          final isLeavingAccount =
+              _activeReadyUid != null && _activeReadyUid != readyUid;
+          _activeReadyUid = readyUid;
+
+          if (isLeavingAccount) {
+            // A new router also discards inactive StatefulShellRoute stacks,
+            // even when the next account becomes ready before a frame.
+            final previousRouter = _router;
+            final nextRouter = widget.createRouter(entry);
+            nextRouter.go(AppRoutes.home);
+            setState(() => _router = nextRouter);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              previousRouter.dispose();
+            });
+          } else {
+            refreshAppRoute(_router, state.destination);
+          }
         });
   }
 

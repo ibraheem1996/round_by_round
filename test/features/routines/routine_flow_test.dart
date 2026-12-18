@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:round_by_round/app/workout_start_page.dart';
+import 'package:round_by_round/app/navigation/main_navigation_shell.dart';
 import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
 import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
 import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
@@ -73,7 +75,14 @@ void main() {
     final customExercises = TestCustomExerciseRepository();
     await _openWorkout(tester, routines, customExercises: customExercises);
     final routineName = find.text(routine.name);
-    await tester.scrollUntilVisible(routineName.hitTestable(), 120);
+    for (
+      var attempt = 0;
+      attempt < 10 && routineName.hitTestable().evaluate().isEmpty;
+      attempt++
+    ) {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -80));
+      await tester.pumpAndSettle();
+    }
     await tester.pumpAndSettle();
     final menuIcon = tester.element(find.byIcon(Icons.more_vert));
     expect(
@@ -435,12 +444,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final home = find.text('Round by Round');
+      final home = find.byType(WorkoutStartPage);
       final router = GoRouter.of(tester.element(home));
       router.go('/library/pick');
       await tester.pumpAndSettle();
       expect(find.text('Add exercises'), findsOneWidget);
       expect(find.text('210 exercises'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/library');
+      expect(find.byType(MainNavigationShell), findsOneWidget);
 
       router.go('/training/routines/new');
       await tester.pumpAndSettle();
@@ -463,7 +476,8 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();
       expect(home, findsOneWidget);
-      expect(router.canPop(), isFalse);
+      final nextRouter = GoRouter.of(tester.element(home));
+      expect(nextRouter.canPop(), isFalse);
       expect(
         find.byType(ExerciseCatalogPage, skipOffstage: false),
         findsNothing,
@@ -471,7 +485,7 @@ void main() {
       expect(previousEditor.isClosed, isTrue);
       expect(previousPicker.isClosed, isTrue);
 
-      router.go('/training/routines/new');
+      nextRouter.go('/training/routines/new');
       await tester.pumpAndSettle();
       final newNameField = tester.widget<EditableText>(
         find.byType(EditableText),
@@ -571,8 +585,33 @@ void main() {
 
       await _tap(tester, find.text('Create routine'));
       await tester.enterText(find.byType(TextFormField), 'Mixed routine');
+      final editor = tester
+          .element(find.byType(RoutineEditorPage))
+          .read<RoutineEditorCubit>();
       await _tap(tester, find.text('Add exercise'));
       expect(find.text('Add exercises'), findsOneWidget);
+      final pickerContext = tester.element(find.byType(ExerciseCatalogPage));
+      final router = GoRouter.of(pickerContext);
+      expect(
+        Navigator.of(pickerContext),
+        same(router.routerDelegate.navigatorKey.currentState),
+      );
+      final hiddenShell = tester.widget<MainNavigationShell>(
+        find.byType(MainNavigationShell, skipOffstage: false),
+      );
+      expect(hiddenShell.navigationShell.currentIndex, 0);
+      expect(find.byType(MainNavigationShell), findsNothing);
+
+      final picker = pickerContext.read<ExerciseCatalogCubit>();
+      await _tap(tester, find.widgetWithText(FilledButton, 'Create'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .element(find.byType(ExerciseCatalogPage))
+            .read<ExerciseCatalogCubit>(),
+        same(picker),
+      );
       final emptyConfirmation = find.widgetWithText(FilledButton, 'Add (0)');
       expect(tester.widget<FilledButton>(emptyConfirmation).onPressed, isNull);
 
@@ -608,6 +647,12 @@ void main() {
       await _tap(tester, customCard);
       await _tap(tester, find.text('Add (2)'));
       expect(find.text('Mixed routine'), findsOneWidget);
+      expect(
+        tester
+            .element(find.byType(RoutineEditorPage))
+            .read<RoutineEditorCubit>(),
+        same(editor),
+      );
       expect(_exerciseTileOrder(tester), [benchId, customId]);
 
       final addExercise = find.text('Add exercise');
@@ -1283,7 +1328,20 @@ void main() {
       for (final width in [599.0, 600.0, 839.0, 840.0, 1024.0]) {
         tester.view.physicalSize = Size(width, 360);
         await tester.pumpAndSettle();
-        expect(find.text('تمرين جديد').hitTestable(), findsOneWidget);
+        final renamedRoutine = find.text('تمرين جديد');
+        if (renamedRoutine.hitTestable().evaluate().isEmpty) {
+          final list = find.descendant(
+            of: find.byType(WorkoutStartPage),
+            matching: find.byType(Scrollable),
+          );
+          await tester.scrollUntilVisible(renamedRoutine, 80, scrollable: list);
+          await Scrollable.ensureVisible(
+            tester.element(renamedRoutine),
+            alignment: 0.5,
+          );
+          await tester.pumpAndSettle();
+        }
+        expect(renamedRoutine.hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
 
@@ -1353,12 +1411,28 @@ Future<void> _openWorkout(
     ),
   );
   await tester.pumpAndSettle();
-  final workout = find.text(language == 'ar' ? 'تمرين' : 'Workout');
-  if (workout.hitTestable().evaluate().isEmpty) {
-    await tester.ensureVisible(workout);
-    await tester.pumpAndSettle();
+  expect(find.byType(WorkoutStartPage), findsOneWidget);
+  if (routines.routines.isNotEmpty) {
+    final firstCard = find.byKey(ValueKey(routines.routines.first.routineId));
+    final menu = find.descendant(
+      of: firstCard,
+      matching: find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+    );
+    for (
+      var attempt = 0;
+      attempt < 10 && menu.hitTestable().evaluate().isEmpty;
+      attempt++
+    ) {
+      await tester.drag(
+        find.descendant(
+          of: find.byType(WorkoutStartPage),
+          matching: find.byType(CustomScrollView),
+        ),
+        const Offset(0, -80),
+      );
+      await tester.pumpAndSettle();
+    }
   }
-  await _tap(tester, workout);
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {

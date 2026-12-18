@@ -4,6 +4,9 @@ import 'app_text_scale_value.dart';
 import 'app_window_class.dart';
 
 abstract final class AppIconSizes {
+  static double navigationDestination(BuildContext context) =>
+      _responsive(context, compact: 24, medium: 25, expanded: 26);
+
   static double buttonAction(BuildContext context) =>
       _responsive(context, compact: 21, medium: 22, expanded: 23);
 

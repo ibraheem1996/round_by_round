@@ -6,24 +6,23 @@ import '../../features/routines/presentation/cubit/routine_editor_state.dart';
 import 'app_route_guard.dart';
 import 'training_route_pages.dart';
 
-GoRoute buildTrainingRoute({required GetIt dependencies}) {
+GoRoute buildTrainingRoute({
+  required GetIt dependencies,
+  required GlobalKey<NavigatorState> rootNavigatorKey,
+}) {
   return GoRoute(
     path: AppRoutes.training,
     builder: (context, _) => buildWorkoutStartPage(
       dependencies: dependencies,
-      onCreate: () => context.pushNamed('routine-create'),
-      onOpen: (routineId) => context.pushNamed(
-        'routine-details',
-        pathParameters: {'routineId': routineId},
-      ),
-      onEdit: (routineId) =>
-          _editRoutine(context: context, routineId: routineId),
-      onCopy: (draft) => context.pushNamed('routine-create', extra: draft),
+      onCreate: () => context.push(AppRoutes.routineCreate),
+      onOpen: (routineId) => context.push(AppRoutes.routineDetails(routineId)),
+      onEdit: (routineId) => context.push(AppRoutes.routineEdit(routineId)),
+      onCopy: (draft) => context.push(AppRoutes.routineCreate, extra: draft),
     ),
     routes: [
       GoRoute(
-        name: 'routine-create',
-        path: 'routines/new',
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.routineCreateChildPath,
         builder: (context, state) => buildRoutineEditorPage(
           context: context,
           dependencies: dependencies,
@@ -31,25 +30,25 @@ GoRoute buildTrainingRoute({required GetIt dependencies}) {
         ),
       ),
       GoRoute(
-        name: 'routine-edit',
-        path: 'routines/:routineId/edit',
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.routineEditChildPath,
         builder: (context, state) => buildRoutineEditorPage(
           context: context,
           dependencies: dependencies,
-          routineId: state.pathParameters['routineId'],
+          routineId: state.pathParameters[AppRoutes.routineIdParameter],
         ),
       ),
       GoRoute(
-        name: 'routine-details',
-        path: 'routines/:routineId',
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.routineDetailsChildPath,
         builder: (context, state) {
-          final routineId = state.pathParameters['routineId']!;
+          final routineId = state.pathParameters[AppRoutes.routineIdParameter]!;
           return buildRoutineDetailsPage(
             dependencies: dependencies,
             routineId: routineId,
-            onEdit: () => _editRoutine(context: context, routineId: routineId),
+            onEdit: () => context.push(AppRoutes.routineEdit(routineId)),
             onCopy: (draft) =>
-                context.pushNamed('routine-create', extra: draft),
+                context.push(AppRoutes.routineCreate, extra: draft),
             onReturnToList: () {
               if (context.canPop()) {
                 context.pop();
@@ -62,8 +61,4 @@ GoRoute buildTrainingRoute({required GetIt dependencies}) {
       ),
     ],
   );
-}
-
-void _editRoutine({required BuildContext context, required String routineId}) {
-  context.pushNamed('routine-edit', pathParameters: {'routineId': routineId});
 }

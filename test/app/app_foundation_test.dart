@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:round_by_round/app/workout_start_page.dart';
 
 import '../support/mock_device_orientation.dart';
 import '../support/test_auth_gateway.dart';
@@ -18,13 +19,13 @@ void main() {
     platform.localesTestValue = const [Locale('fr')];
     await tester.pumpWidget(testApp(TestPreferences(completed: true), gateway));
     await tester.pumpAndSettle();
-    final arabic = tester.element(find.text('جولة بجولة'));
+    final arabic = tester.element(find.byType(WorkoutStartPage));
     expect(Directionality.of(arabic), TextDirection.rtl);
     expect(MaterialLocalizations.of(arabic).backButtonTooltip, isNot('Back'));
 
     platform.localesTestValue = const [Locale('en', 'GB')];
     await tester.pumpAndSettle();
-    final english = tester.element(find.text('Round by Round'));
+    final english = tester.element(find.byType(WorkoutStartPage));
     expect(Directionality.of(english), TextDirection.ltr);
     expect(MaterialLocalizations.of(english).backButtonTooltip, 'Back');
     for (final brightness in [Brightness.dark, Brightness.light]) {
@@ -45,7 +46,7 @@ void main() {
       final platform = tester.platformDispatcher;
       addTearDown(platform.clearAllTestValues);
       platform.localesTestValue = [Locale(arabic ? 'ar' : 'en')];
-      final home = find.text(arabic ? 'جولة بجولة' : 'Round by Round');
+      final home = find.byType(WorkoutStartPage);
       final message = find.text(
         arabic ? 'الصفحة غير موجودة' : 'Page not found',
       );

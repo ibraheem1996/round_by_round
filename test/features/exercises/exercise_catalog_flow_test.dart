@@ -8,7 +8,6 @@ import 'package:round_by_round/features/exercises/presentation/catalog/exercise_
 import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_page.dart';
 import 'package:round_by_round/features/exercises/presentation/details/exercise_detail_placeholder_page.dart';
 
-import 'package:round_by_round/shared/design_system/app_icon_sizes.dart';
 import 'package:round_by_round/shared/design_system/app_text_scale_limits.dart';
 import 'package:round_by_round/shared/widgets/app_toolbar_title.dart';
 
@@ -126,24 +125,14 @@ void main() {
       matching: find.byType(Text),
     );
     expect(scaleFor(title), lessThanOrEqualTo(AppTextScaleLimits.toolbar));
-    final back = find.byType(BackButton);
-    final backIcon = find.descendant(of: back, matching: find.byType(Icon));
+    expect(find.byType(BackButton), findsNothing);
     final appBarMaterial = find
         .descendant(of: find.byType(AppBar), matching: find.byType(Material))
         .first;
-    final colors = Theme.of(tester.element(back)).colorScheme;
+    final colors = Theme.of(tester.element(appBarMaterial)).colorScheme;
     expect(
       tester.widget<Material>(appBarMaterial).color,
       colors.surfaceContainerLow,
-    );
-    expect(
-      IconTheme.of(tester.element(backIcon)).color,
-      colors.onSurfaceVariant,
-    );
-
-    expect(
-      tester.getSize(backIcon).width,
-      AppIconSizes.toolbarControl(tester.element(back)),
     );
     final filters = find.descendant(
       of: find.byType(CustomScrollView),

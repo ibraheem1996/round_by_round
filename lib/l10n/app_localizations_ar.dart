@@ -294,6 +294,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trackingDurationDistance => 'مدة ومسافة';
 
   @override
+  String get workoutTab => 'التمرين';
+
+  @override
+  String get historyTab => 'السجل';
+
+  @override
+  String get profileTab => 'البروفايل';
+
+  @override
   String get workoutStartTitle => 'تمرين';
 
   @override

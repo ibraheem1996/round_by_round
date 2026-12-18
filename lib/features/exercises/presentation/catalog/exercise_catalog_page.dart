@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/navigation/app_route_guard.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
@@ -33,10 +34,7 @@ class _ExerciseCatalogPageState extends State<ExerciseCatalogPage> {
     if (ModalRoute.isCurrentOf(context) != true) return;
 
     if (widget.excludedExerciseIds == null) {
-      context.pushNamed(
-        'exercise-details',
-        pathParameters: {'exerciseId': exerciseId},
-      );
+      context.push(AppRoutes.exerciseDetails(exerciseId));
     } else if (widget.isReplacing) {
       context.pop([exerciseId]);
     } else {
@@ -62,6 +60,7 @@ class _ExerciseCatalogPageState extends State<ExerciseCatalogPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: isPicker,
         centerTitle: false,
         backgroundColor: isPicker
             ? null
@@ -76,7 +75,7 @@ class _ExerciseCatalogPageState extends State<ExerciseCatalogPage> {
             child: Tooltip(
               message: l.customExerciseCreate,
               child: FilledButton(
-                onPressed: () => context.pushNamed('exercise-create'),
+                onPressed: () => context.push(AppRoutes.exerciseCreate),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.square(kMinInteractiveDimension),
                 ),

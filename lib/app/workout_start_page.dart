@@ -1,4 +1,3 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/exercises/domain/exercise_definition.dart';
@@ -7,7 +6,6 @@ import '../features/routines/presentation/routine_list_section.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/widgets/app_page_frame.dart';
 import '../shared/widgets/app_toolbar_title.dart';
-import 'navigation/app_route_guard.dart';
 
 class WorkoutStartPage extends StatelessWidget {
   const WorkoutStartPage({
@@ -36,15 +34,7 @@ class WorkoutStartPage extends StatelessWidget {
             SliverAppBar(
               primary: false,
               pinned: true,
-              leading: BackButton(
-                onPressed: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go(AppRoutes.home);
-                  }
-                },
-              ),
+              automaticallyImplyLeading: false,
               title: AppToolbarTitle(strings.workoutStartTitle),
             ),
             RoutineListSection(

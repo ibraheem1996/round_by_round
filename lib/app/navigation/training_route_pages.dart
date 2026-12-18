@@ -12,6 +12,7 @@ import '../../features/routines/presentation/routine_details_page.dart';
 import '../../features/routines/presentation/routine_editor_page.dart';
 import '../../features/routines/presentation/routine_exercise_definitions.dart';
 import '../workout_start_page.dart';
+import 'app_route_guard.dart';
 import 'ready_account_scope.dart';
 
 Widget buildWorkoutStartPage({
@@ -70,8 +71,8 @@ Widget buildRoutineEditorPage({
           exerciseDefinitions: exerciseDefinitions,
           onPickExercise:
               ({required excludedExerciseIds, required isReplacing}) {
-                return context.pushNamed<List<String>>(
-                  'exercise-picker',
+                return context.push<List<String>>(
+                  AppRoutes.exercisePicker,
                   extra: (
                     excludedExerciseIds: excludedExerciseIds,
                     isReplacing: isReplacing,
