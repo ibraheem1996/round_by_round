@@ -4,7 +4,7 @@ part of 'training_database.dart';
 
 // ignore_for_file: type=lint
 class $CustomExercisesTable extends CustomExercises
-    with TableInfo<$CustomExercisesTable, CustomExerciseRow> {
+    with TableInfo<$CustomExercisesTable, StoredCustomExercise> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -121,7 +121,7 @@ class $CustomExercisesTable extends CustomExercises
   static const String $name = 'custom_exercises';
   @override
   VerificationContext validateIntegrity(
-    Insertable<CustomExerciseRow> instance, {
+    Insertable<StoredCustomExercise> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -204,9 +204,9 @@ class $CustomExercisesTable extends CustomExercises
   @override
   Set<GeneratedColumn> get $primaryKey => {uid, exerciseId};
   @override
-  CustomExerciseRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  StoredCustomExercise map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return CustomExerciseRow(
+    return StoredCustomExercise(
       uid: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}uid'],
@@ -252,8 +252,8 @@ class $CustomExercisesTable extends CustomExercises
   }
 }
 
-class CustomExerciseRow extends DataClass
-    implements Insertable<CustomExerciseRow> {
+class StoredCustomExercise extends DataClass
+    implements Insertable<StoredCustomExercise> {
   final String uid;
   final String exerciseId;
   final String name;
@@ -263,7 +263,7 @@ class CustomExerciseRow extends DataClass
   final String? note;
   final int createdAt;
   final int? deletedAt;
-  const CustomExerciseRow({
+  const StoredCustomExercise({
     required this.uid,
     required this.exerciseId,
     required this.name,
@@ -313,12 +313,12 @@ class CustomExerciseRow extends DataClass
     );
   }
 
-  factory CustomExerciseRow.fromJson(
+  factory StoredCustomExercise.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return CustomExerciseRow(
+    return StoredCustomExercise(
       uid: serializer.fromJson<String>(json['uid']),
       exerciseId: serializer.fromJson<String>(json['exerciseId']),
       name: serializer.fromJson<String>(json['name']),
@@ -346,7 +346,7 @@ class CustomExerciseRow extends DataClass
     };
   }
 
-  CustomExerciseRow copyWith({
+  StoredCustomExercise copyWith({
     String? uid,
     String? exerciseId,
     String? name,
@@ -356,7 +356,7 @@ class CustomExerciseRow extends DataClass
     Value<String?> note = const Value.absent(),
     int? createdAt,
     Value<int?> deletedAt = const Value.absent(),
-  }) => CustomExerciseRow(
+  }) => StoredCustomExercise(
     uid: uid ?? this.uid,
     exerciseId: exerciseId ?? this.exerciseId,
     name: name ?? this.name,
@@ -367,8 +367,8 @@ class CustomExerciseRow extends DataClass
     createdAt: createdAt ?? this.createdAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
   );
-  CustomExerciseRow copyWithCompanion(CustomExercisesCompanion data) {
-    return CustomExerciseRow(
+  StoredCustomExercise copyWithCompanion(CustomExercisesCompanion data) {
+    return StoredCustomExercise(
       uid: data.uid.present ? data.uid.value : this.uid,
       exerciseId: data.exerciseId.present
           ? data.exerciseId.value
@@ -389,7 +389,7 @@ class CustomExerciseRow extends DataClass
 
   @override
   String toString() {
-    return (StringBuffer('CustomExerciseRow(')
+    return (StringBuffer('StoredCustomExercise(')
           ..write('uid: $uid, ')
           ..write('exerciseId: $exerciseId, ')
           ..write('name: $name, ')
@@ -418,7 +418,7 @@ class CustomExerciseRow extends DataClass
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is CustomExerciseRow &&
+      (other is StoredCustomExercise &&
           other.uid == this.uid &&
           other.exerciseId == this.exerciseId &&
           other.name == this.name &&
@@ -430,7 +430,7 @@ class CustomExerciseRow extends DataClass
           other.deletedAt == this.deletedAt);
 }
 
-class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
+class CustomExercisesCompanion extends UpdateCompanion<StoredCustomExercise> {
   final Value<String> uid;
   final Value<String> exerciseId;
   final Value<String> name;
@@ -470,7 +470,7 @@ class CustomExercisesCompanion extends UpdateCompanion<CustomExerciseRow> {
        exerciseGroup = Value(exerciseGroup),
        trackingType = Value(trackingType),
        createdAt = Value(createdAt);
-  static Insertable<CustomExerciseRow> custom({
+  static Insertable<StoredCustomExercise> custom({
     Expression<String>? uid,
     Expression<String>? exerciseId,
     Expression<String>? name,
@@ -1001,7 +1001,7 @@ class PendingChangesCompanion extends UpdateCompanion<PendingChange> {
 }
 
 class $SyncMetadataTable extends SyncMetadata
-    with TableInfo<$SyncMetadataTable, SyncMetadataRow> {
+    with TableInfo<$SyncMetadataTable, SyncCheckpoint> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1046,7 +1046,7 @@ class $SyncMetadataTable extends SyncMetadata
   static const String $name = 'sync_metadata';
   @override
   VerificationContext validateIntegrity(
-    Insertable<SyncMetadataRow> instance, {
+    Insertable<SyncCheckpoint> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1084,9 +1084,9 @@ class $SyncMetadataTable extends SyncMetadata
   @override
   Set<GeneratedColumn> get $primaryKey => {uid, collection};
   @override
-  SyncMetadataRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  SyncCheckpoint map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return SyncMetadataRow(
+    return SyncCheckpoint(
       uid: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}uid'],
@@ -1108,13 +1108,13 @@ class $SyncMetadataTable extends SyncMetadata
   }
 }
 
-class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
+class SyncCheckpoint extends DataClass implements Insertable<SyncCheckpoint> {
   final String uid;
   final String collection;
 
   /// UTC microseconds since epoch, as returned by Firestore.
   final int lastPulledAt;
-  const SyncMetadataRow({
+  const SyncCheckpoint({
     required this.uid,
     required this.collection,
     required this.lastPulledAt,
@@ -1136,12 +1136,12 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
     );
   }
 
-  factory SyncMetadataRow.fromJson(
+  factory SyncCheckpoint.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return SyncMetadataRow(
+    return SyncCheckpoint(
       uid: serializer.fromJson<String>(json['uid']),
       collection: serializer.fromJson<String>(json['collection']),
       lastPulledAt: serializer.fromJson<int>(json['lastPulledAt']),
@@ -1157,17 +1157,17 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
     };
   }
 
-  SyncMetadataRow copyWith({
+  SyncCheckpoint copyWith({
     String? uid,
     String? collection,
     int? lastPulledAt,
-  }) => SyncMetadataRow(
+  }) => SyncCheckpoint(
     uid: uid ?? this.uid,
     collection: collection ?? this.collection,
     lastPulledAt: lastPulledAt ?? this.lastPulledAt,
   );
-  SyncMetadataRow copyWithCompanion(SyncMetadataCompanion data) {
-    return SyncMetadataRow(
+  SyncCheckpoint copyWithCompanion(SyncMetadataCompanion data) {
+    return SyncCheckpoint(
       uid: data.uid.present ? data.uid.value : this.uid,
       collection: data.collection.present
           ? data.collection.value
@@ -1180,7 +1180,7 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
 
   @override
   String toString() {
-    return (StringBuffer('SyncMetadataRow(')
+    return (StringBuffer('SyncCheckpoint(')
           ..write('uid: $uid, ')
           ..write('collection: $collection, ')
           ..write('lastPulledAt: $lastPulledAt')
@@ -1193,13 +1193,13 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is SyncMetadataRow &&
+      (other is SyncCheckpoint &&
           other.uid == this.uid &&
           other.collection == this.collection &&
           other.lastPulledAt == this.lastPulledAt);
 }
 
-class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataRow> {
+class SyncMetadataCompanion extends UpdateCompanion<SyncCheckpoint> {
   final Value<String> uid;
   final Value<String> collection;
   final Value<int> lastPulledAt;
@@ -1218,7 +1218,7 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataRow> {
   }) : uid = Value(uid),
        collection = Value(collection),
        lastPulledAt = Value(lastPulledAt);
-  static Insertable<SyncMetadataRow> custom({
+  static Insertable<SyncCheckpoint> custom({
     Expression<String>? uid,
     Expression<String>? collection,
     Expression<int>? lastPulledAt,
@@ -1276,6 +1276,744 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataRow> {
   }
 }
 
+class $RoutinesTable extends Routines
+    with TableInfo<$RoutinesTable, StoredRoutine> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RoutinesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _routineIdMeta = const VerificationMeta(
+    'routineId',
+  );
+  @override
+  late final GeneratedColumn<String> routineId = GeneratedColumn<String>(
+    'routine_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uid,
+    routineId,
+    name,
+    createdAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'routines';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredRoutine> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uidMeta);
+    }
+    if (data.containsKey('routine_id')) {
+      context.handle(
+        _routineIdMeta,
+        routineId.isAcceptableOrUnknown(data['routine_id']!, _routineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_routineIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uid, routineId};
+  @override
+  StoredRoutine map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredRoutine(
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      routineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}routine_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $RoutinesTable createAlias(String alias) {
+    return $RoutinesTable(attachedDatabase, alias);
+  }
+}
+
+class StoredRoutine extends DataClass implements Insertable<StoredRoutine> {
+  final String uid;
+  final String routineId;
+  final String name;
+  final int createdAt;
+  final int? deletedAt;
+  const StoredRoutine({
+    required this.uid,
+    required this.routineId,
+    required this.name,
+    required this.createdAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uid'] = Variable<String>(uid);
+    map['routine_id'] = Variable<String>(routineId);
+    map['name'] = Variable<String>(name);
+    map['created_at'] = Variable<int>(createdAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    return map;
+  }
+
+  RoutinesCompanion toCompanion(bool nullToAbsent) {
+    return RoutinesCompanion(
+      uid: Value(uid),
+      routineId: Value(routineId),
+      name: Value(name),
+      createdAt: Value(createdAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory StoredRoutine.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredRoutine(
+      uid: serializer.fromJson<String>(json['uid']),
+      routineId: serializer.fromJson<String>(json['routineId']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uid': serializer.toJson<String>(uid),
+      'routineId': serializer.toJson<String>(routineId),
+      'name': serializer.toJson<String>(name),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+    };
+  }
+
+  StoredRoutine copyWith({
+    String? uid,
+    String? routineId,
+    String? name,
+    int? createdAt,
+    Value<int?> deletedAt = const Value.absent(),
+  }) => StoredRoutine(
+    uid: uid ?? this.uid,
+    routineId: routineId ?? this.routineId,
+    name: name ?? this.name,
+    createdAt: createdAt ?? this.createdAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  StoredRoutine copyWithCompanion(RoutinesCompanion data) {
+    return StoredRoutine(
+      uid: data.uid.present ? data.uid.value : this.uid,
+      routineId: data.routineId.present ? data.routineId.value : this.routineId,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredRoutine(')
+          ..write('uid: $uid, ')
+          ..write('routineId: $routineId, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(uid, routineId, name, createdAt, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredRoutine &&
+          other.uid == this.uid &&
+          other.routineId == this.routineId &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class RoutinesCompanion extends UpdateCompanion<StoredRoutine> {
+  final Value<String> uid;
+  final Value<String> routineId;
+  final Value<String> name;
+  final Value<int> createdAt;
+  final Value<int?> deletedAt;
+  final Value<int> rowid;
+  const RoutinesCompanion({
+    this.uid = const Value.absent(),
+    this.routineId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RoutinesCompanion.insert({
+    required String uid,
+    required String routineId,
+    required String name,
+    required int createdAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : uid = Value(uid),
+       routineId = Value(routineId),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<StoredRoutine> custom({
+    Expression<String>? uid,
+    Expression<String>? routineId,
+    Expression<String>? name,
+    Expression<int>? createdAt,
+    Expression<int>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uid != null) 'uid': uid,
+      if (routineId != null) 'routine_id': routineId,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RoutinesCompanion copyWith({
+    Value<String>? uid,
+    Value<String>? routineId,
+    Value<String>? name,
+    Value<int>? createdAt,
+    Value<int?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return RoutinesCompanion(
+      uid: uid ?? this.uid,
+      routineId: routineId ?? this.routineId,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (routineId.present) {
+      map['routine_id'] = Variable<String>(routineId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RoutinesCompanion(')
+          ..write('uid: $uid, ')
+          ..write('routineId: $routineId, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RoutineExercisesTable extends RoutineExercises
+    with TableInfo<$RoutineExercisesTable, StoredRoutineExercise> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RoutineExercisesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _routineIdMeta = const VerificationMeta(
+    'routineId',
+  );
+  @override
+  late final GeneratedColumn<String> routineId = GeneratedColumn<String>(
+    'routine_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _exerciseIdMeta = const VerificationMeta(
+    'exerciseId',
+  );
+  @override
+  late final GeneratedColumn<String> exerciseId = GeneratedColumn<String>(
+    'exercise_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentJsonMeta = const VerificationMeta(
+    'contentJson',
+  );
+  @override
+  late final GeneratedColumn<String> contentJson = GeneratedColumn<String>(
+    'content_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uid,
+    routineId,
+    exerciseId,
+    contentJson,
+    position,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'routine_exercises';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredRoutineExercise> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uidMeta);
+    }
+    if (data.containsKey('routine_id')) {
+      context.handle(
+        _routineIdMeta,
+        routineId.isAcceptableOrUnknown(data['routine_id']!, _routineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_routineIdMeta);
+    }
+    if (data.containsKey('exercise_id')) {
+      context.handle(
+        _exerciseIdMeta,
+        exerciseId.isAcceptableOrUnknown(data['exercise_id']!, _exerciseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_exerciseIdMeta);
+    }
+    if (data.containsKey('content_json')) {
+      context.handle(
+        _contentJsonMeta,
+        contentJson.isAcceptableOrUnknown(
+          data['content_json']!,
+          _contentJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_contentJsonMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uid, routineId, exerciseId};
+  @override
+  StoredRoutineExercise map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredRoutineExercise(
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      routineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}routine_id'],
+      )!,
+      exerciseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercise_id'],
+      )!,
+      contentJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_json'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $RoutineExercisesTable createAlias(String alias) {
+    return $RoutineExercisesTable(attachedDatabase, alias);
+  }
+}
+
+class StoredRoutineExercise extends DataClass
+    implements Insertable<StoredRoutineExercise> {
+  final String uid;
+  final String routineId;
+  final String exerciseId;
+  final String contentJson;
+  final int position;
+  const StoredRoutineExercise({
+    required this.uid,
+    required this.routineId,
+    required this.exerciseId,
+    required this.contentJson,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uid'] = Variable<String>(uid);
+    map['routine_id'] = Variable<String>(routineId);
+    map['exercise_id'] = Variable<String>(exerciseId);
+    map['content_json'] = Variable<String>(contentJson);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  RoutineExercisesCompanion toCompanion(bool nullToAbsent) {
+    return RoutineExercisesCompanion(
+      uid: Value(uid),
+      routineId: Value(routineId),
+      exerciseId: Value(exerciseId),
+      contentJson: Value(contentJson),
+      position: Value(position),
+    );
+  }
+
+  factory StoredRoutineExercise.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredRoutineExercise(
+      uid: serializer.fromJson<String>(json['uid']),
+      routineId: serializer.fromJson<String>(json['routineId']),
+      exerciseId: serializer.fromJson<String>(json['exerciseId']),
+      contentJson: serializer.fromJson<String>(json['contentJson']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uid': serializer.toJson<String>(uid),
+      'routineId': serializer.toJson<String>(routineId),
+      'exerciseId': serializer.toJson<String>(exerciseId),
+      'contentJson': serializer.toJson<String>(contentJson),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  StoredRoutineExercise copyWith({
+    String? uid,
+    String? routineId,
+    String? exerciseId,
+    String? contentJson,
+    int? position,
+  }) => StoredRoutineExercise(
+    uid: uid ?? this.uid,
+    routineId: routineId ?? this.routineId,
+    exerciseId: exerciseId ?? this.exerciseId,
+    contentJson: contentJson ?? this.contentJson,
+    position: position ?? this.position,
+  );
+  StoredRoutineExercise copyWithCompanion(RoutineExercisesCompanion data) {
+    return StoredRoutineExercise(
+      uid: data.uid.present ? data.uid.value : this.uid,
+      routineId: data.routineId.present ? data.routineId.value : this.routineId,
+      exerciseId: data.exerciseId.present
+          ? data.exerciseId.value
+          : this.exerciseId,
+      contentJson: data.contentJson.present
+          ? data.contentJson.value
+          : this.contentJson,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredRoutineExercise(')
+          ..write('uid: $uid, ')
+          ..write('routineId: $routineId, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('contentJson: $contentJson, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(uid, routineId, exerciseId, contentJson, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredRoutineExercise &&
+          other.uid == this.uid &&
+          other.routineId == this.routineId &&
+          other.exerciseId == this.exerciseId &&
+          other.contentJson == this.contentJson &&
+          other.position == this.position);
+}
+
+class RoutineExercisesCompanion extends UpdateCompanion<StoredRoutineExercise> {
+  final Value<String> uid;
+  final Value<String> routineId;
+  final Value<String> exerciseId;
+  final Value<String> contentJson;
+  final Value<int> position;
+  final Value<int> rowid;
+  const RoutineExercisesCompanion({
+    this.uid = const Value.absent(),
+    this.routineId = const Value.absent(),
+    this.exerciseId = const Value.absent(),
+    this.contentJson = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RoutineExercisesCompanion.insert({
+    required String uid,
+    required String routineId,
+    required String exerciseId,
+    required String contentJson,
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : uid = Value(uid),
+       routineId = Value(routineId),
+       exerciseId = Value(exerciseId),
+       contentJson = Value(contentJson),
+       position = Value(position);
+  static Insertable<StoredRoutineExercise> custom({
+    Expression<String>? uid,
+    Expression<String>? routineId,
+    Expression<String>? exerciseId,
+    Expression<String>? contentJson,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uid != null) 'uid': uid,
+      if (routineId != null) 'routine_id': routineId,
+      if (exerciseId != null) 'exercise_id': exerciseId,
+      if (contentJson != null) 'content_json': contentJson,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RoutineExercisesCompanion copyWith({
+    Value<String>? uid,
+    Value<String>? routineId,
+    Value<String>? exerciseId,
+    Value<String>? contentJson,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return RoutineExercisesCompanion(
+      uid: uid ?? this.uid,
+      routineId: routineId ?? this.routineId,
+      exerciseId: exerciseId ?? this.exerciseId,
+      contentJson: contentJson ?? this.contentJson,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (routineId.present) {
+      map['routine_id'] = Variable<String>(routineId.value);
+    }
+    if (exerciseId.present) {
+      map['exercise_id'] = Variable<String>(exerciseId.value);
+    }
+    if (contentJson.present) {
+      map['content_json'] = Variable<String>(contentJson.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RoutineExercisesCompanion(')
+          ..write('uid: $uid, ')
+          ..write('routineId: $routineId, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('contentJson: $contentJson, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$TrainingDatabase extends GeneratedDatabase {
   _$TrainingDatabase(QueryExecutor e) : super(e);
   $TrainingDatabaseManager get managers => $TrainingDatabaseManager(this);
@@ -1284,6 +2022,14 @@ abstract class _$TrainingDatabase extends GeneratedDatabase {
   );
   late final $PendingChangesTable pendingChanges = $PendingChangesTable(this);
   late final $SyncMetadataTable syncMetadata = $SyncMetadataTable(this);
+  late final $RoutinesTable routines = $RoutinesTable(this);
+  late final $RoutineExercisesTable routineExercises = $RoutineExercisesTable(
+    this,
+  );
+  late final Index routineExercisesByExercise = Index(
+    'routine_exercises_by_exercise',
+    'CREATE INDEX routine_exercises_by_exercise ON routine_exercises (uid, exercise_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1292,6 +2038,9 @@ abstract class _$TrainingDatabase extends GeneratedDatabase {
     customExercises,
     pendingChanges,
     syncMetadata,
+    routines,
+    routineExercises,
+    routineExercisesByExercise,
   ];
 }
 
@@ -1480,21 +2229,21 @@ class $$CustomExercisesTableTableManager
         RootTableManager<
           _$TrainingDatabase,
           $CustomExercisesTable,
-          CustomExerciseRow,
+          StoredCustomExercise,
           $$CustomExercisesTableFilterComposer,
           $$CustomExercisesTableOrderingComposer,
           $$CustomExercisesTableAnnotationComposer,
           $$CustomExercisesTableCreateCompanionBuilder,
           $$CustomExercisesTableUpdateCompanionBuilder,
           (
-            CustomExerciseRow,
+            StoredCustomExercise,
             BaseReferences<
               _$TrainingDatabase,
               $CustomExercisesTable,
-              CustomExerciseRow
+              StoredCustomExercise
             >,
           ),
-          CustomExerciseRow,
+          StoredCustomExercise,
           PrefetchHooks Function()
         > {
   $$CustomExercisesTableTableManager(
@@ -1561,11 +2310,13 @@ class $$CustomExercisesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$CustomExercisesTable, CustomExerciseRow>(table),
+                  e.readTable<$CustomExercisesTable, StoredCustomExercise>(
+                    table,
+                  ),
                   BaseReferences<
                     _$TrainingDatabase,
                     $CustomExercisesTable,
-                    CustomExerciseRow
+                    StoredCustomExercise
                   >(db, table, e),
                 ),
               )
@@ -1579,21 +2330,21 @@ typedef $$CustomExercisesTableProcessedTableManager =
     ProcessedTableManager<
       _$TrainingDatabase,
       $CustomExercisesTable,
-      CustomExerciseRow,
+      StoredCustomExercise,
       $$CustomExercisesTableFilterComposer,
       $$CustomExercisesTableOrderingComposer,
       $$CustomExercisesTableAnnotationComposer,
       $$CustomExercisesTableCreateCompanionBuilder,
       $$CustomExercisesTableUpdateCompanionBuilder,
       (
-        CustomExerciseRow,
+        StoredCustomExercise,
         BaseReferences<
           _$TrainingDatabase,
           $CustomExercisesTable,
-          CustomExerciseRow
+          StoredCustomExercise
         >,
       ),
-      CustomExerciseRow,
+      StoredCustomExercise,
       PrefetchHooks Function()
     >;
 typedef $$PendingChangesTableCreateCompanionBuilder =
@@ -1932,21 +2683,21 @@ class $$SyncMetadataTableTableManager
         RootTableManager<
           _$TrainingDatabase,
           $SyncMetadataTable,
-          SyncMetadataRow,
+          SyncCheckpoint,
           $$SyncMetadataTableFilterComposer,
           $$SyncMetadataTableOrderingComposer,
           $$SyncMetadataTableAnnotationComposer,
           $$SyncMetadataTableCreateCompanionBuilder,
           $$SyncMetadataTableUpdateCompanionBuilder,
           (
-            SyncMetadataRow,
+            SyncCheckpoint,
             BaseReferences<
               _$TrainingDatabase,
               $SyncMetadataTable,
-              SyncMetadataRow
+              SyncCheckpoint
             >,
           ),
-          SyncMetadataRow,
+          SyncCheckpoint,
           PrefetchHooks Function()
         > {
   $$SyncMetadataTableTableManager(
@@ -1989,11 +2740,11 @@ class $$SyncMetadataTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$SyncMetadataTable, SyncMetadataRow>(table),
+                  e.readTable<$SyncMetadataTable, SyncCheckpoint>(table),
                   BaseReferences<
                     _$TrainingDatabase,
                     $SyncMetadataTable,
-                    SyncMetadataRow
+                    SyncCheckpoint
                   >(db, table, e),
                 ),
               )
@@ -2007,17 +2758,449 @@ typedef $$SyncMetadataTableProcessedTableManager =
     ProcessedTableManager<
       _$TrainingDatabase,
       $SyncMetadataTable,
-      SyncMetadataRow,
+      SyncCheckpoint,
       $$SyncMetadataTableFilterComposer,
       $$SyncMetadataTableOrderingComposer,
       $$SyncMetadataTableAnnotationComposer,
       $$SyncMetadataTableCreateCompanionBuilder,
       $$SyncMetadataTableUpdateCompanionBuilder,
       (
-        SyncMetadataRow,
-        BaseReferences<_$TrainingDatabase, $SyncMetadataTable, SyncMetadataRow>,
+        SyncCheckpoint,
+        BaseReferences<_$TrainingDatabase, $SyncMetadataTable, SyncCheckpoint>,
       ),
-      SyncMetadataRow,
+      SyncCheckpoint,
+      PrefetchHooks Function()
+    >;
+typedef $$RoutinesTableCreateCompanionBuilder = RoutinesCompanion Function({
+  required String uid,
+  required String routineId,
+  required String name,
+  required int createdAt,
+  Value<int?> deletedAt,
+  Value<int> rowid,
+});
+typedef $$RoutinesTableUpdateCompanionBuilder = RoutinesCompanion Function({
+  Value<String> uid,
+  Value<String> routineId,
+  Value<String> name,
+  Value<int> createdAt,
+  Value<int?> deletedAt,
+  Value<int> rowid,
+});
+
+class $$RoutinesTableFilterComposer
+    extends Composer<_$TrainingDatabase, $RoutinesTable> {
+  $$RoutinesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get routineId => $composableBuilder(
+    column: $table.routineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RoutinesTableOrderingComposer
+    extends Composer<_$TrainingDatabase, $RoutinesTable> {
+  $$RoutinesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get routineId => $composableBuilder(
+    column: $table.routineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RoutinesTableAnnotationComposer
+    extends Composer<_$TrainingDatabase, $RoutinesTable> {
+  $$RoutinesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<String> get routineId =>
+      $composableBuilder(column: $table.routineId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$RoutinesTableTableManager
+    extends
+        RootTableManager<
+          _$TrainingDatabase,
+          $RoutinesTable,
+          StoredRoutine,
+          $$RoutinesTableFilterComposer,
+          $$RoutinesTableOrderingComposer,
+          $$RoutinesTableAnnotationComposer,
+          $$RoutinesTableCreateCompanionBuilder,
+          $$RoutinesTableUpdateCompanionBuilder,
+          (
+            StoredRoutine,
+            BaseReferences<_$TrainingDatabase, $RoutinesTable, StoredRoutine>,
+          ),
+          StoredRoutine,
+          PrefetchHooks Function()
+        > {
+  $$RoutinesTableTableManager(_$TrainingDatabase db, $RoutinesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RoutinesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RoutinesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RoutinesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uid = const Value.absent(),
+                Value<String> routineId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RoutinesCompanion(
+                uid: uid,
+                routineId: routineId,
+                name: name,
+                createdAt: createdAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uid,
+                required String routineId,
+                required String name,
+                required int createdAt,
+                Value<int?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RoutinesCompanion.insert(
+                uid: uid,
+                routineId: routineId,
+                name: name,
+                createdAt: createdAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RoutinesTable, StoredRoutine>(table),
+                  BaseReferences<
+                    _$TrainingDatabase,
+                    $RoutinesTable,
+                    StoredRoutine
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RoutinesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TrainingDatabase,
+      $RoutinesTable,
+      StoredRoutine,
+      $$RoutinesTableFilterComposer,
+      $$RoutinesTableOrderingComposer,
+      $$RoutinesTableAnnotationComposer,
+      $$RoutinesTableCreateCompanionBuilder,
+      $$RoutinesTableUpdateCompanionBuilder,
+      (
+        StoredRoutine,
+        BaseReferences<_$TrainingDatabase, $RoutinesTable, StoredRoutine>,
+      ),
+      StoredRoutine,
+      PrefetchHooks Function()
+    >;
+typedef $$RoutineExercisesTableCreateCompanionBuilder =
+    RoutineExercisesCompanion Function({
+      required String uid,
+      required String routineId,
+      required String exerciseId,
+      required String contentJson,
+      required int position,
+      Value<int> rowid,
+    });
+typedef $$RoutineExercisesTableUpdateCompanionBuilder =
+    RoutineExercisesCompanion Function({
+      Value<String> uid,
+      Value<String> routineId,
+      Value<String> exerciseId,
+      Value<String> contentJson,
+      Value<int> position,
+      Value<int> rowid,
+    });
+
+class $$RoutineExercisesTableFilterComposer
+    extends Composer<_$TrainingDatabase, $RoutineExercisesTable> {
+  $$RoutineExercisesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get routineId => $composableBuilder(
+    column: $table.routineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentJson => $composableBuilder(
+    column: $table.contentJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RoutineExercisesTableOrderingComposer
+    extends Composer<_$TrainingDatabase, $RoutineExercisesTable> {
+  $$RoutineExercisesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get routineId => $composableBuilder(
+    column: $table.routineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentJson => $composableBuilder(
+    column: $table.contentJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RoutineExercisesTableAnnotationComposer
+    extends Composer<_$TrainingDatabase, $RoutineExercisesTable> {
+  $$RoutineExercisesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<String> get routineId =>
+      $composableBuilder(column: $table.routineId, builder: (column) => column);
+
+  GeneratedColumn<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get contentJson => $composableBuilder(
+    column: $table.contentJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+}
+
+class $$RoutineExercisesTableTableManager
+    extends
+        RootTableManager<
+          _$TrainingDatabase,
+          $RoutineExercisesTable,
+          StoredRoutineExercise,
+          $$RoutineExercisesTableFilterComposer,
+          $$RoutineExercisesTableOrderingComposer,
+          $$RoutineExercisesTableAnnotationComposer,
+          $$RoutineExercisesTableCreateCompanionBuilder,
+          $$RoutineExercisesTableUpdateCompanionBuilder,
+          (
+            StoredRoutineExercise,
+            BaseReferences<
+              _$TrainingDatabase,
+              $RoutineExercisesTable,
+              StoredRoutineExercise
+            >,
+          ),
+          StoredRoutineExercise,
+          PrefetchHooks Function()
+        > {
+  $$RoutineExercisesTableTableManager(
+    _$TrainingDatabase db,
+    $RoutineExercisesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RoutineExercisesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RoutineExercisesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RoutineExercisesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uid = const Value.absent(),
+                Value<String> routineId = const Value.absent(),
+                Value<String> exerciseId = const Value.absent(),
+                Value<String> contentJson = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RoutineExercisesCompanion(
+                uid: uid,
+                routineId: routineId,
+                exerciseId: exerciseId,
+                contentJson: contentJson,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uid,
+                required String routineId,
+                required String exerciseId,
+                required String contentJson,
+                required int position,
+                Value<int> rowid = const Value.absent(),
+              }) => RoutineExercisesCompanion.insert(
+                uid: uid,
+                routineId: routineId,
+                exerciseId: exerciseId,
+                contentJson: contentJson,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RoutineExercisesTable, StoredRoutineExercise>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$TrainingDatabase,
+                    $RoutineExercisesTable,
+                    StoredRoutineExercise
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RoutineExercisesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TrainingDatabase,
+      $RoutineExercisesTable,
+      StoredRoutineExercise,
+      $$RoutineExercisesTableFilterComposer,
+      $$RoutineExercisesTableOrderingComposer,
+      $$RoutineExercisesTableAnnotationComposer,
+      $$RoutineExercisesTableCreateCompanionBuilder,
+      $$RoutineExercisesTableUpdateCompanionBuilder,
+      (
+        StoredRoutineExercise,
+        BaseReferences<
+          _$TrainingDatabase,
+          $RoutineExercisesTable,
+          StoredRoutineExercise
+        >,
+      ),
+      StoredRoutineExercise,
       PrefetchHooks Function()
     >;
 
@@ -2030,4 +3213,8 @@ class $TrainingDatabaseManager {
       $$PendingChangesTableTableManager(_db, _db.pendingChanges);
   $$SyncMetadataTableTableManager get syncMetadata =>
       $$SyncMetadataTableTableManager(_db, _db.syncMetadata);
+  $$RoutinesTableTableManager get routines =>
+      $$RoutinesTableTableManager(_db, _db.routines);
+  $$RoutineExercisesTableTableManager get routineExercises =>
+      $$RoutineExercisesTableTableManager(_db, _db.routineExercises);
 }

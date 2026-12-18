@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/widgets.dart';
+import 'package:get_it/get_it.dart';
 import 'package:round_by_round/app/app.dart';
+import 'package:round_by_round/app/navigation/app_router.dart';
 import 'package:round_by_round/app/startup/app_entry_cubit.dart';
 import 'package:round_by_round/app/startup/app_startup.dart';
 import 'package:round_by_round/features/account_setup/account_profile.dart';
@@ -11,12 +13,19 @@ import 'package:round_by_round/features/account_setup/presentation/account_setup
 import 'package:round_by_round/features/authentication/auth_gateway.dart';
 import 'package:round_by_round/features/authentication/presentation/login/login_cubit.dart';
 import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_catalog_repository.dart';
+import 'package:round_by_round/features/exercises/exercise_definition_reader.dart';
 import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
 import 'package:round_by_round/features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import 'package:round_by_round/features/onboarding/data/onboarding_intro_completion.dart';
+import 'package:round_by_round/features/routines/domain/routine_repository.dart';
+import 'package:round_by_round/features/routines/presentation/cubit/routine_details_cubit.dart';
+import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_cubit.dart';
+import 'package:round_by_round/features/routines/presentation/cubit/routine_list_cubit.dart';
 
 import 'test_custom_exercise_repository.dart';
 import 'test_preferences.dart';
+import 'test_routine_repository.dart';
 
 final class TestAuthGateway implements AuthGateway {
   TestAuthGateway({this.userId, this.delayInitialEvent = false});
@@ -76,8 +85,10 @@ Widget testApp(
   TestAuthGateway gateway, {
   Future<void> Function()? beforeInitialize,
   AccountRepository? accounts,
+  ExerciseCatalogRepository? exerciseCatalog,
   ExerciseCatalogCubit Function(String uid)? createExerciseCatalog,
   TestCustomExerciseRepository? customExercises,
+  RoutineRepository? routines,
 }) => AppStartup(
   prepare: () async {
     await beforeInitialize?.call();
@@ -85,20 +96,43 @@ Widget testApp(
     final completed = await intro.read();
     final repository = accounts ?? TestAccountRepository();
     final custom = customExercises ?? TestCustomExerciseRepository();
+    final catalog = exerciseCatalog ?? AssetExerciseCatalogRepository();
+    final routineRepository = routines ?? TestRoutineRepository();
+    final dependencies = GetIt.asNewInstance()
+      ..registerLazySingleton<ExerciseDefinitionReader>(
+        () =>
+            ExerciseDefinitionReader(catalog: catalog, customExercises: custom),
+      )
+      ..registerFactoryParam<ExerciseCatalogCubit, String, Object?>(
+        (uid, _) =>
+            createExerciseCatalog?.call(uid) ??
+            ExerciseCatalogCubit(catalog, custom, uid),
+      )
+      ..registerFactoryParam<CustomExerciseCubit, String, Object?>(
+        (uid, _) => CustomExerciseCubit(custom, uid),
+      )
+      ..registerFactoryParam<RoutineListCubit, String, Object?>(
+        (uid, _) => RoutineListCubit(routineRepository, uid),
+      )
+      ..registerFactoryParam<RoutineDetailsCubit, String, String>(
+        (uid, routineId) =>
+            RoutineDetailsCubit(routineRepository, uid, routineId),
+      )
+      ..registerFactoryParam<RoutineEditorCubit, String, String?>(
+        (uid, routineId) =>
+            RoutineEditorCubit(routineRepository, uid, routineId),
+      )
+      ..registerFactory<LoginCubit>(() => LoginCubit(gateway))
+      ..registerFactoryParam<AccountSetupCubit, String, Object?>(
+        (uid, _) => AccountSetupCubit(repository, uid),
+      );
+
     return BlocProvider(
       create: (_) =>
           AppEntryCubit(gateway, repository, completed, intro.save)..start(),
       child: MainApp(
-        createExerciseCatalog:
-            createExerciseCatalog ??
-            (uid) => ExerciseCatalogCubit(
-              AssetExerciseCatalogRepository(),
-              custom,
-              uid,
-            ),
-        createCustomExercise: (uid) => CustomExerciseCubit(custom, uid),
-        createLogin: () => LoginCubit(gateway),
-        createAccountSetup: (uid) => AccountSetupCubit(repository, uid),
+        createRouter: (entry) =>
+            createAppRouter(entry: entry, dependencies: dependencies),
       ),
     );
   },

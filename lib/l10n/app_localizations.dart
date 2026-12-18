@@ -489,6 +489,12 @@ abstract class AppLocalizations {
   /// **'Create exercise'**
   String get customExerciseCreate;
 
+  /// No description provided for @customExerciseCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get customExerciseCreateAction;
+
   /// No description provided for @customExerciseEdit.
   ///
   /// In en, this message translates to:
@@ -504,7 +510,7 @@ abstract class AppLocalizations {
   /// No description provided for @customExerciseDeleteConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Remove this exercise from the library?'**
+  /// **'Remove this exercise from the library and all routines?'**
   String get customExerciseDeleteConfirm;
 
   /// No description provided for @customExerciseName.
@@ -608,6 +614,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Duration and distance'**
   String get trackingDurationDistance;
+
+  /// No description provided for @workoutStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get workoutStartTitle;
+
+  /// No description provided for @routinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My routines'**
+  String get routinesTitle;
+
+  /// No description provided for @routineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 routine} other{{count} routines}}'**
+  String routineCount(int count);
+
+  /// No description provided for @routineCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create routine'**
+  String get routineCreate;
+
+  /// No description provided for @routineDetailsSetColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get routineDetailsSetColumn;
+
+  /// No description provided for @routineDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine details'**
+  String get routineDetails;
+
+  /// No description provided for @routineCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy routine'**
+  String get routineCopy;
+
+  /// No description provided for @routineCopyName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (Copy)'**
+  String routineCopyName(String name);
+
+  /// No description provided for @routineEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit routine'**
+  String get routineEdit;
+
+  /// No description provided for @routineDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete routine'**
+  String get routineDelete;
+
+  /// No description provided for @routineRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get routineRetry;
+
+  /// No description provided for @routineSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get routineSave;
+
+  /// No description provided for @routineName.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine name'**
+  String get routineName;
+
+  /// No description provided for @routineNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a routine name.'**
+  String get routineNameRequired;
+
+  /// No description provided for @routineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No routines yet'**
+  String get routineEmpty;
+
+  /// No description provided for @routineEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a routine to start planning your workouts.'**
+  String get routineEmptyHint;
+
+  /// No description provided for @routineListLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your routines.'**
+  String get routineListLoadFailed;
+
+  /// No description provided for @routineLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load this routine.'**
+  String get routineLoadFailed;
+
+  /// No description provided for @routineUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This routine is unavailable.'**
+  String get routineUnavailable;
+
+  /// No description provided for @routineSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the routine. Try again.'**
+  String get routineSaveFailed;
+
+  /// No description provided for @routineDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t delete the routine. Try again.'**
+  String get routineDeleteFailed;
+
+  /// No description provided for @routineDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String routineDeleteConfirm(String name);
+
+  /// No description provided for @routineDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get routineDiscardTitle;
+
+  /// No description provided for @routineDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to this routine haven’t been saved.'**
+  String get routineDiscardConfirm;
+
+  /// No description provided for @routineDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get routineDiscard;
+
+  /// No description provided for @routineKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get routineKeepEditing;
+
+  /// No description provided for @exercisePickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exercises'**
+  String get exercisePickerTitle;
+
+  /// No description provided for @exercisePickerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ({count})'**
+  String exercisePickerAdd(int count);
+
+  /// No description provided for @exerciseAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Already added'**
+  String get exerciseAlreadyAdded;
+
+  /// No description provided for @routineExercisesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises'**
+  String get routineExercisesTitle;
+
+  /// No description provided for @routineExercisesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises yet.'**
+  String get routineExercisesEmpty;
+
+  /// No description provided for @routineAddExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exercise'**
+  String get routineAddExercise;
+
+  /// No description provided for @routineReplaceExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace exercise'**
+  String get routineReplaceExercise;
+
+  /// No description provided for @routineAddToSuperset.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Superset'**
+  String get routineAddToSuperset;
+
+  /// No description provided for @routineRemoveFromSuperset.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Superset'**
+  String get routineRemoveFromSuperset;
+
+  /// No description provided for @routineRemoveExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove exercise'**
+  String get routineRemoveExercise;
+
+  /// No description provided for @routineReorderExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder exercise'**
+  String get routineReorderExercise;
+
+  /// No description provided for @routineExerciseUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise unavailable'**
+  String get routineExerciseUnavailable;
+
+  /// No description provided for @routineExerciseCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 exercise} other{{count} exercises}}'**
+  String routineExerciseCount(int count);
+
+  /// No description provided for @routineReorderExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder exercises'**
+  String get routineReorderExercises;
+
+  /// No description provided for @routineFinishReordering.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get routineFinishReordering;
+
+  /// No description provided for @routineExpandExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand exercise'**
+  String get routineExpandExercise;
+
+  /// No description provided for @routineCollapseExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse exercise'**
+  String get routineCollapseExercise;
+
+  /// No description provided for @routineAddSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add set'**
+  String get routineAddSet;
+
+  /// No description provided for @routineAddDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Drop'**
+  String get routineAddDrop;
+
+  /// No description provided for @routineRemoveDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Drop'**
+  String get routineRemoveDrop;
+
+  /// No description provided for @routineSetActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {position} options'**
+  String routineSetActions(int position);
+
+  /// No description provided for @routineRemoveSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove set'**
+  String get routineRemoveSet;
+
+  /// No description provided for @routineWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get routineWeight;
+
+  /// No description provided for @routineAddedWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Added weight'**
+  String get routineAddedWeight;
+
+  /// No description provided for @routineAssistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistance'**
+  String get routineAssistance;
+
+  /// No description provided for @routineReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get routineReps;
+
+  /// No description provided for @routineDurationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (s)'**
+  String get routineDurationSeconds;
+
+  /// No description provided for @routineDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance (km)'**
+  String get routineDistance;
+
+  /// No description provided for @routineCardioDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get routineCardioDuration;
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes'**
+  String get durationMinutes;
+
+  /// No description provided for @durationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds'**
+  String get durationSeconds;
+
+  /// No description provided for @numericValueInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid nonnegative value.'**
+  String get numericValueInvalid;
+
+  /// No description provided for @routineSetCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No planned sets} =1{1 planned set} other{{count} planned sets}}'**
+  String routineSetCount(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -5,12 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/services/internet_connection_service.dart';
-import '../features/account_setup/presentation/account_setup_cubit.dart';
-import '../features/authentication/presentation/login/login_cubit.dart';
-import '../features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
-import '../features/exercises/presentation/custom/custom_exercise_cubit.dart';
 import '../l10n/app_localizations.dart';
-import 'app_router.dart';
+import 'navigation/app_router.dart';
 import 'startup/app_entry_cubit.dart';
 import 'startup/app_entry_state.dart';
 import 'sync/sync_service.dart';
@@ -29,19 +25,13 @@ Locale resolveAppLocale(List<Locale>? preferred, Iterable<Locale> supported) =>
 
 class MainApp extends StatefulWidget {
   const MainApp({
-    required this.createLogin,
-    required this.createExerciseCatalog,
-    required this.createCustomExercise,
-    required this.createAccountSetup,
+    required this.createRouter,
     this.syncService,
     super.key,
     this.internetConnection,
   });
 
-  final ExerciseCatalogCubit Function(String uid) createExerciseCatalog;
-  final CustomExerciseCubit Function(String uid) createCustomExercise;
-  final LoginCubit Function() createLogin;
-  final AccountSetupCubit Function(String uid) createAccountSetup;
+  final GoRouter Function(AppEntryCubit entry) createRouter;
   final SyncService? syncService;
   final InternetConnectionService? internetConnection;
 
@@ -58,13 +48,7 @@ class _MainAppState extends State<MainApp> {
   void initState() {
     super.initState();
     final entry = context.read<AppEntryCubit>();
-    _router = createAppRouter(
-      entry: entry,
-      createExerciseCatalog: widget.createExerciseCatalog,
-      createCustomExercise: widget.createCustomExercise,
-      createLogin: widget.createLogin,
-      createAccountSetup: widget.createAccountSetup,
-    );
+    _router = widget.createRouter(entry);
     widget.syncService?.setAccount(_readyUid(entry.state));
 
     _onLifecycleChanged(WidgetsBinding.instance.lifecycleState);
@@ -99,6 +83,7 @@ class _MainAppState extends State<MainApp> {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       routerConfig: _router,
+      builder: buildResponsiveAppBarTheme,
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: ThemeMode.system,

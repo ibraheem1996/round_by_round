@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../design_system/app_radius.dart';
+
 class AppWheelPicker extends StatelessWidget {
   const AppWheelPicker({
     super.key,
@@ -10,6 +12,7 @@ class AppWheelPicker extends StatelessWidget {
     required this.itemBuilder,
     required this.onSelectedItemChanged,
     this.visibleItemCount = 5,
+    this.changeReportingBehavior = ChangeReportingBehavior.onScrollUpdate,
     this.canEdit = true,
     this.enableHapticFeedback = true,
     this.enableSound = true,
@@ -21,6 +24,7 @@ class AppWheelPicker extends StatelessWidget {
   final IndexedWidgetBuilder itemBuilder;
   final ValueChanged<int> onSelectedItemChanged;
   final bool enableSound;
+  final ChangeReportingBehavior changeReportingBehavior;
 
   final int visibleItemCount;
   final bool canEdit;
@@ -47,11 +51,14 @@ class AppWheelPicker extends StatelessWidget {
               height: itemExtent * _magnification,
               decoration: BoxDecoration(
                 color: colors.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(
+                  AppRadius.wheelSelectionRadius,
+                ),
               ),
             ),
             ListWheelScrollView.useDelegate(
               controller: controller,
+              changeReportingBehavior: changeReportingBehavior,
               physics: const FixedExtentScrollPhysics(),
               itemExtent: itemExtent,
               diameterRatio: _diameterRatio,

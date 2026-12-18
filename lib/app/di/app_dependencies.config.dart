@@ -42,12 +42,23 @@ import '../../features/exercises/domain/custom_exercise_repository.dart'
     as _i279;
 import '../../features/exercises/domain/exercise_catalog_repository.dart'
     as _i897;
+import '../../features/exercises/exercise_definition_reader.dart' as _i1018;
 import '../../features/exercises/presentation/catalog/exercise_catalog_cubit.dart'
     as _i58;
 import '../../features/exercises/presentation/custom/custom_exercise_cubit.dart'
     as _i717;
 import '../../features/onboarding/data/onboarding_intro_completion.dart'
     as _i1036;
+import '../../features/routines/data/drift_routine_repository.dart' as _i138;
+import '../../features/routines/data/routine_local_data_source.dart' as _i915;
+import '../../features/routines/data/routine_mapper.dart' as _i323;
+import '../../features/routines/domain/routine_repository.dart' as _i176;
+import '../../features/routines/presentation/cubit/routine_details_cubit.dart'
+    as _i925;
+import '../../features/routines/presentation/cubit/routine_editor_cubit.dart'
+    as _i601;
+import '../../features/routines/presentation/cubit/routine_list_cubit.dart'
+    as _i961;
 import 'firebase_module.dart' as _i616;
 import 'preferences_module.dart' as _i816;
 
@@ -77,6 +88,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i856.CustomExerciseMapper>(
       () => _i856.CustomExerciseMapper(),
     );
+    gh.lazySingleton<_i323.RoutineMapper>(() => _i323.RoutineMapper());
     gh.lazySingleton<_i1036.OnboardingIntroCompletion>(
       () =>
           _i1036.OnboardingIntroCompletion(gh<_i460.SharedPreferencesAsync>()),
@@ -99,6 +111,22 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i59.FirebaseAuth>(),
       ),
     );
+    gh.lazySingleton<_i915.RoutineLocalDataSource>(
+      () => _i915.RoutineLocalDataSource(
+        database: gh<_i315.TrainingDatabase>(),
+        pending: gh<_i964.PendingChangesDataSource>(),
+        mapper: gh<_i323.RoutineMapper>(),
+        catalog: gh<_i897.ExerciseCatalogRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i956.CustomExerciseLocalDataSource>(
+      () => _i956.CustomExerciseLocalDataSource(
+        database: gh<_i315.TrainingDatabase>(),
+        pending: gh<_i964.PendingChangesDataSource>(),
+        mapper: gh<_i856.CustomExerciseMapper>(),
+        routines: gh<_i915.RoutineLocalDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i401.AuthGateway>(
       () => _i457.FirebaseAuthGateway(
         gh<_i59.FirebaseAuth>(),
@@ -108,13 +136,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factoryParam<_i778.AccountSetupCubit, String, dynamic>(
       (uid, _) => _i778.AccountSetupCubit(gh<_i158.AccountRepository>(), uid),
     );
-    gh.lazySingleton<_i956.CustomExerciseLocalDataSource>(
-      () => _i956.CustomExerciseLocalDataSource(
-        gh<_i315.TrainingDatabase>(),
-        gh<_i964.PendingChangesDataSource>(),
-        gh<_i856.CustomExerciseMapper>(),
-      ),
-    );
     gh.lazySingleton<_i279.CustomExerciseRepository>(
       () => _i556.DriftCustomExerciseRepository(
         gh<_i956.CustomExerciseLocalDataSource>(),
@@ -122,8 +143,38 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i401.AuthGateway>(),
       ),
     );
+    gh.lazySingleton<_i176.RoutineRepository>(
+      () => _i138.DriftRoutineRepository(
+        gh<_i915.RoutineLocalDataSource>(),
+        gh<_i323.RoutineMapper>(),
+        gh<_i401.AuthGateway>(),
+      ),
+    );
     gh.factory<_i514.LoginCubit>(
       () => _i514.LoginCubit(gh<_i401.AuthGateway>()),
+    );
+    gh.lazySingleton<_i1018.ExerciseDefinitionReader>(
+      () => _i1018.ExerciseDefinitionReader(
+        catalog: gh<_i897.ExerciseCatalogRepository>(),
+        customExercises: gh<_i279.CustomExerciseRepository>(),
+      ),
+    );
+    gh.factoryParam<_i601.RoutineEditorCubit, String, String?>(
+      (_uid, routineId) => _i601.RoutineEditorCubit(
+        gh<_i176.RoutineRepository>(),
+        _uid,
+        routineId,
+      ),
+    );
+    gh.factoryParam<_i961.RoutineListCubit, String, dynamic>(
+      (_uid, _) => _i961.RoutineListCubit(gh<_i176.RoutineRepository>(), _uid),
+    );
+    gh.factoryParam<_i925.RoutineDetailsCubit, String, String>(
+      (_uid, _routineId) => _i925.RoutineDetailsCubit(
+        gh<_i176.RoutineRepository>(),
+        _uid,
+        _routineId,
+      ),
     );
     gh.factoryParam<_i717.CustomExerciseCubit, String, dynamic>(
       (_uid, _) =>

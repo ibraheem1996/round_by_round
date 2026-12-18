@@ -10,8 +10,12 @@ import 'package:round_by_round/core/storage/training_database.dart';
 import 'package:round_by_round/core/sync/firestore_sync_data_source.dart';
 import 'package:round_by_round/core/sync/pending_changes_data_source.dart';
 import 'package:round_by_round/core/sync/sync_metadata_data_source.dart';
+import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
 import 'package:round_by_round/features/exercises/data/custom_exercise_local_data_source.dart';
 import 'package:round_by_round/features/exercises/data/custom_exercise_mapper.dart';
+import 'package:round_by_round/features/routines/data/routine_local_data_source.dart';
+import 'package:round_by_round/features/routines/data/routine_mapper.dart';
+import 'package:round_by_round/features/routines/domain/routine.dart';
 
 const _collection = CustomExerciseLocalDataSource.collection;
 const _first = 'custom_00000000000000000001';
@@ -418,6 +422,158 @@ void main() {
       ]);
     },
   );
+
+  testWidgets('pushes and restores Drops in mixed and cardio-only routines', (
+    tester,
+  ) async {
+    final catalog = AssetExerciseCatalogRepository();
+    await tester.runAsync(catalog.loadAll);
+    final source = _Fixture(includeRoutines: true, catalog: catalog)
+      ..internet.value = false;
+    addTearDown(source.close);
+    const collection = RoutineLocalDataSource.collection;
+    const strength = PlannedExercise(
+      exerciseId: 'builtin:barbell_bench_press',
+      sets: [
+        PlannedSet(
+          setId: 'strength',
+          weightKg: 16,
+          reps: 3,
+          drops: [PlannedDrop(dropId: 'strength-drop', weightKg: 25, reps: 3)],
+        ),
+      ],
+    );
+    const cardio = PlannedExercise(
+      exerciseId: 'builtin:treadmill_run',
+      sets: [
+        PlannedSet(
+          setId: 'distance',
+          distanceMeters: 5432.125,
+          drops: [PlannedDrop(dropId: 'cardio-drop', distanceMeters: 5500.125)],
+        ),
+        PlannedSet(setId: 'duration', durationSeconds: 95),
+      ],
+    );
+    const plans = {
+      'routine_00000000000000000001': [strength, cardio],
+      'routine_00000000000000000002': [cardio],
+    };
+    final uploaded = <CloudSyncDocument>[];
+    source.cloud.onWrite = (_, collectionName, documentId, documentData) async {
+      expectSync(collectionName, collection);
+      uploaded.add((
+        documentId: documentId,
+        updatedAt: 20 + uploaded.length,
+        documentData: documentData,
+      ));
+      return true;
+    };
+    for (final MapEntry(key: routineId, value: exercises) in plans.entries) {
+      await source.routines.create(
+        uid: 'a',
+        routineId: routineId,
+        name: 'Routine',
+        exercises: exercises,
+        requireActiveUser: () {},
+      );
+    }
+
+    source.start();
+    await tester.pump();
+    expect(uploaded, isEmpty);
+    expect(await source.pending.readPendingChanges('a', 32), hasLength(2));
+
+    source.internet.value = true;
+    await tester.pump();
+    expect(uploaded, hasLength(2));
+    expect(await source.pending.readPendingChanges('a', 32), isEmpty);
+
+    final destination = _Fixture(includeRoutines: true, catalog: catalog);
+    addTearDown(destination.close);
+    destination.cloud.onPull = (_, collectionName, _) async =>
+        collectionName == collection ? uploaded : [];
+    destination.start();
+    await tester.pump();
+
+    for (final MapEntry(key: routineId, value: exercises) in plans.entries) {
+      final routine = await destination.routines.findActiveRoutine(
+        uid: 'a',
+        routineId: routineId,
+      );
+      expect(routine?.exercises, exercises);
+    }
+    expect(await destination.pending.readPendingChanges('a', 32), isEmpty);
+    expect(await destination.metadata.readLastPulledAt('a', collection), 21);
+  });
+
+  testWidgets(
+    'skips duplicate exercise identities and still imports valid routines',
+    (tester) async {
+      final app = _Fixture(includeRoutines: true);
+      addTearDown(app.close);
+      const collection = RoutineLocalDataSource.collection;
+      const existingId = 'routine_00000000000000000001';
+      const otherId = 'routine_00000000000000000002';
+      const exerciseId = 'custom_00000000000000000005';
+      const exercise = {
+        'exerciseId': exerciseId,
+        'sets': [
+          {
+            'setId': 'original',
+            'weightKg': 23.125,
+            'reps': 0,
+            'durationSeconds': null,
+          },
+        ],
+      };
+      final payload = {
+        'name': 'Valid plan',
+        'createdAt': DateTime.utc(2026),
+        'deletedAt': null,
+        'exercises': [exercise],
+      };
+      final existing = (await app.routines.prepareIncoming(
+        'a',
+        existingId,
+        payload,
+      ))!;
+      await app.database.transaction(existing.apply);
+      await app.metadata.saveLastPulledAt('a', collection, 12);
+      app.cloud.onPull = (_, requestedCollection, _) async => [
+        if (requestedCollection == collection) ...[
+          (
+            documentId: existingId,
+            updatedAt: 14,
+            documentData: {
+              ...payload,
+              'name': 'Invalid plan',
+              'exercises': [
+                exercise,
+                {'exerciseId': exerciseId, 'sets': []},
+              ],
+            },
+          ),
+          (documentId: otherId, updatedAt: 15, documentData: payload),
+        ],
+      ];
+
+      app.start();
+      await tester.pump();
+      final existingAfterPull = await app.routines.findActiveRoutine(
+        uid: 'a',
+        routineId: existingId,
+      );
+      final imported = await app.routines.findActiveRoutine(
+        uid: 'a',
+        routineId: otherId,
+      );
+      expect(existingAfterPull?.name, 'Valid plan');
+      expect(imported?.name, 'Valid plan');
+      expect(imported?.exercises.single.sets.single.weightKg, 23.125);
+      expect(await app.metadata.readLastPulledAt('a', collection), 12);
+      expect(await app.pending.readPendingChanges('a', 32), isEmpty);
+    },
+  );
 }
 
 Map<String, Object?> _payload(String name) => {
@@ -431,13 +587,24 @@ Map<String, Object?> _payload(String name) => {
 };
 
 final class _Fixture {
-  _Fixture({String? otherCollection}) {
+  _Fixture({
+    String? otherCollection,
+    bool includeRoutines = false,
+    AssetExerciseCatalogRepository? catalog,
+  }) {
     pending = PendingChangesDataSource(database);
     metadata = SyncMetadataDataSource(database);
+    routines = RoutineLocalDataSource(
+      database: database,
+      pending: pending,
+      mapper: RoutineMapper(),
+      catalog: catalog ?? AssetExerciseCatalogRepository(),
+    );
     local = CustomExerciseLocalDataSource(
-      database,
-      pending,
-      CustomExerciseMapper(),
+      database: database,
+      pending: pending,
+      mapper: CustomExerciseMapper(),
+      routines: routines,
     );
     service = SyncService(
       database: database,
@@ -447,6 +614,8 @@ final class _Fixture {
       collections: {
         _collection: local.prepareIncoming,
         ?otherCollection: local.prepareIncoming,
+        if (includeRoutines)
+          RoutineLocalDataSource.collection: routines.prepareIncoming,
       },
       currentUserId: () => currentUid,
       internetStatus: internet,
@@ -459,6 +628,7 @@ final class _Fixture {
   late final PendingChangesDataSource pending;
   late final SyncMetadataDataSource metadata;
   late final CustomExerciseLocalDataSource local;
+  late final RoutineLocalDataSource routines;
   late final SyncService service;
   String? currentUid = 'a';
 
@@ -475,12 +645,12 @@ final class _Fixture {
         documentData: data,
       );
 
-  Future<CustomExerciseRow?> read(String id) =>
+  Future<StoredCustomExercise?> read(String exerciseId) =>
       (database.select(database.customExercises)..where(
-            (row) =>
-                row.uid.equals('a') &
-                row.exerciseId.equals(id) &
-                row.deletedAt.isNull(),
+            (table) =>
+                table.uid.equals('a') &
+                table.exerciseId.equals(exerciseId) &
+                table.deletedAt.isNull(),
           ))
           .getSingleOrNull();
 

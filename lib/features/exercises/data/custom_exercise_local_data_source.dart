@@ -10,37 +10,45 @@ import 'package:injectable/injectable.dart';
 import '../../../core/services/crashlytics_service.dart';
 import '../../../core/storage/training_database.dart';
 import '../../../core/sync/pending_changes_data_source.dart';
+import '../../routines/data/routine_local_data_source.dart';
 import '../domain/exercise_definition.dart';
 import 'custom_exercise_mapper.dart';
 
 @lazySingleton
 final class CustomExerciseLocalDataSource {
-  CustomExerciseLocalDataSource(this._database, this._pending, this._mapper);
+  CustomExerciseLocalDataSource({
+    required this._database,
+    required this._pending,
+    required this._mapper,
+    required this._routines,
+  });
 
   static const collection = 'customExercises';
 
   final TrainingDatabase _database;
   final PendingChangesDataSource _pending;
   final CustomExerciseMapper _mapper;
+  final RoutineLocalDataSource _routines;
 
-  Stream<List<CustomExerciseRow>> watchAll(String uid) {
+  Stream<List<StoredCustomExercise>> watchAll(String uid) {
     final query = _database.select(_database.customExercises)
-      ..where((row) => row.uid.equals(uid) & row.deletedAt.isNull());
+      ..where((table) => table.uid.equals(uid) & table.deletedAt.isNull());
     return _reportReadFailure(query.watch());
   }
 
-  Stream<CustomExerciseRow?> watch(String uid, String id) => _reportReadFailure(
-    (_database.select(_database.customExercises)..where(
-          (row) =>
-              row.uid.equals(uid) &
-              row.exerciseId.equals(id) &
-              row.deletedAt.isNull(),
-        ))
-        .watchSingleOrNull(),
-  );
+  Stream<StoredCustomExercise?> watch(String uid, String exerciseId) {
+    final query = _database.select(_database.customExercises)
+      ..where(
+        (table) =>
+            table.uid.equals(uid) &
+            table.exerciseId.equals(exerciseId) &
+            table.deletedAt.isNull(),
+      );
+    return _reportReadFailure(query.watchSingleOrNull());
+  }
 
-  Stream<T> _reportReadFailure<T>(Stream<T> rows) =>
-      rows.handleError((Object error, StackTrace stack) {
+  Stream<T> _reportReadFailure<T>(Stream<T> exerciseUpdates) =>
+      exerciseUpdates.handleError((Object error, StackTrace stack) {
         _reportStorageFailure(error, stack, reading: true);
         Error.throwWithStackTrace(error, stack);
       });
@@ -50,44 +58,70 @@ final class CustomExerciseLocalDataSource {
     ExerciseDefinition exercise, {
     required bool create,
     required void Function() requireActiveUser,
-  }) => _saveAndEnqueue(uid, exercise.exerciseId, requireActiveUser, () async {
-    final fields = CustomExercisesCompanion(
-      name: Value(exercise.customName!.trim()),
-      exerciseGroup: Value(exercise.group.name),
-      trackingType: Value(exercise.trackingType.name),
-      equipment: Value(exercise.equipment?.name),
-      note: Value(exercise.note),
-    );
-    if (create) {
-      await _database
-          .into(_database.customExercises)
-          .insert(
-            fields.copyWith(
-              uid: Value(uid),
-              exerciseId: Value(exercise.exerciseId),
-              createdAt: Value(exercise.createdAt!.microsecondsSinceEpoch),
-            ),
-          );
-    } else {
-      await _updateActive(uid, exercise.exerciseId, fields);
-    }
-  });
+  }) => _saveAndEnqueue(
+    uid: uid,
+    exerciseId: exercise.exerciseId,
+    requireActiveUser: requireActiveUser,
+    write: () async {
+      final fields = CustomExercisesCompanion(
+        name: Value(exercise.customName!.trim()),
+        exerciseGroup: Value(exercise.group.name),
+        trackingType: Value(exercise.trackingType.name),
+        equipment: Value(exercise.equipment?.name),
+        note: Value(exercise.note),
+      );
+      if (create) {
+        await _database
+            .into(_database.customExercises)
+            .insert(
+              fields.copyWith(
+                uid: Value(uid),
+                exerciseId: Value(exercise.exerciseId),
+                createdAt: Value(exercise.createdAt!.microsecondsSinceEpoch),
+              ),
+            );
+        return;
+      }
 
-  Future<void> remove(
-    String uid,
-    String id,
-    void Function() requireActiveUser,
-  ) => _saveAndEnqueue(
-    uid,
-    id,
-    requireActiveUser,
-    () => _updateActive(
-      uid,
-      id,
-      CustomExercisesCompanion(
-        deletedAt: Value(DateTime.now().microsecondsSinceEpoch),
-      ),
-    ),
+      final storedExercise = await _read(uid, exercise.exerciseId);
+      if (storedExercise == null || storedExercise.deletedAt != null) {
+        throw StateError('Custom exercise is no longer available');
+      }
+      final storedActivity = ExerciseGroup.values
+          .byName(storedExercise.exerciseGroup)
+          .activity;
+      if (storedExercise.trackingType != exercise.trackingType.name ||
+          storedActivity != exercise.activity) {
+        throw ArgumentError(
+          'Exercise tracking type and activity are immutable',
+        );
+      }
+      await _updateActive(uid, exercise.exerciseId, fields);
+    },
+  );
+
+  Future<void> remove({
+    required String uid,
+    required String exerciseId,
+    required void Function() requireActiveUser,
+  }) => _saveAndEnqueue(
+    uid: uid,
+    exerciseId: exerciseId,
+    requireActiveUser: requireActiveUser,
+    write: () async {
+      await _updateActive(
+        uid,
+        exerciseId,
+        CustomExercisesCompanion(
+          deletedAt: Value(DateTime.now().microsecondsSinceEpoch),
+        ),
+      );
+      await _routines.removeDeletedExerciseReferences(
+        uid: uid,
+        exerciseId: exerciseId,
+        isRemoteDeletion: false,
+      );
+    },
   );
 
   /// Validates the snapshot before the sync transaction decides whether to write it.
@@ -96,40 +130,51 @@ final class CustomExerciseLocalDataSource {
     String id,
     Map<String, Object?> data,
   ) {
-    final row = _mapper.fromRemoteData(uid, id, data);
-    if (row == null) return null;
-    final isDeleted = row.deletedAt.value != null;
+    final incomingExercise = _mapper.fromRemoteData(uid, id, data);
+    if (incomingExercise == null) return null;
+    final isDeleted = incomingExercise.deletedAt.value != null;
     return (
       isDeleted: isDeleted,
-      apply: () => _database
-          .into(_database.customExercises)
-          .insert(
-            row,
-            onConflict: DoUpdate(
-              (_) => row,
-              where: isDeleted ? null : (stored) => stored.deletedAt.isNull(),
-            ),
-          ),
+      apply: () async {
+        await _database
+            .into(_database.customExercises)
+            .insert(
+              incomingExercise,
+              onConflict: DoUpdate(
+                (_) => incomingExercise,
+                where: isDeleted ? null : (table) => table.deletedAt.isNull(),
+              ),
+            );
+        if (isDeleted) {
+          await _routines.removeDeletedExerciseReferences(
+            uid: uid,
+            exerciseId: id,
+            isRemoteDeletion: true,
+          );
+        }
+      },
     );
   }
 
-  Future<void> _saveAndEnqueue(
-    String uid,
-    String id,
-    void Function() requireActiveUser,
-    Future<void> Function() write,
-  ) async {
+  Future<void> _saveAndEnqueue({
+    required String uid,
+    required String exerciseId,
+    required void Function() requireActiveUser,
+    required Future<void> Function() write,
+  }) async {
     try {
       await _database.transaction(() async {
         requireActiveUser();
         await write();
-        final row = await _read(uid, id);
-        if (row == null) throw StateError('Custom exercise was not saved');
+        final savedExercise = await _read(uid, exerciseId);
+        if (savedExercise == null) {
+          throw StateError('Custom exercise was not saved');
+        }
         await _pending.savePendingChange(
           uid: uid,
           collection: collection,
-          documentId: id,
-          documentData: _mapper.toSyncData(row),
+          documentId: exerciseId,
+          documentData: _mapper.toSyncData(savedExercise),
         );
         requireActiveUser();
       });
@@ -168,10 +213,10 @@ final class CustomExerciseLocalDataSource {
   ) async {
     final updated =
         await (_database.update(_database.customExercises)..where(
-              (row) =>
-                  row.uid.equals(uid) &
-                  row.exerciseId.equals(id) &
-                  row.deletedAt.isNull(),
+              (table) =>
+                  table.uid.equals(uid) &
+                  table.exerciseId.equals(id) &
+                  table.deletedAt.isNull(),
             ))
             .write(fields);
     if (updated != 1) {
@@ -179,9 +224,11 @@ final class CustomExerciseLocalDataSource {
     }
   }
 
-  Future<CustomExerciseRow?> _read(String uid, String id) {
+  Future<StoredCustomExercise?> _read(String uid, String exerciseId) {
     final query = _database.select(_database.customExercises)
-      ..where((row) => row.uid.equals(uid) & row.exerciseId.equals(id));
+      ..where(
+        (table) => table.uid.equals(uid) & table.exerciseId.equals(exerciseId),
+      );
     return query.getSingleOrNull();
   }
 }

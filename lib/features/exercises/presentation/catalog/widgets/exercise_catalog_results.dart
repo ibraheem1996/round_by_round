@@ -14,12 +14,16 @@ class ExerciseCatalogResults extends StatelessWidget {
     required this.state,
     required this.onRetry,
     required this.onExercisePressed,
+    required this.excludedExerciseIds,
+    required this.selectedExerciseIds,
     super.key,
   });
 
   final ExerciseCatalogState state;
   final VoidCallback onRetry;
   final ValueChanged<String> onExercisePressed;
+  final Set<String> excludedExerciseIds;
+  final Set<String>? selectedExerciseIds;
 
   @override
   Widget build(BuildContext context) {
@@ -43,11 +47,19 @@ class ExerciseCatalogResults extends StatelessWidget {
     final results = state.results;
     if (results.isEmpty) return _fill(Text(l.noMatchingExercises));
 
+    final selectionNumbers = {
+      if (selectedExerciseIds case final ids?)
+        for (final (index, exerciseId) in ids.indexed) exerciseId: index + 1,
+    };
+
     return SliverList.builder(
       itemCount: results.length,
       itemBuilder: (context, index) {
         final exercise = results[index];
         final group = exercise.group;
+        final isAlreadyAdded = excludedExerciseIds.contains(
+          exercise.exerciseId,
+        );
         final startsGroup =
             state.grouped &&
             exercise.source == ExerciseSource.builtIn &&
@@ -72,7 +84,12 @@ class ExerciseCatalogResults extends StatelessWidget {
               ),
             ExerciseCatalogCard(
               exercise: exercise,
-              onTap: () => onExercisePressed(exercise.exerciseId),
+              isAlreadyAdded: isAlreadyAdded,
+              selectionNumber: selectionNumbers[exercise.exerciseId],
+              showChevron: selectedExerciseIds == null,
+              onTap: isAlreadyAdded
+                  ? null
+                  : () => onExercisePressed(exercise.exerciseId),
             ),
           ],
         );

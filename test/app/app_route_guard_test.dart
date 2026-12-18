@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:round_by_round/app/app_route_guard.dart';
+import 'package:round_by_round/app/navigation/app_route_guard.dart';
 import 'package:round_by_round/app/startup/app_entry_state.dart';
 
 void main() {
@@ -7,7 +7,7 @@ void main() {
       appRouteRedirect(Uri.parse(location), destination);
 
   test('selects a single entry destination and avoids redirect loops', () {
-    const private = '/workouts/123/edit';
+    const private = '/training/routines/routine_00000000000000000001/edit';
     for (final (destination, path) in [
       (EntryDestination.startup, AppRoutes.startup),
       (EntryDestination.onboarding, AppRoutes.onboarding),
@@ -39,6 +39,10 @@ void main() {
         expect(redirect(entry, EntryDestination.ready), AppRoutes.home);
       }
       expect(redirect('/?workout=123#summary', EntryDestination.ready), isNull);
+      expect(
+        redirect('/training/routines/new', EntryDestination.ready),
+        isNull,
+      );
     },
   );
 }

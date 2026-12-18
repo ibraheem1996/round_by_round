@@ -87,9 +87,10 @@
   "exerciseLegs": "Legs",
   "customExerciseBadge": "Custom",
   "customExerciseCreate": "Create exercise",
+  "customExerciseCreateAction": "Create",
   "customExerciseEdit": "Edit exercise",
   "customExerciseDelete": "Delete exercise",
-  "customExerciseDeleteConfirm": "Remove this exercise from the library?",
+  "customExerciseDeleteConfirm": "Remove this exercise from the library and all routines?",
   "customExerciseName": "Exercise name",
   "customExerciseGroup": "Exercise group",
   "customExerciseTracking": "Tracking type",
@@ -106,5 +107,100 @@
   "trackingAssisted": "Assistance and reps",
   "trackingDurationOptionalWeight": "Duration and optional weight",
   "trackingDuration": "Duration",
-  "trackingDurationDistance": "Duration and distance"
+  "trackingDurationDistance": "Duration and distance",
+  "workoutStartTitle": "Workout",
+  "routinesTitle": "My routines",
+  "routineCount": "{count, plural, one{1 routine} other{{count} routines}}",
+  "@routineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "routineCreate": "Create routine",
+  "routineDetailsSetColumn": "Set",
+  "routineDetails": "Routine details",
+  "routineCopy": "Copy routine",
+  "routineCopyName": "{name} (Copy)",
+  "@routineCopyName": {"placeholders": {"name": {"type": "String"}}},
+  "routineEdit": "Edit routine",
+  "routineDelete": "Delete routine",
+  "routineRetry": "Retry",
+  "routineSave": "Save",
+  "routineName": "Routine name",
+  "routineNameRequired": "Enter a routine name.",
+  "routineEmpty": "No routines yet",
+  "routineEmptyHint": "Create a routine to start planning your workouts.",
+  "routineListLoadFailed": "Couldn’t load your routines.",
+  "routineLoadFailed": "Couldn’t load this routine.",
+  "routineUnavailable": "This routine is unavailable.",
+  "routineSaveFailed": "Couldn’t save the routine. Try again.",
+  "routineDeleteFailed": "Couldn’t delete the routine. Try again.",
+  "routineDeleteConfirm": "Delete “{name}”?",
+  "@routineDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "routineDiscardTitle": "Discard changes?",
+  "routineDiscardConfirm": "Your changes to this routine haven’t been saved.",
+  "routineDiscard": "Discard",
+  "routineKeepEditing": "Keep editing",
+  "exercisePickerTitle": "Add exercises",
+  "exercisePickerAdd": "Add ({count})",
+  "@exercisePickerAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exerciseAlreadyAdded": "Already added",
+  "routineExercisesTitle": "Exercises",
+  "routineExercisesEmpty": "No exercises yet.",
+  "routineAddExercise": "Add exercise",
+  "routineReplaceExercise": "Replace exercise",
+  "routineAddToSuperset": "Add to Superset",
+  "routineRemoveFromSuperset": "Remove from Superset",
+  "routineRemoveExercise": "Remove exercise",
+  "routineReorderExercise": "Reorder exercise",
+  "routineExerciseUnavailable": "Exercise unavailable",
+  "routineExerciseCount": "{count, plural, one{1 exercise} other{{count} exercises}}",
+  "@routineExerciseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routineReorderExercises": "Reorder exercises",
+  "routineFinishReordering": "Done",
+  "routineExpandExercise": "Expand exercise",
+  "routineCollapseExercise": "Collapse exercise",
+  "routineAddSet": "Add set",
+  "routineAddDrop": "Add Drop",
+  "routineRemoveDrop": "Remove Drop",
+  "routineSetActions": "Set {position} options",
+  "@routineSetActions": {
+    "placeholders": {
+      "position": {"type": "int"}
+    }
+  },
+  "routineRemoveSet": "Remove set",
+  "routineWeight": "Weight",
+  "routineAddedWeight": "Added weight",
+  "routineAssistance": "Assistance",
+  "routineReps": "Reps",
+  "routineDurationSeconds": "Duration (s)",
+  "routineDistance": "Distance (km)",
+  "routineCardioDuration": "Duration",
+  "durationMinutes": "Minutes",
+  "durationSeconds": "Seconds",
+  "numericValueInvalid": "Enter a valid nonnegative value.",
+  "routineSetCount": "{count, plural, =0{No planned sets} =1{1 planned set} other{{count} planned sets}}",
+  "@routineSetCount": {"placeholders": {"count": {"type": "int"}}}
 }

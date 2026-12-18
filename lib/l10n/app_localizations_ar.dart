@@ -229,6 +229,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get customExerciseCreate => 'إنشاء تمرين';
 
   @override
+  String get customExerciseCreateAction => 'إنشاء';
+
+  @override
   String get customExerciseEdit => 'تعديل التمرين';
 
   @override
@@ -236,7 +239,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get customExerciseDeleteConfirm =>
-      'هل تريد حذف هذا التمرين من المكتبة؟';
+      'هل تريد حذف هذا التمرين من المكتبة وكل الروتينات؟';
 
   @override
   String get customExerciseName => 'اسم التمرين';
@@ -289,4 +292,228 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get trackingDurationDistance => 'مدة ومسافة';
+
+  @override
+  String get workoutStartTitle => 'تمرين';
+
+  @override
+  String get routinesTitle => 'روتيناتي';
+
+  @override
+  String routineCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString روتين',
+      many: '$countString روتينًا',
+      few: '$countString روتينات',
+      two: 'روتينان',
+      one: 'روتين واحد',
+      zero: 'لا روتينات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineCreate => 'إنشاء روتين';
+
+  @override
+  String get routineDetailsSetColumn => 'جولة';
+
+  @override
+  String get routineDetails => 'تفاصيل الروتين';
+
+  @override
+  String get routineCopy => 'نسخ الروتين';
+
+  @override
+  String routineCopyName(String name) {
+    return '$name (نسخة)';
+  }
+
+  @override
+  String get routineEdit => 'تعديل الروتين';
+
+  @override
+  String get routineDelete => 'حذف الروتين';
+
+  @override
+  String get routineRetry => 'إعادة المحاولة';
+
+  @override
+  String get routineSave => 'حفظ';
+
+  @override
+  String get routineName => 'اسم الروتين';
+
+  @override
+  String get routineNameRequired => 'أدخل اسم الروتين.';
+
+  @override
+  String get routineEmpty => 'لا توجد روتينات بعد';
+
+  @override
+  String get routineEmptyHint => 'أنشئ روتينًا لتبدأ بتخطيط تمارينك.';
+
+  @override
+  String get routineListLoadFailed => 'تعذّر تحميل روتيناتك.';
+
+  @override
+  String get routineLoadFailed => 'تعذّر تحميل هذا الروتين.';
+
+  @override
+  String get routineUnavailable => 'هذا الروتين غير متاح.';
+
+  @override
+  String get routineSaveFailed => 'تعذّر حفظ الروتين. حاول مرة أخرى.';
+
+  @override
+  String get routineDeleteFailed => 'تعذّر حذف الروتين. حاول مرة أخرى.';
+
+  @override
+  String routineDeleteConfirm(String name) {
+    return 'هل تريد حذف «$name»؟';
+  }
+
+  @override
+  String get routineDiscardTitle => 'تجاهل التغييرات؟';
+
+  @override
+  String get routineDiscardConfirm => 'لم تُحفظ تغييراتك على هذا الروتين.';
+
+  @override
+  String get routineDiscard => 'تجاهل';
+
+  @override
+  String get routineKeepEditing => 'متابعة التعديل';
+
+  @override
+  String get exercisePickerTitle => 'إضافة تمارين';
+
+  @override
+  String exercisePickerAdd(int count) {
+    return 'إضافة ($count)';
+  }
+
+  @override
+  String get exerciseAlreadyAdded => 'مضاف مسبقًا';
+
+  @override
+  String get routineExercisesTitle => 'التمارين';
+
+  @override
+  String get routineExercisesEmpty => 'لا توجد تمارين بعد.';
+
+  @override
+  String get routineAddExercise => 'إضافة تمرين';
+
+  @override
+  String get routineReplaceExercise => 'استبدال التمرين';
+
+  @override
+  String get routineAddToSuperset => 'إضافة إلى Superset';
+
+  @override
+  String get routineRemoveFromSuperset => 'إزالة من Superset';
+
+  @override
+  String get routineRemoveExercise => 'إزالة التمرين';
+
+  @override
+  String get routineReorderExercise => 'إعادة ترتيب التمرين';
+
+  @override
+  String get routineExerciseUnavailable => 'التمرين غير متاح';
+
+  @override
+  String routineExerciseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تمرين',
+      many: '$count تمرينًا',
+      few: '$count تمارين',
+      two: 'تمرينان',
+      one: 'تمرين واحد',
+      zero: 'لا تمارين',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineReorderExercises => 'ترتيب التمارين';
+
+  @override
+  String get routineFinishReordering => 'تم';
+
+  @override
+  String get routineExpandExercise => 'توسيع التمرين';
+
+  @override
+  String get routineCollapseExercise => 'طي التمرين';
+
+  @override
+  String get routineAddSet => 'إضافة جولة';
+
+  @override
+  String get routineAddDrop => 'إضافة Drop';
+
+  @override
+  String get routineRemoveDrop => 'حذف Drop';
+
+  @override
+  String routineSetActions(int position) {
+    return 'خيارات الجولة $position';
+  }
+
+  @override
+  String get routineRemoveSet => 'حذف الجولة';
+
+  @override
+  String get routineWeight => 'الوزن';
+
+  @override
+  String get routineAddedWeight => 'الوزن الإضافي';
+
+  @override
+  String get routineAssistance => 'وزن المساعدة';
+
+  @override
+  String get routineReps => 'التكرارات';
+
+  @override
+  String get routineDurationSeconds => 'المدة (ث)';
+
+  @override
+  String get routineDistance => 'المسافة (كم)';
+
+  @override
+  String get routineCardioDuration => 'المدة';
+
+  @override
+  String get durationMinutes => 'الدقائق';
+
+  @override
+  String get durationSeconds => 'الثواني';
+
+  @override
+  String get numericValueInvalid => 'أدخل قيمة صالحة غير سالبة.';
+
+  @override
+  String routineSetCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جولة مجهزة',
+      few: '$count جولات مجهزة',
+      two: 'جولتان مجهزتان',
+      one: 'جولة مجهزة واحدة',
+      zero: 'بلا جولات مجهزة',
+    );
+    return '$_temp0';
+  }
 }

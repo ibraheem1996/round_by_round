@@ -8,6 +8,10 @@ import 'package:round_by_round/features/exercises/presentation/catalog/exercise_
 import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_page.dart';
 import 'package:round_by_round/features/exercises/presentation/details/exercise_detail_placeholder_page.dart';
 
+import 'package:round_by_round/shared/design_system/app_icon_sizes.dart';
+import 'package:round_by_round/shared/design_system/app_text_scale_limits.dart';
+import 'package:round_by_round/shared/widgets/app_toolbar_title.dart';
+
 import '../../support/mock_device_orientation.dart';
 import '../../support/test_auth_gateway.dart';
 import '../../support/test_custom_exercise_repository.dart';
@@ -113,14 +117,45 @@ void main() {
     double scaleFor(Finder finder) =>
         MediaQuery.textScalerOf(tester.element(finder)).scale(10) / 10;
 
-    expect(scaleFor(find.byType(TextField)), 1.5);
-    expect(scaleFor(find.byType(FilledButton).first), 1.5);
-    expect(scaleFor(find.byType(FilledButton).last), 1.5);
+    expect(scaleFor(find.byType(TextField)), AppTextScaleLimits.textField);
+    final create = find.widgetWithText(FilledButton, 'إنشاء');
+    expect(create.hitTestable(), findsOneWidget);
+    expect(scaleFor(create), AppTextScaleLimits.toolbar);
+    final title = find.descendant(
+      of: find.byType(AppToolbarTitle),
+      matching: find.byType(Text),
+    );
+    expect(scaleFor(title), lessThanOrEqualTo(AppTextScaleLimits.toolbar));
+    final back = find.byType(BackButton);
+    final backIcon = find.descendant(of: back, matching: find.byType(Icon));
+    final appBarMaterial = find
+        .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+        .first;
+    final colors = Theme.of(tester.element(back)).colorScheme;
+    expect(
+      tester.widget<Material>(appBarMaterial).color,
+      colors.surfaceContainerLow,
+    );
+    expect(
+      IconTheme.of(tester.element(backIcon)).color,
+      colors.onSurfaceVariant,
+    );
+
+    expect(
+      tester.getSize(backIcon).width,
+      AppIconSizes.toolbarControl(tester.element(back)),
+    );
+    final filters = find.descendant(
+      of: find.byType(CustomScrollView),
+      matching: find.byType(FilledButton),
+    );
+    expect(scaleFor(filters.first), AppTextScaleLimits.compactButton);
+    expect(scaleFor(filters.last), AppTextScaleLimits.compactButton);
     expect(scaleFor(find.text('كل التمارين')), 3);
     cubit.toggleEquipment(Equipment.resistanceBand);
     await tester.pumpAndSettle();
     final chipLabel = find.text('أشرطة مقاومة وحبال تعليق').last;
-    expect(scaleFor(chipLabel), 1.5);
+    expect(scaleFor(chipLabel), AppTextScaleLimits.compactButton);
     final localizations = MaterialLocalizations.of(tester.element(chipLabel));
     final delete = find.byTooltip(localizations.deleteButtonTooltip);
     for (var i = 0; i < 5 && delete.hitTestable().evaluate().isEmpty; i++) {
@@ -136,12 +171,32 @@ void main() {
       await tester.pumpAndSettle();
     }
     await tester.pumpAndSettle();
-    expect(scaleFor(find.byType(Card).first), 2);
+    expect(scaleFor(find.byType(Card).first), AppTextScaleLimits.contentCard);
+    final scrollPosition = tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(CustomScrollView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+    expect(scrollPosition.pixels, greaterThan(0));
+    expect(
+      tester.widget<Material>(appBarMaterial).color,
+      colors.surfaceContainerLow,
+    );
+
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('إنشاء تمرين'));
+    await tester.tap(create);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextFormField, 'اسم التمرين'), findsOneWidget);
+    expect(
+      tester.widget<Material>(appBarMaterial).color,
+      colors.surfaceContainerLow,
+    );
     tester.view.physicalSize = const Size(610, 320);
     await tester.pumpAndSettle();
     final save = find.widgetWithText(FilledButton, 'حفظ');
@@ -212,7 +267,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Library'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Create exercise'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
       await tester.pumpAndSettle();
       final name = find.widgetWithText(TextFormField, 'Exercise name');
       final note = find.widgetWithText(TextFormField, 'Personal note');
@@ -259,6 +314,14 @@ void main() {
 
       await tester.tap(find.text('Edit exercise'));
       await tester.pumpAndSettle();
+      final trackingTile = tester.widget<ListTile>(
+        find.widgetWithText(ListTile, 'Tracking type'),
+      );
+      expect(trackingTile.onTap, isNull);
+      final groupTile = tester.widget<ListTile>(
+        find.widgetWithText(ListTile, 'Exercise group'),
+      );
+      expect(groupTile.onTap, isNull);
       await tester.ensureVisible(note);
       await tester.enterText(note, '');
       await tester.ensureVisible(save);

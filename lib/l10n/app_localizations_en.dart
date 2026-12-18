@@ -229,6 +229,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customExerciseCreate => 'Create exercise';
 
   @override
+  String get customExerciseCreateAction => 'Create';
+
+  @override
   String get customExerciseEdit => 'Edit exercise';
 
   @override
@@ -236,7 +239,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customExerciseDeleteConfirm =>
-      'Remove this exercise from the library?';
+      'Remove this exercise from the library and all routines?';
 
   @override
   String get customExerciseName => 'Exercise name';
@@ -290,4 +293,220 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackingDurationDistance => 'Duration and distance';
+
+  @override
+  String get workoutStartTitle => 'Workout';
+
+  @override
+  String get routinesTitle => 'My routines';
+
+  @override
+  String routineCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString routines',
+      one: '1 routine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineCreate => 'Create routine';
+
+  @override
+  String get routineDetailsSetColumn => 'Set';
+
+  @override
+  String get routineDetails => 'Routine details';
+
+  @override
+  String get routineCopy => 'Copy routine';
+
+  @override
+  String routineCopyName(String name) {
+    return '$name (Copy)';
+  }
+
+  @override
+  String get routineEdit => 'Edit routine';
+
+  @override
+  String get routineDelete => 'Delete routine';
+
+  @override
+  String get routineRetry => 'Retry';
+
+  @override
+  String get routineSave => 'Save';
+
+  @override
+  String get routineName => 'Routine name';
+
+  @override
+  String get routineNameRequired => 'Enter a routine name.';
+
+  @override
+  String get routineEmpty => 'No routines yet';
+
+  @override
+  String get routineEmptyHint =>
+      'Create a routine to start planning your workouts.';
+
+  @override
+  String get routineListLoadFailed => 'Couldn’t load your routines.';
+
+  @override
+  String get routineLoadFailed => 'Couldn’t load this routine.';
+
+  @override
+  String get routineUnavailable => 'This routine is unavailable.';
+
+  @override
+  String get routineSaveFailed => 'Couldn’t save the routine. Try again.';
+
+  @override
+  String get routineDeleteFailed => 'Couldn’t delete the routine. Try again.';
+
+  @override
+  String routineDeleteConfirm(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get routineDiscardTitle => 'Discard changes?';
+
+  @override
+  String get routineDiscardConfirm =>
+      'Your changes to this routine haven’t been saved.';
+
+  @override
+  String get routineDiscard => 'Discard';
+
+  @override
+  String get routineKeepEditing => 'Keep editing';
+
+  @override
+  String get exercisePickerTitle => 'Add exercises';
+
+  @override
+  String exercisePickerAdd(int count) {
+    return 'Add ($count)';
+  }
+
+  @override
+  String get exerciseAlreadyAdded => 'Already added';
+
+  @override
+  String get routineExercisesTitle => 'Exercises';
+
+  @override
+  String get routineExercisesEmpty => 'No exercises yet.';
+
+  @override
+  String get routineAddExercise => 'Add exercise';
+
+  @override
+  String get routineReplaceExercise => 'Replace exercise';
+
+  @override
+  String get routineAddToSuperset => 'Add to Superset';
+
+  @override
+  String get routineRemoveFromSuperset => 'Remove from Superset';
+
+  @override
+  String get routineRemoveExercise => 'Remove exercise';
+
+  @override
+  String get routineReorderExercise => 'Reorder exercise';
+
+  @override
+  String get routineExerciseUnavailable => 'Exercise unavailable';
+
+  @override
+  String routineExerciseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count exercises',
+      one: '1 exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineReorderExercises => 'Reorder exercises';
+
+  @override
+  String get routineFinishReordering => 'Done';
+
+  @override
+  String get routineExpandExercise => 'Expand exercise';
+
+  @override
+  String get routineCollapseExercise => 'Collapse exercise';
+
+  @override
+  String get routineAddSet => 'Add set';
+
+  @override
+  String get routineAddDrop => 'Add Drop';
+
+  @override
+  String get routineRemoveDrop => 'Remove Drop';
+
+  @override
+  String routineSetActions(int position) {
+    return 'Set $position options';
+  }
+
+  @override
+  String get routineRemoveSet => 'Remove set';
+
+  @override
+  String get routineWeight => 'Weight';
+
+  @override
+  String get routineAddedWeight => 'Added weight';
+
+  @override
+  String get routineAssistance => 'Assistance';
+
+  @override
+  String get routineReps => 'Reps';
+
+  @override
+  String get routineDurationSeconds => 'Duration (s)';
+
+  @override
+  String get routineDistance => 'Distance (km)';
+
+  @override
+  String get routineCardioDuration => 'Duration';
+
+  @override
+  String get durationMinutes => 'Minutes';
+
+  @override
+  String get durationSeconds => 'Seconds';
+
+  @override
+  String get numericValueInvalid => 'Enter a valid nonnegative value.';
+
+  @override
+  String routineSetCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count planned sets',
+      one: '1 planned set',
+      zero: 'No planned sets',
+    );
+    return '$_temp0';
+  }
 }

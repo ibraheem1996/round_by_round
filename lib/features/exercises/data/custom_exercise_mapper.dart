@@ -19,33 +19,35 @@ final class CustomExerciseMapper {
 
   bool isValidId(String id) => _idPattern.hasMatch(id);
 
-  ExerciseDefinition toDefinition(CustomExerciseRow row) {
-    final group = ExerciseGroup.values.byName(row.exerciseGroup);
-    final equipment = row.equipment;
+  ExerciseDefinition toDefinition(StoredCustomExercise storedExercise) {
+    final group = ExerciseGroup.values.byName(storedExercise.exerciseGroup);
+    final equipment = storedExercise.equipment;
     return ExerciseDefinition(
-      exerciseId: row.exerciseId,
+      exerciseId: storedExercise.exerciseId,
       source: ExerciseSource.custom,
-      customName: row.name,
-      note: row.note,
-      createdAt: _date(row.createdAt),
+      customName: storedExercise.name,
+      note: storedExercise.note,
+      createdAt: _date(storedExercise.createdAt),
       aliases: const [],
       activity: group.activity,
-      trackingType: ExerciseTrackingType.values.byName(row.trackingType),
+      trackingType: ExerciseTrackingType.values.byName(
+        storedExercise.trackingType,
+      ),
       group: group,
       equipment: equipment == null ? null : Equipment.values.byName(equipment),
       sortOrder: 0,
     );
   }
 
-  Map<String, Object?> toSyncData(CustomExerciseRow row) {
-    final deletedAt = row.deletedAt;
+  Map<String, Object?> toSyncData(StoredCustomExercise storedExercise) {
+    final deletedAt = storedExercise.deletedAt;
     return {
-      'name': row.name,
-      'group': row.exerciseGroup,
-      'trackingType': row.trackingType,
-      'equipment': row.equipment,
-      'note': row.note,
-      'createdAt': _date(row.createdAt),
+      'name': storedExercise.name,
+      'group': storedExercise.exerciseGroup,
+      'trackingType': storedExercise.trackingType,
+      'equipment': storedExercise.equipment,
+      'note': storedExercise.note,
+      'createdAt': _date(storedExercise.createdAt),
       'deletedAt': deletedAt == null ? null : _date(deletedAt),
     };
   }

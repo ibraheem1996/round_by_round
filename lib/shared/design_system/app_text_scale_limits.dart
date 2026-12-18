@@ -9,7 +9,9 @@ abstract final class AppTextScaleLimits {
 
   static const double bottomSheet = 2.0;
 
-  static const double textField = 1.5;
-  static const double contentCard = 2.0;
-  static const double compactButton = 1.5;
+  static const double textField = 1.6;
+  static const double contentCard = 2.3;
+  static const double compactButton = 1.9;
+  static const double toolbar = 1.6;
+  static const double badge = 2.0;
 }

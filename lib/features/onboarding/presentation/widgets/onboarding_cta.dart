@@ -45,7 +45,6 @@ class OnboardingCta extends StatelessWidget {
           horizontal: AppSpacing.buttonHorizontalPadding,
           vertical: AppSpacing.buttonVerticalPadding,
         ),
-        shape: shape,
         elevation: 4,
         shadowColor: amber.withValues(alpha: 0.5),
         backgroundBuilder: (context, states, child) =>
