@@ -525,4 +525,66 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get workoutEmptyStart => 'بدء حصة فارغة';
+
+  @override
+  String get workoutStartNow => 'ابدأ الآن';
+
+  @override
+  String get workoutEmptyDescription => 'سجّل تمارينك بحرية دون روتين مسبق.';
+
+  @override
+  String get activeWorkoutTitle => 'الحصة النشطة';
+
+  @override
+  String activeWorkoutDefaultName(String date) {
+    return 'تمرين - $date';
+  }
+
+  @override
+  String get activeWorkoutName => 'اسم الحصة';
+
+  @override
+  String get activeWorkoutDuration => 'الوقت المستمر';
+
+  @override
+  String get activeWorkoutEmpty => 'لا توجد تمارين بعد';
+
+  @override
+  String get activeWorkoutMinimize => 'تصغير الحصة';
+
+  @override
+  String get activeWorkoutDiscard => 'تجاهل التمرين';
+
+  @override
+  String get activeWorkoutDiscardMessage => 'سيتم حذف هذه الحصة نهائيًا.';
+
+  @override
+  String get activeWorkoutExists => 'لديك تمرين جارٍ. أنهِه أو تجاهله أولًا.';
+
+  @override
+  String get activeWorkoutLoadFailed => 'تعذرت قراءة الحصة.';
+
+  @override
+  String get activeWorkoutSaveFailed => 'تعذر حفظ الحصة. حاول مجددًا.';
+
+  @override
+  String get activeWorkoutDiscardFailed => 'تعذر تجاهل الحصة. حاول مجددًا.';
+
+  @override
+  String get activeWorkoutNameRequired => 'أدخل اسم الحصة.';
+
+  @override
+  String get activeWorkoutRetry => 'إعادة المحاولة';
+
+  @override
+  String get activeWorkoutDone => 'تم';
+
+  @override
+  String get activeWorkoutCancel => 'إلغاء';
+
+  @override
+  String get activeWorkoutClose => 'إغلاق';
 }

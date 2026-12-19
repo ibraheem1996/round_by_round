@@ -11,6 +11,7 @@ import 'tables/pending_changes.dart';
 import 'tables/routine_exercises.dart';
 import 'tables/routines.dart';
 import 'tables/sync_metadata.dart';
+import 'tables/workout_sessions.dart';
 
 part 'training_database.g.dart';
 
@@ -23,6 +24,7 @@ part 'training_database.g.dart';
     SyncMetadata,
     Routines,
     RoutineExercises,
+    WorkoutSessions,
   ],
 )
 final class TrainingDatabase extends _$TrainingDatabase {

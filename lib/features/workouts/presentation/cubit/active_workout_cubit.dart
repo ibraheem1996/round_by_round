@@ -1,0 +1,111 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
+
+import '../../../../core/services/crashlytics_service.dart';
+import '../../domain/workout_repository.dart';
+import 'active_workout_state.dart';
+
+enum WorkoutStartResult { started, alreadyActive, failed, ignored }
+
+@injectable
+class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
+  ActiveWorkoutCubit(this._repository, @factoryParam this.uid)
+    : super(const ActiveWorkoutState.loading());
+
+  final WorkoutRepository _repository;
+  final String uid;
+
+  Future<void> restore() async {
+    emit(const ActiveWorkoutState.loading());
+    try {
+      final session = await _repository.findActive(uid);
+      if (!isClosed) emit(ActiveWorkoutState.ready(session: session));
+    } catch (error, stack) {
+      _report(error, stack, 'active_workout_read');
+      if (!isClosed) emit(const ActiveWorkoutState.loadFailed());
+    }
+  }
+
+  Future<WorkoutStartResult> start({
+    required String name,
+    required DateTime startedAt,
+  }) async {
+    final current = state;
+    if (current is! WorkoutReady || current.writing != null) {
+      return WorkoutStartResult.ignored;
+    }
+    if (current.session != null) return WorkoutStartResult.alreadyActive;
+
+    emit(current.copyWith(writing: WorkoutWrite.start));
+    try {
+      final started = await _repository.start(
+        uid: uid,
+        name: name,
+        startedAt: startedAt,
+      );
+      if (isClosed) return WorkoutStartResult.ignored;
+      emit(ActiveWorkoutState.ready(session: started.session));
+      return started.created
+          ? WorkoutStartResult.started
+          : WorkoutStartResult.alreadyActive;
+    } catch (error, stack) {
+      _report(error, stack, 'active_workout_start');
+      if (!isClosed) emit(current);
+      return WorkoutStartResult.failed;
+    }
+  }
+
+  Future<bool> rename({required String workoutId, required String name}) async {
+    final current = state;
+    if (current is! WorkoutReady ||
+        current.writing != null ||
+        current.session?.id != workoutId) {
+      return false;
+    }
+
+    emit(current.copyWith(writing: WorkoutWrite.rename));
+    try {
+      final session = await _repository.rename(
+        uid: uid,
+        workoutId: workoutId,
+        name: name,
+      );
+      if (isClosed) return false;
+      emit(ActiveWorkoutState.ready(session: session));
+      return true;
+    } catch (error, stack) {
+      _report(error, stack, 'active_workout_rename');
+      if (!isClosed) emit(current);
+      return false;
+    }
+  }
+
+  Future<bool> discard(String workoutId) async {
+    final current = state;
+    if (current is! WorkoutReady ||
+        current.writing != null ||
+        current.session?.id != workoutId) {
+      return false;
+    }
+
+    emit(current.copyWith(writing: WorkoutWrite.discard));
+    try {
+      await _repository.discard(uid: uid, workoutId: workoutId);
+      if (isClosed) return false;
+      emit(const ActiveWorkoutState.ready());
+      return true;
+    } catch (error, stack) {
+      _report(error, stack, 'active_workout_discard');
+      if (!isClosed) emit(current);
+      return false;
+    }
+  }
+
+  void _report(Object error, StackTrace stack, String reason) {
+    unawaited(
+      CrashlyticsService.recordHandledError(error, stack, reason: reason),
+    );
+  }
+}

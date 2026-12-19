@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:round_by_round/app/app.dart';
 import 'package:round_by_round/app/navigation/app_router.dart';
@@ -22,10 +22,13 @@ import 'package:round_by_round/features/routines/domain/routine_repository.dart'
 import 'package:round_by_round/features/routines/presentation/cubit/routine_details_cubit.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_editor_cubit.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_list_cubit.dart';
+import 'package:round_by_round/features/workouts/domain/workout_repository.dart';
+import 'package:round_by_round/features/workouts/presentation/cubit/active_workout_cubit.dart';
 
 import 'test_custom_exercise_repository.dart';
 import 'test_preferences.dart';
 import 'test_routine_repository.dart';
+import 'test_workout_repository.dart';
 
 final class TestAuthGateway implements AuthGateway {
   TestAuthGateway({this.userId, this.delayInitialEvent = false});
@@ -89,6 +92,7 @@ Widget testApp(
   ExerciseCatalogCubit Function(String uid)? createExerciseCatalog,
   TestCustomExerciseRepository? customExercises,
   RoutineRepository? routines,
+  WorkoutRepository? workouts,
 }) => AppStartup(
   prepare: () async {
     await beforeInitialize?.call();
@@ -98,6 +102,7 @@ Widget testApp(
     final custom = customExercises ?? TestCustomExerciseRepository();
     final catalog = exerciseCatalog ?? AssetExerciseCatalogRepository();
     final routineRepository = routines ?? TestRoutineRepository();
+    final workoutRepository = workouts ?? TestWorkoutRepository();
     final dependencies = GetIt.asNewInstance()
       ..registerLazySingleton<ExerciseDefinitionReader>(
         () =>
@@ -131,6 +136,8 @@ Widget testApp(
       create: (_) =>
           AppEntryCubit(gateway, repository, completed, intro.save)..start(),
       child: MainApp(
+        createActiveWorkoutCubit: (uid) =>
+            ActiveWorkoutCubit(workoutRepository, uid),
         createRouter: (entry) =>
             createAppRouter(entry: entry, dependencies: dependencies),
       ),

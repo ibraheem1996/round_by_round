@@ -1,9 +1,14 @@
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/workouts/presentation/cubit/active_workout_cubit.dart';
+import '../../features/workouts/presentation/cubit/active_workout_state.dart';
+import '../../features/workouts/presentation/widgets/mini_workout_bar.dart';
 import '../../l10n/app_localizations.dart';
 import 'android_navigation_bar.dart';
+import 'training_routes.dart';
 
 class MainNavigationShell extends StatelessWidget {
   const MainNavigationShell({required this.navigationShell, super.key});
@@ -15,6 +20,32 @@ class MainNavigationShell extends StatelessWidget {
 
     FocusManager.instance.primaryFocus?.unfocus();
     navigationShell.goBranch(index);
+  }
+
+  Widget _buildBody() {
+    return Builder(
+      builder: (context) {
+        final state = context.watch<ActiveWorkoutCubit>().state;
+        final session = state is WorkoutReady ? state.session : null;
+        return Column(
+          children: [
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: session != null,
+                child: navigationShell,
+              ),
+            ),
+            if (state is WorkoutReady && session != null)
+              MiniWorkoutBar(
+                session: session,
+                isWriting: state.writing != null,
+                onOpen: () => openActiveWorkout(GoRouter.of(context)),
+              ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -49,7 +80,7 @@ class MainNavigationShell extends StatelessWidget {
         canPop: false,
         child: Scaffold(
           extendBody: true,
-          body: navigationShell,
+          body: _buildBody(),
           bottomNavigationBar: IOS26NativeTabBar(
             destinations: destinations,
             selectedIndex: selectedIndex,
@@ -69,10 +100,10 @@ class MainNavigationShell extends StatelessWidget {
           ? Builder(
               builder: (context) => MediaQuery(
                 data: MediaQuery.of(context).copyWith(textScaler: textScaler),
-                child: navigationShell,
+                child: _buildBody(),
               ),
             )
-          : navigationShell,
+          : _buildBody(),
       minimizeBehavior: TabBarMinimizeBehavior.never,
       bottomNavigationBar: AdaptiveBottomNavigationBar(
         items: destinations,

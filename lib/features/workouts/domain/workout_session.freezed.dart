@@ -1,0 +1,291 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'workout_session.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$WorkoutSession {
+
+ String get id; String get name; WorkoutStatus get status; DateTime get startedAt; DateTime? get finishedAt;
+/// Create a copy of WorkoutSession
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WorkoutSessionCopyWith<WorkoutSession> get copyWith => _$WorkoutSessionCopyWithImpl<WorkoutSession>(this as WorkoutSession, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as WorkoutSession;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutSession&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.startedAt, _this.startedAt) || other.startedAt == _this.startedAt)&&(identical(other.finishedAt, _this.finishedAt) || other.finishedAt == _this.finishedAt));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as WorkoutSession;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.status,_this.startedAt,_this.finishedAt);
+}
+
+@override
+String toString() {
+  final _this = this as WorkoutSession;
+  return 'WorkoutSession(id: ${_this.id}, name: ${_this.name}, status: ${_this.status}, startedAt: ${_this.startedAt}, finishedAt: ${_this.finishedAt})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WorkoutSessionCopyWith<$Res>  {
+  factory $WorkoutSessionCopyWith(WorkoutSession value, $Res Function(WorkoutSession) _then) = _$WorkoutSessionCopyWithImpl;
+@useResult
+$Res call({
+ String id, String name, WorkoutStatus status, DateTime startedAt, DateTime? finishedAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$WorkoutSessionCopyWithImpl<$Res>
+    implements $WorkoutSessionCopyWith<$Res> {
+  _$WorkoutSessionCopyWithImpl(this._self, this._then);
+
+  final WorkoutSession _self;
+  final $Res Function(WorkoutSession) _then;
+
+/// Create a copy of WorkoutSession
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? status = null,Object? startedAt = null,Object? finishedAt = freezed,}) {
+  return _then(WorkoutSession(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as WorkoutStatus,startedAt: null == startedAt ? _self.startedAt : startedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,finishedAt: freezed == finishedAt ? _self.finishedAt : finishedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [WorkoutSession].
+extension WorkoutSessionPatterns on WorkoutSession {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _WorkoutSession value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _WorkoutSession() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _WorkoutSession value)  $default,){
+final _that = this;
+switch (_that) {
+case _WorkoutSession():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _WorkoutSession value)?  $default,){
+final _that = this;
+switch (_that) {
+case _WorkoutSession() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  WorkoutStatus status,  DateTime startedAt,  DateTime? finishedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _WorkoutSession() when $default != null:
+return $default(_that.id,_that.name,_that.status,_that.startedAt,_that.finishedAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  WorkoutStatus status,  DateTime startedAt,  DateTime? finishedAt)  $default,) {final _that = this;
+switch (_that) {
+case _WorkoutSession():
+return $default(_that.id,_that.name,_that.status,_that.startedAt,_that.finishedAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  WorkoutStatus status,  DateTime startedAt,  DateTime? finishedAt)?  $default,) {final _that = this;
+switch (_that) {
+case _WorkoutSession() when $default != null:
+return $default(_that.id,_that.name,_that.status,_that.startedAt,_that.finishedAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _WorkoutSession implements WorkoutSession {
+  const _WorkoutSession({required this.id, required this.name, required this.status, required this.startedAt, this.finishedAt});
+  
+
+@override final  String id;
+@override final  String name;
+@override final  WorkoutStatus status;
+@override final  DateTime startedAt;
+@override final  DateTime? finishedAt;
+
+/// Create a copy of WorkoutSession
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$WorkoutSessionCopyWith<_WorkoutSession> get copyWith => __$WorkoutSessionCopyWithImpl<_WorkoutSession>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkoutSession&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.status, status) || other.status == status)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.finishedAt, finishedAt) || other.finishedAt == finishedAt));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,name,status,startedAt,finishedAt);
+}
+
+@override
+String toString() {
+    return 'WorkoutSession(id: $id, name: $name, status: $status, startedAt: $startedAt, finishedAt: $finishedAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$WorkoutSessionCopyWith<$Res> implements $WorkoutSessionCopyWith<$Res> {
+  factory _$WorkoutSessionCopyWith(_WorkoutSession value, $Res Function(_WorkoutSession) _then) = __$WorkoutSessionCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String name, WorkoutStatus status, DateTime startedAt, DateTime? finishedAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$WorkoutSessionCopyWithImpl<$Res>
+    implements _$WorkoutSessionCopyWith<$Res> {
+  __$WorkoutSessionCopyWithImpl(this._self, this._then);
+
+  final _WorkoutSession _self;
+  final $Res Function(_WorkoutSession) _then;
+
+/// Create a copy of WorkoutSession
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? status = null,Object? startedAt = null,Object? finishedAt = freezed,}) {
+  return _then(_WorkoutSession(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as WorkoutStatus,startedAt: null == startedAt ? _self.startedAt : startedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,finishedAt: freezed == finishedAt ? _self.finishedAt : finishedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
+// dart format on

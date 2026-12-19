@@ -518,4 +518,70 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get workoutEmptyStart => 'Start an empty workout';
+
+  @override
+  String get workoutStartNow => 'Start now';
+
+  @override
+  String get workoutEmptyDescription => 'Track your exercises freely.';
+
+  @override
+  String get activeWorkoutTitle => 'Active workout';
+
+  @override
+  String activeWorkoutDefaultName(String date) {
+    return 'Workout - $date';
+  }
+
+  @override
+  String get activeWorkoutName => 'Workout name';
+
+  @override
+  String get activeWorkoutDuration => 'Elapsed time';
+
+  @override
+  String get activeWorkoutEmpty => 'No exercises yet';
+
+  @override
+  String get activeWorkoutMinimize => 'Minimize workout';
+
+  @override
+  String get activeWorkoutDiscard => 'Discard workout';
+
+  @override
+  String get activeWorkoutDiscardMessage =>
+      'This workout will be permanently deleted.';
+
+  @override
+  String get activeWorkoutExists =>
+      'You have an active workout. Finish or discard it first.';
+
+  @override
+  String get activeWorkoutLoadFailed => 'Could not load the workout.';
+
+  @override
+  String get activeWorkoutSaveFailed =>
+      'Could not save the workout. Try again.';
+
+  @override
+  String get activeWorkoutDiscardFailed =>
+      'Could not discard the workout. Try again.';
+
+  @override
+  String get activeWorkoutNameRequired => 'Enter a workout name.';
+
+  @override
+  String get activeWorkoutRetry => 'Retry';
+
+  @override
+  String get activeWorkoutDone => 'Done';
+
+  @override
+  String get activeWorkoutCancel => 'Cancel';
+
+  @override
+  String get activeWorkoutClose => 'Close';
 }

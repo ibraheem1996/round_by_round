@@ -18,6 +18,7 @@ import 'ready_account_scope.dart';
 Widget buildWorkoutStartPage({
   required GetIt dependencies,
   required VoidCallback onCreate,
+  required VoidCallback onOpenWorkout,
   required ValueChanged<String> onOpen,
   required ValueChanged<String> onEdit,
   required ValueChanged<RoutineDraft> onCopy,
@@ -35,6 +36,7 @@ Widget buildWorkoutStartPage({
         builder: (exerciseDefinitions) => WorkoutStartPage(
           exerciseDefinitions: exerciseDefinitions,
           onCreate: onCreate,
+          onOpenWorkout: onOpenWorkout,
           onOpen: onOpen,
           onEdit: onEdit,
           onCopy: onCopy,

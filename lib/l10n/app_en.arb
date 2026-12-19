@@ -205,5 +205,32 @@
   "durationSeconds": "Seconds",
   "numericValueInvalid": "Enter a valid nonnegative value.",
   "routineSetCount": "{count, plural, =0{No planned sets} =1{1 planned set} other{{count} planned sets}}",
-  "@routineSetCount": {"placeholders": {"count": {"type": "int"}}}
+  "@routineSetCount": {"placeholders": {"count": {"type": "int"}}},
+  "workoutEmptyStart": "Start an empty workout",
+  "workoutStartNow": "Start now",
+  "workoutEmptyDescription": "Track your exercises freely.",
+  "activeWorkoutTitle": "Active workout",
+  "activeWorkoutDefaultName": "Workout - {date}",
+  "activeWorkoutName": "Workout name",
+  "activeWorkoutDuration": "Elapsed time",
+  "activeWorkoutEmpty": "No exercises yet",
+  "activeWorkoutMinimize": "Minimize workout",
+  "activeWorkoutDiscard": "Discard workout",
+  "activeWorkoutDiscardMessage": "This workout will be permanently deleted.",
+  "activeWorkoutExists": "You have an active workout. Finish or discard it first.",
+  "activeWorkoutLoadFailed": "Could not load the workout.",
+  "activeWorkoutSaveFailed": "Could not save the workout. Try again.",
+  "activeWorkoutDiscardFailed": "Could not discard the workout. Try again.",
+  "activeWorkoutNameRequired": "Enter a workout name.",
+  "activeWorkoutRetry": "Retry",
+  "activeWorkoutDone": "Done",
+  "activeWorkoutCancel": "Cancel",
+  "activeWorkoutClose": "Close",
+  "@activeWorkoutDefaultName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

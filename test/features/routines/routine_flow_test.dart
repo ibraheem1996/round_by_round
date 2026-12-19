@@ -77,7 +77,7 @@ void main() {
     final routineName = find.text(routine.name);
     for (
       var attempt = 0;
-      attempt < 10 && routineName.hitTestable().evaluate().isEmpty;
+      attempt < 25 && routineName.hitTestable().evaluate().isEmpty;
       attempt++
     ) {
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -80));

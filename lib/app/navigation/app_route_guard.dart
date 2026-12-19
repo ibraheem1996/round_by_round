@@ -21,6 +21,8 @@ abstract final class AppRoutes {
   static const exerciseEditChildPath = 'edit';
   static const _routines = 'routines';
   static const _routineEditSegment = 'edit';
+  static const activeWorkoutChildPath = 'active';
+  static const activeWorkout = '$training/$activeWorkoutChildPath';
   static const routineCreateChildPath = '$_routines/new';
   static const routineDetailsChildPath = '$_routines/:$routineIdParameter';
   static const routineEditChildPath =

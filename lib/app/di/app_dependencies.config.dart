@@ -59,6 +59,11 @@ import '../../features/routines/presentation/cubit/routine_editor_cubit.dart'
     as _i601;
 import '../../features/routines/presentation/cubit/routine_list_cubit.dart'
     as _i961;
+import '../../features/workouts/data/drift_workout_repository.dart' as _i688;
+import '../../features/workouts/data/workout_local_data_source.dart' as _i124;
+import '../../features/workouts/domain/workout_repository.dart' as _i785;
+import '../../features/workouts/presentation/cubit/active_workout_cubit.dart'
+    as _i405;
 import 'firebase_module.dart' as _i616;
 import 'preferences_module.dart' as _i816;
 
@@ -98,6 +103,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i626.SyncMetadataDataSource>(
       () => _i626.SyncMetadataDataSource(gh<_i315.TrainingDatabase>()),
+    );
+    gh.lazySingleton<_i124.WorkoutLocalDataSource>(
+      () => _i124.WorkoutLocalDataSource(gh<_i315.TrainingDatabase>()),
     );
     gh.lazySingleton<_i897.ExerciseCatalogRepository>(
       () => _i938.AssetExerciseCatalogRepository(),
@@ -158,6 +166,15 @@ extension GetItInjectableX on _i174.GetIt {
         catalog: gh<_i897.ExerciseCatalogRepository>(),
         customExercises: gh<_i279.CustomExerciseRepository>(),
       ),
+    );
+    gh.lazySingleton<_i785.WorkoutRepository>(
+      () => _i688.DriftWorkoutRepository(
+        gh<_i124.WorkoutLocalDataSource>(),
+        gh<_i401.AuthGateway>(),
+      ),
+    );
+    gh.factoryParam<_i405.ActiveWorkoutCubit, String, dynamic>(
+      (uid, _) => _i405.ActiveWorkoutCubit(gh<_i785.WorkoutRepository>(), uid),
     );
     gh.factoryParam<_i601.RoutineEditorCubit, String, String?>(
       (_uid, routineId) => _i601.RoutineEditorCubit(

@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/services/internet_connection_service.dart';
+import '../features/workouts/presentation/cubit/active_workout_cubit.dart';
+import '../features/workouts/presentation/cubit/active_workout_state.dart';
 import '../l10n/app_localizations.dart';
 import 'navigation/app_route_guard.dart';
 import 'navigation/app_router.dart';
+import 'navigation/training_routes.dart';
 import 'startup/app_entry_cubit.dart';
 import 'startup/app_entry_state.dart';
 import 'sync/sync_service.dart';
@@ -27,12 +30,14 @@ Locale resolveAppLocale(List<Locale>? preferred, Iterable<Locale> supported) =>
 class MainApp extends StatefulWidget {
   const MainApp({
     required this.createRouter,
+    required this.createActiveWorkoutCubit,
     this.syncService,
     super.key,
     this.internetConnection,
   });
 
   final GoRouter Function(AppEntryCubit entry) createRouter;
+  final ActiveWorkoutCubit Function(String uid) createActiveWorkoutCubit;
   final SyncService? syncService;
   final InternetConnectionService? internetConnection;
 
@@ -68,6 +73,7 @@ class _MainAppState extends State<MainApp> {
           widget.syncService?.setAccount(readyUid);
           final isLeavingAccount =
               _activeReadyUid != null && _activeReadyUid != readyUid;
+          final accountChanged = _activeReadyUid != readyUid;
           _activeReadyUid = readyUid;
 
           if (isLeavingAccount) {
@@ -82,6 +88,7 @@ class _MainAppState extends State<MainApp> {
             });
           } else {
             refreshAppRoute(_router, state.destination);
+            if (accountChanged) setState(() {});
           }
         });
   }
@@ -103,7 +110,7 @@ class _MainAppState extends State<MainApp> {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       routerConfig: _router,
-      builder: buildResponsiveAppBarTheme,
+      builder: _buildAccountScope,
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: ThemeMode.system,
@@ -112,6 +119,44 @@ class _MainAppState extends State<MainApp> {
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveAppLocale,
       localizationsDelegates: appLocalizationsDelegates,
+    );
+  }
+
+  Widget _buildAccountScope(BuildContext context, Widget? child) {
+    final uid = _activeReadyUid;
+    if (uid == null || child == null) {
+      return buildResponsiveAppBarTheme(context, child);
+    }
+    final router = _router;
+    return buildResponsiveAppBarTheme(
+      context,
+      BlocProvider(
+        key: ObjectKey(router),
+        lazy: false,
+        create: (_) => widget.createActiveWorkoutCubit(uid)..restore(),
+        child: BlocListener<ActiveWorkoutCubit, ActiveWorkoutState>(
+          listenWhen: (previous, current) =>
+              previous is WorkoutLoading && current is WorkoutReady,
+          listener: (context, state) {
+            final restored = state as WorkoutReady;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || _router != router || _activeReadyUid != uid) {
+                return;
+              }
+              final location =
+                  router.routerDelegate.currentConfiguration.uri.path;
+              if (restored.session != null &&
+                  location != AppRoutes.activeWorkout) {
+                openActiveWorkout(router);
+              } else if (restored.session == null &&
+                  location == AppRoutes.activeWorkout) {
+                router.go(AppRoutes.training);
+              }
+            });
+          },
+          child: child,
+        ),
+      ),
     );
   }
 

@@ -986,6 +986,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No planned sets} =1{1 planned set} other{{count} planned sets}}'**
   String routineSetCount(int count);
+
+  /// No description provided for @workoutEmptyStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start an empty workout'**
+  String get workoutEmptyStart;
+
+  /// No description provided for @workoutStartNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Start now'**
+  String get workoutStartNow;
+
+  /// No description provided for @workoutEmptyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Track your exercises freely.'**
+  String get workoutEmptyDescription;
+
+  /// No description provided for @activeWorkoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Active workout'**
+  String get activeWorkoutTitle;
+
+  /// No description provided for @activeWorkoutDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout - {date}'**
+  String activeWorkoutDefaultName(String date);
+
+  /// No description provided for @activeWorkoutName.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout name'**
+  String get activeWorkoutName;
+
+  /// No description provided for @activeWorkoutDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Elapsed time'**
+  String get activeWorkoutDuration;
+
+  /// No description provided for @activeWorkoutEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises yet'**
+  String get activeWorkoutEmpty;
+
+  /// No description provided for @activeWorkoutMinimize.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize workout'**
+  String get activeWorkoutMinimize;
+
+  /// No description provided for @activeWorkoutDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard workout'**
+  String get activeWorkoutDiscard;
+
+  /// No description provided for @activeWorkoutDiscardMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This workout will be permanently deleted.'**
+  String get activeWorkoutDiscardMessage;
+
+  /// No description provided for @activeWorkoutExists.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an active workout. Finish or discard it first.'**
+  String get activeWorkoutExists;
+
+  /// No description provided for @activeWorkoutLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the workout.'**
+  String get activeWorkoutLoadFailed;
+
+  /// No description provided for @activeWorkoutSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the workout. Try again.'**
+  String get activeWorkoutSaveFailed;
+
+  /// No description provided for @activeWorkoutDiscardFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not discard the workout. Try again.'**
+  String get activeWorkoutDiscardFailed;
+
+  /// No description provided for @activeWorkoutNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a workout name.'**
+  String get activeWorkoutNameRequired;
+
+  /// No description provided for @activeWorkoutRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get activeWorkoutRetry;
+
+  /// No description provided for @activeWorkoutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get activeWorkoutDone;
+
+  /// No description provided for @activeWorkoutCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get activeWorkoutCancel;
+
+  /// No description provided for @activeWorkoutClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get activeWorkoutClose;
 }
 
 class _AppLocalizationsDelegate

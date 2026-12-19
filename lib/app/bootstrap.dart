@@ -13,6 +13,7 @@ import '../features/authentication/auth_gateway.dart';
 import '../features/exercises/data/custom_exercise_local_data_source.dart';
 import '../features/onboarding/data/onboarding_intro_completion.dart';
 import '../features/routines/data/routine_local_data_source.dart';
+import '../features/workouts/presentation/cubit/active_workout_cubit.dart';
 import '../firebase_options.dart';
 import 'app.dart';
 import 'di/app_dependencies.dart';
@@ -51,6 +52,8 @@ void bootstrap() {
           child: MainApp(
             createRouter: (entry) =>
                 createAppRouter(entry: entry, dependencies: dependencies),
+            createActiveWorkoutCubit: (uid) =>
+                dependencies<ActiveWorkoutCubit>(param1: uid),
             internetConnection: internetConnection,
 
             syncService: SyncService(

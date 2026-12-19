@@ -148,5 +148,32 @@
   "durationSeconds": "الثواني",
   "numericValueInvalid": "أدخل قيمة صالحة غير سالبة.",
   "routineSetCount": "{count, plural, =0{بلا جولات مجهزة} =1{جولة مجهزة واحدة} =2{جولتان مجهزتان} few{{count} جولات مجهزة} other{{count} جولة مجهزة}}",
-  "@routineSetCount": {"placeholders": {"count": {"type": "int"}}}
+  "@routineSetCount": {"placeholders": {"count": {"type": "int"}}},
+  "workoutEmptyStart": "بدء حصة فارغة",
+  "workoutStartNow": "ابدأ الآن",
+  "workoutEmptyDescription": "سجّل تمارينك بحرية دون روتين مسبق.",
+  "activeWorkoutTitle": "الحصة النشطة",
+  "activeWorkoutDefaultName": "تمرين - {date}",
+  "activeWorkoutName": "اسم الحصة",
+  "activeWorkoutDuration": "الوقت المستمر",
+  "activeWorkoutEmpty": "لا توجد تمارين بعد",
+  "activeWorkoutMinimize": "تصغير الحصة",
+  "activeWorkoutDiscard": "تجاهل التمرين",
+  "activeWorkoutDiscardMessage": "سيتم حذف هذه الحصة نهائيًا.",
+  "activeWorkoutExists": "لديك تمرين جارٍ. أنهِه أو تجاهله أولًا.",
+  "activeWorkoutLoadFailed": "تعذرت قراءة الحصة.",
+  "activeWorkoutSaveFailed": "تعذر حفظ الحصة. حاول مجددًا.",
+  "activeWorkoutDiscardFailed": "تعذر تجاهل الحصة. حاول مجددًا.",
+  "activeWorkoutNameRequired": "أدخل اسم الحصة.",
+  "activeWorkoutRetry": "إعادة المحاولة",
+  "activeWorkoutDone": "تم",
+  "activeWorkoutCancel": "إلغاء",
+  "activeWorkoutClose": "إغلاق",
+  "@activeWorkoutDefaultName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

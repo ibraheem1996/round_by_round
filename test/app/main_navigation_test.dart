@@ -14,16 +14,97 @@ import 'package:round_by_round/features/exercises/presentation/catalog/exercise_
 import 'package:round_by_round/features/history/presentation/history_page.dart';
 import 'package:round_by_round/features/profile/presentation/profile_page.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_list_cubit.dart';
+import 'package:round_by_round/features/workouts/presentation/active_workout_page.dart';
+import 'package:round_by_round/features/workouts/presentation/widgets/mini_workout_bar.dart';
 import 'package:round_by_round/shared/design_system/app_radius.dart';
 
 import '../support/mock_device_orientation.dart';
 import '../support/test_auth_gateway.dart';
 import '../support/test_preferences.dart';
+import '../support/test_workout_repository.dart';
 
 void main() {
   final repository = AssetExerciseCatalogRepository();
   setUpAll(repository.loadAll);
   setUp(() => mockDeviceOrientation('PortraitUp'));
+
+  testWidgets('restores and minimizes a workout, then discards it', (
+    tester,
+  ) async {
+    final auth = TestAuthGateway(userId: 'account-a');
+    addTearDown(auth.close);
+    tester.platformDispatcher.localesTestValue = const [Locale('en')];
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final workouts = TestWorkoutRepository();
+    await workouts.start(
+      uid: 'account-a',
+      name: 'Saved workout',
+      startedAt: DateTime.now(),
+    );
+    await tester.pumpWidget(
+      testApp(
+        TestPreferences(completed: true),
+        auth,
+        exerciseCatalog: repository,
+        workouts: workouts,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveWorkoutPage), findsOneWidget);
+    expect(find.byType(MiniWorkoutBar), findsNothing);
+    final router = GoRouter.of(tester.element(find.byType(ActiveWorkoutPage)));
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(MiniWorkoutBar), findsOneWidget);
+    router.push(AppRoutes.routineCreate);
+    await tester.pumpAndSettle();
+    expect(find.byType(MiniWorkoutBar), findsNothing);
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saved workout'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveWorkoutPage), findsOneWidget);
+    workouts.failRename = true;
+    await tester.enterText(find.byType(TextField), 'Renamed');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(workouts.sessions['account-a']?.name, 'Saved workout');
+    expect(find.text('Could not save the workout. Try again.'), findsOneWidget);
+    workouts.failRename = false;
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(workouts.sessions['account-a']?.name, 'Renamed');
+    await tester.tap(find.text('Discard workout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard workout').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveWorkoutPage), findsNothing);
+    expect(find.byType(MiniWorkoutBar), findsNothing);
+    expect(workouts.sessions, isEmpty);
+    expect(workouts.reads, 1);
+
+    await tester.tap(find.text('Start now'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveWorkoutPage), findsOneWidget);
+    expect(workouts.sessions, hasLength(1));
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start now'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('You have an active workout. Finish or discard it first.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveWorkoutPage), findsNothing);
+    await tester.tap(find.byTooltip('Discard workout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard workout').last);
+    await tester.pumpAndSettle();
+    expect(workouts.sessions, isEmpty);
+    expect(find.byType(WorkoutStartPage), findsOneWidget);
+  });
 
   testWidgets(
     'keeps tab state through navigation and discards it on account change',
