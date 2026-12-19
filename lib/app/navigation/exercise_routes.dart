@@ -11,23 +11,25 @@ import '../../features/exercises/presentation/details/exercise_detail_placeholde
 import 'app_route_guard.dart';
 import 'ready_account_scope.dart';
 
-GoRoute buildExerciseRoute({required GetIt dependencies}) {
+GoRoute buildExerciseRoute({
+  required GetIt dependencies,
+  required GlobalKey<NavigatorState> rootNavigatorKey,
+}) {
   return GoRoute(
     path: AppRoutes.exerciseCatalog,
-    name: 'exercise-catalog',
     builder: (_, _) => _buildCatalogPage(dependencies: dependencies),
     routes: [
       GoRoute(
-        name: 'exercise-create',
-        path: 'new',
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.exerciseCreateChildPath,
         builder: (_, _) => _buildCustomExercisePage(
           dependencies: dependencies,
           mode: CustomExerciseMode.create,
         ),
       ),
       GoRoute(
-        name: 'exercise-picker',
-        path: 'pick',
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.exercisePickerChildPath,
         builder: (_, state) {
           final pickerArguments = state.extra;
           final picker = switch (pickerArguments) {
@@ -44,21 +46,21 @@ GoRoute buildExerciseRoute({required GetIt dependencies}) {
         },
       ),
       GoRoute(
-        name: 'exercise-details',
-        path: ':exerciseId',
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.exerciseDetailsChildPath,
         builder: (_, state) => _buildExercisePage(
           dependencies: dependencies,
           mode: CustomExerciseMode.details,
-          exerciseId: state.pathParameters['exerciseId']!,
+          exerciseId: state.pathParameters[AppRoutes.exerciseIdParameter]!,
         ),
         routes: [
           GoRoute(
-            name: 'exercise-edit',
-            path: 'edit',
+            parentNavigatorKey: rootNavigatorKey,
+            path: AppRoutes.exerciseEditChildPath,
             builder: (_, state) => _buildExercisePage(
               dependencies: dependencies,
               mode: CustomExerciseMode.edit,
-              exerciseId: state.pathParameters['exerciseId']!,
+              exerciseId: state.pathParameters[AppRoutes.exerciseIdParameter]!,
             ),
           ),
         ],

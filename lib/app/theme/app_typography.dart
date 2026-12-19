@@ -40,6 +40,11 @@ final class AppTypography {
 
   TextStyle get catalogCardLabel => _theme.textTheme.labelMedium!;
 
+  TextStyle get navigationLabel => _theme.textTheme.labelMedium!.copyWith(
+    fontWeight: FontWeight.w600,
+    height: _isArabic ? 1.25 : 1.15,
+  );
+
   TextStyle get appBarTitle => _theme.textTheme.titleLarge!.copyWith(
     color: _theme.colorScheme.onSurface,
     fontWeight: FontWeight.w700,

@@ -1,0 +1,361 @@
+import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:round_by_round/app/navigation/app_route_guard.dart';
+import 'package:round_by_round/app/navigation/main_navigation_shell.dart';
+import 'package:round_by_round/app/workout_start_page.dart';
+import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
+import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
+import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_page.dart';
+import 'package:round_by_round/features/history/presentation/history_page.dart';
+import 'package:round_by_round/features/profile/presentation/profile_page.dart';
+import 'package:round_by_round/features/routines/presentation/cubit/routine_list_cubit.dart';
+import 'package:round_by_round/shared/design_system/app_radius.dart';
+
+import '../support/mock_device_orientation.dart';
+import '../support/test_auth_gateway.dart';
+import '../support/test_preferences.dart';
+
+void main() {
+  final repository = AssetExerciseCatalogRepository();
+  setUpAll(repository.loadAll);
+  setUp(() => mockDeviceOrientation('PortraitUp'));
+
+  testWidgets(
+    'keeps tab state through navigation and discards it on account change',
+    (tester) async {
+      final auth = TestAuthGateway(userId: 'account-a');
+      addTearDown(auth.close);
+      tester.platformDispatcher.localesTestValue = const [Locale('en')];
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(
+        testApp(
+          TestPreferences(completed: true),
+          auth,
+          exerciseCatalog: repository,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final workout = find.byType(WorkoutStartPage);
+      final catalog = find.byType(ExerciseCatalogPage);
+      final router = GoRouter.of(tester.element(workout));
+      final firstList = tester.element(workout).read<RoutineListCubit>();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.training,
+      );
+
+      Future<void> select(String label) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(SegmentedButton<int>),
+            matching: find.text(label),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await select('Library');
+      final firstCatalog = tester.element(catalog).read<ExerciseCatalogCubit>();
+      await tester.enterText(find.byType(TextField), 'treadmill');
+      await tester.pumpAndSettle();
+      await select('Library');
+      expect(firstCatalog.state.search, 'treadmill');
+
+      await select('History');
+      expect(find.byType(HistoryPage), findsOneWidget);
+      await select('Profile');
+      expect(find.byType(ProfilePage), findsOneWidget);
+      await select('Workout');
+      expect(tester.element(workout).read<RoutineListCubit>(), same(firstList));
+      await select('Library');
+      expect(
+        tester.element(catalog).read<ExerciseCatalogCubit>(),
+        same(firstCatalog),
+      );
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'treadmill',
+      );
+
+      await tester.enterText(find.byType(TextField), 'press');
+      firstCatalog.toggleGroup(ExerciseGroup.chest);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final results = find.descendant(
+        of: catalog,
+        matching: find.byType(CustomScrollView),
+      );
+      await tester.drag(results, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      final scrollable = find.descendant(
+        of: results,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
+      );
+      final scrollOffset = tester
+          .state<ScrollableState>(scrollable)
+          .position
+          .pixels;
+      expect(scrollOffset, greaterThan(0));
+      await select('Library');
+      expect(
+        tester.state<ScrollableState>(scrollable).position.pixels,
+        scrollOffset,
+      );
+      await select('History');
+      await select('Library');
+      expect(firstCatalog.state.groups, {ExerciseGroup.chest});
+      expect(firstCatalog.state.search, 'press');
+      expect(
+        tester.state<ScrollableState>(scrollable).position.pixels,
+        scrollOffset,
+      );
+
+      await select('Profile');
+      auth.emitSession('account-b');
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      expect(workout, findsOneWidget);
+      expect(firstList.isClosed, isTrue);
+      expect(firstCatalog.isClosed, isTrue);
+      expect(
+        tester.element(workout).read<RoutineListCubit>(),
+        isNot(same(firstList)),
+      );
+      await select('Library');
+      final secondCatalog = tester
+          .element(catalog)
+          .read<ExerciseCatalogCubit>();
+      expect(secondCatalog.uid, 'account-b');
+      expect(secondCatalog.state.search, isEmpty);
+
+      await tester.enterText(find.byType(TextField), 'private search');
+      await tester.pumpAndSettle();
+      auth.emitSession(null);
+      await tester.pumpAndSettle();
+      expect(find.byType(MainNavigationShell), findsNothing);
+      auth.emitSession('account-a');
+      await tester.pumpAndSettle();
+      expect(workout, findsOneWidget);
+      await select('Library');
+      expect(
+        tester.element(catalog).read<ExerciseCatalogCubit>().state.search,
+        isEmpty,
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      expect(secondCatalog.isClosed, isTrue);
+    },
+  );
+
+  testWidgets('blocks system back on every root and preserves direct links', (
+    tester,
+  ) async {
+    final auth = TestAuthGateway(userId: 'owner');
+    addTearDown(auth.close);
+    await tester.pumpWidget(
+      testApp(
+        TestPreferences(completed: true),
+        auth,
+        exerciseCatalog: repository,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(
+      tester.element(find.byType(MainNavigationShell)),
+    );
+    for (final (index, path) in [
+      AppRoutes.training,
+      AppRoutes.exerciseCatalog,
+      AppRoutes.history,
+      AppRoutes.profile,
+    ].indexed) {
+      router.go(path);
+      await tester.pumpAndSettle();
+      final navigation = find.byType(SegmentedButton<int>);
+      final bar = tester.widget<SegmentedButton<int>>(navigation);
+      expect(bar.selected, {index});
+      final selectedDestination = bar.segments[index].label as Container;
+      final selectedDecoration =
+          selectedDestination.decoration! as BoxDecoration;
+      expect(
+        selectedDecoration.color,
+        Theme.of(tester.element(navigation)).colorScheme.primary,
+      );
+      expect(
+        selectedDecoration.borderRadius,
+        BorderRadius.circular(AppRadius.navigationDestinationRadius),
+      );
+      expect(selectedDestination.child, isA<Column>());
+      expect(find.byType(BackButton), findsNothing);
+      expect(await router.routerDelegate.popRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, path);
+    }
+  });
+
+  testWidgets('uses the package native tab bar on iOS 26', (tester) async {
+    PlatformInfo.debugIsIOSOverride = true;
+    PlatformInfo.debugIOSVersionOverride = 26;
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() {
+      PlatformInfo.debugIsIOSOverride = null;
+      PlatformInfo.debugIOSVersionOverride = null;
+      debugDefaultTargetPlatformOverride = null;
+    });
+    final auth = TestAuthGateway(userId: 'owner');
+    addTearDown(auth.close);
+    await tester.pumpWidget(
+      testApp(
+        TestPreferences(completed: true),
+        auth,
+        exerciseCatalog: repository,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final nativeBar = find.byType(IOS26NativeTabBar);
+    expect(tester.widget<IOS26NativeTabBar>(nativeBar).selectedIndex, 0);
+    tester.widget<IOS26NativeTabBar>(nativeBar).onTap(1);
+    await tester.pumpAndSettle();
+    expect(find.byType(ExerciseCatalogPage), findsOneWidget);
+    expect(tester.widget<IOS26NativeTabBar>(nativeBar).selectedIndex, 1);
+    expect(find.byType(SegmentedButton<int>), findsNothing);
+
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.padding = const FakeViewPadding(bottom: 20);
+    mockDeviceOrientation('LandscapeLeft');
+    await tester.pumpAndSettle();
+    final catalog = find.byType(ExerciseCatalogPage);
+    final cubit = tester.element(catalog).read<ExerciseCatalogCubit>();
+    await tester.enterText(find.byType(TextField), 'press');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final scrollable = find.descendant(
+      of: catalog,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
+    final lastExercise = find.byKey(
+      ValueKey(cubit.state.results.last.exerciseId),
+    );
+    await tester.scrollUntilVisible(lastExercise, 200, scrollable: scrollable);
+    final position = tester.state<ScrollableState>(scrollable).position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(lastExercise).bottom,
+      lessThanOrEqualTo(tester.getRect(nativeBar).top),
+    );
+    await tester.tap(lastExercise);
+    await tester.pumpAndSettle();
+    expect(nativeBar, findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(nativeBar, findsOneWidget);
+  });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets(
+      'preserves branch state when window layout and direction change on ${platform.name}',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        PlatformInfo.debugIsIOSOverride = platform == TargetPlatform.iOS;
+        PlatformInfo.debugIOSVersionOverride = 18;
+        addTearDown(() {
+          debugDefaultTargetPlatformOverride = null;
+          PlatformInfo.debugIsIOSOverride = null;
+          PlatformInfo.debugIOSVersionOverride = null;
+        });
+        final auth = TestAuthGateway(userId: 'owner');
+        addTearDown(auth.close);
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 640);
+        tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+        tester.platformDispatcher.textScaleFactorTestValue = 3.2;
+        await tester.pumpWidget(
+          testApp(
+            TestPreferences(completed: true),
+            auth,
+            exerciseCatalog: repository,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final navigation = find.byType(SegmentedButton<int>);
+        final isIOS = platform == TargetPlatform.iOS;
+        Finder destination(String label) => isIOS
+            ? find
+                  .descendant(
+                    of: find.byType(AdaptiveScaffold),
+                    matching: find.text(label),
+                  )
+                  .last
+            : find.descendant(of: navigation, matching: find.text(label));
+        expect(
+          tester.getCenter(destination('التمرين')).dx,
+          greaterThan(tester.getCenter(destination('المكتبة')).dx),
+        );
+        await tester.tap(destination('المكتبة'));
+        await tester.pumpAndSettle();
+        final catalog = find.byType(ExerciseCatalogPage);
+        final cubit = tester.element(catalog).read<ExerciseCatalogCubit>();
+        expect(MediaQuery.textScalerOf(tester.element(catalog)).scale(10), 32);
+        await tester.enterText(find.byType(TextField), 'bench');
+        await tester.pumpAndSettle();
+
+        for (final size in [
+          const Size(599, 720),
+          const Size(600, 720),
+          const Size(839, 460),
+          const Size(840, 460),
+          const Size(900, 320),
+          const Size(1120, 800),
+          const Size(320, 640),
+        ]) {
+          tester.view.physicalSize = size;
+          await tester.pumpAndSettle();
+          expect(
+            tester.element(catalog).read<ExerciseCatalogCubit>(),
+            same(cubit),
+          );
+          expect(cubit.state.search, 'bench');
+          expect(navigation, isIOS ? findsNothing : findsOneWidget);
+          expect(find.byType(ChoiceChip), findsNothing);
+          final workoutLabel = tester.getRect(destination('التمرين'));
+          final libraryLabel = tester.getRect(destination('المكتبة'));
+          expect(workoutLabel.center.dx, greaterThan(libraryLabel.center.dx));
+          expect(workoutLabel.bottom, greaterThan(size.height / 2));
+          expect(tester.takeException(), isNull);
+        }
+
+        tester.platformDispatcher.localesTestValue = const [Locale('en')];
+        tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+        await tester.pumpAndSettle();
+        expect(
+          tester.getCenter(destination('Workout')).dx,
+          lessThan(tester.getCenter(destination('Library')).dx),
+        );
+        expect(
+          tester.element(catalog).read<ExerciseCatalogCubit>(),
+          same(cubit),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}

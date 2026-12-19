@@ -76,7 +76,7 @@ void main() {
         ('owner', const AccountProfile(bodyWeightKg: 40)),
         ('owner', const AccountProfile(bodyWeightKg: 40)),
       ]);
-      expect(router.routerDelegate.currentConfiguration.uri.path, '/');
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/training');
       expect(page, findsNothing);
     },
   );

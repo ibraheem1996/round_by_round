@@ -615,6 +615,24 @@ abstract class AppLocalizations {
   /// **'Duration and distance'**
   String get trackingDurationDistance;
 
+  /// No description provided for @workoutTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get workoutTab;
+
+  /// No description provided for @historyTab.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get historyTab;
+
+  /// No description provided for @profileTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTab;
+
   /// No description provided for @workoutStartTitle.
   ///
   /// In en, this message translates to:

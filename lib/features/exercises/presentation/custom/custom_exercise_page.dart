@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_typography.dart';
+import '../../../../app/navigation/app_route_guard.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
@@ -30,7 +31,7 @@ class CustomExercisePage extends StatelessWidget {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.goNamed('exercise-catalog');
+              context.go(AppRoutes.exerciseCatalog);
             }
           case CustomExerciseAction.failed:
             ScaffoldMessenger.of(context).showSnackBar(
@@ -316,9 +317,8 @@ class _ExerciseDetails extends StatelessWidget {
             FilledButton.tonal(
               onPressed: busy
                   ? null
-                  : () => context.pushNamed(
-                      'exercise-edit',
-                      pathParameters: {'exerciseId': exercise.exerciseId},
+                  : () => context.push(
+                      AppRoutes.exerciseEdit(exercise.exerciseId),
                     ),
               child: Text(l.customExerciseEdit),
             ),

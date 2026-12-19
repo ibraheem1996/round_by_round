@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:round_by_round/app/workout_start_page.dart';
 import 'package:round_by_round/app/startup/app_startup.dart';
 import 'package:round_by_round/features/account_setup/account_profile.dart';
 import 'package:round_by_round/features/account_setup/presentation/account_setup_page.dart';
@@ -17,7 +18,7 @@ import '../support/test_preferences.dart';
 void main() {
   final checking = find.text('Checking your session…');
   final retry = find.text('Try again');
-  final home = find.text('Round by Round');
+  final home = find.byType(WorkoutStartPage);
 
   setUp(() => mockDeviceOrientation('PortraitUp'));
 
@@ -60,7 +61,10 @@ void main() {
     retryInitialization.complete();
     await tester.pumpAndSettle();
     final router = GoRouter.of(tester.element(home));
-    expect(router.routerDelegate.currentConfiguration.uri, Uri.parse('/'));
+    expect(
+      router.routerDelegate.currentConfiguration.uri,
+      Uri.parse('/training'),
+    );
     expect(gateway.calls, isEmpty);
     expect(preferences.writes, 0);
     expect(find.byType(LoginPage), findsNothing);
@@ -70,7 +74,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       router.routerDelegate.currentConfiguration.uri,
-      Uri.parse('/?workout=456#rounds'),
+      Uri.parse('/training?workout=456#rounds'),
     );
   });
 
@@ -161,14 +165,18 @@ void main() {
       await tester.pumpWidget(testApp(TestPreferences(), gateway));
       await tester.pumpAndSettle();
       final router = GoRouter.of(tester.element(home));
-      unawaited(router.push<void>('/?workout=old-account'));
+      unawaited(router.push<void>('/training/routines/new'));
       await tester.pumpAndSettle();
       expect(router.canPop(), isTrue);
 
       gateway.emitSession('another-user');
       await tester.pumpAndSettle();
-      expect(router.routerDelegate.currentConfiguration.uri, Uri.parse('/'));
-      expect(router.canPop(), isFalse);
+      final nextRouter = GoRouter.of(tester.element(home));
+      expect(
+        nextRouter.routerDelegate.currentConfiguration.uri,
+        Uri.parse('/training'),
+      );
+      expect(nextRouter.canPop(), isFalse);
     },
   );
 
@@ -235,7 +243,10 @@ void main() {
       expect(accounts.saves, [
         ('owner', const AccountProfile(bodyWeightKg: 80)),
       ]);
-      expect(router.routerDelegate.currentConfiguration.uri, Uri.parse('/'));
+      expect(
+        router.routerDelegate.currentConfiguration.uri,
+        Uri.parse('/training'),
+      );
       expect(find.byType(AccountSetupPage), findsNothing);
 
       expect(home, findsOneWidget);

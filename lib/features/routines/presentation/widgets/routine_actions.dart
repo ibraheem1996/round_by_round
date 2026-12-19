@@ -62,6 +62,7 @@ class RoutineActionsMenu extends StatelessWidget {
     final strings = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     return PopupMenuButton<_RoutineAction>(
+      useRootNavigator: true,
       icon: Icon(
         Icons.more_vert,
         size: AppIconSizes.toolbarControl(context),

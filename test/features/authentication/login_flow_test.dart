@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:round_by_round/app/workout_start_page.dart';
 import 'package:round_by_round/features/authentication/auth_gateway.dart';
 import 'package:round_by_round/features/authentication/presentation/login/login_cubit.dart';
 import 'package:round_by_round/features/authentication/presentation/login/login_page.dart';
@@ -38,7 +39,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(login, findsOneWidget);
     expect(router.routerDelegate.currentConfiguration.uri, Uri.parse('/login'));
-    expect(find.text(strings.appName), findsNothing);
+    expect(find.byType(WorkoutStartPage), findsNothing);
     await tester.ensureVisible(apple);
     await tester.tap(apple, warnIfMissed: false);
     await tester.pumpAndSettle();
@@ -70,15 +71,18 @@ void main() {
     expect(find.text(strings.authSigningIn), findsOneWidget);
     gateway.emitSession('google-test-uid');
     await tester.pumpAndSettle();
-    expect(find.text(strings.appName), findsOneWidget);
-    expect(router.routerDelegate.currentConfiguration.uri, Uri.parse('/'));
+    expect(find.byType(WorkoutStartPage), findsOneWidget);
+    expect(
+      router.routerDelegate.currentConfiguration.uri,
+      Uri.parse('/training'),
+    );
     expect(firstLogin.isClosed, isTrue);
 
     router.go('/login');
     await tester.pumpAndSettle();
     expect(login, findsNothing);
 
-    unawaited(router.push<void>('/?workout=456'));
+    unawaited(router.push<void>('/training/routines/new'));
     await tester.pumpAndSettle();
     expect(router.canPop(), isTrue);
 
@@ -87,7 +91,8 @@ void main() {
     final newLogin = tester.element(login).read<LoginCubit>();
     expect(newLogin, isNot(same(firstLogin)));
     expect(newLogin.state, const LoginState.idle());
-    expect(router.canPop(), isFalse);
+    final nextRouter = GoRouter.of(tester.element(login));
+    expect(nextRouter.canPop(), isFalse);
   });
 
   for (final language in ['ar', 'en']) {

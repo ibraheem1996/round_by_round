@@ -295,6 +295,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackingDurationDistance => 'Duration and distance';
 
   @override
+  String get workoutTab => 'Workout';
+
+  @override
+  String get historyTab => 'History';
+
+  @override
+  String get profileTab => 'Profile';
+
+  @override
   String get workoutStartTitle => 'Workout';
 
   @override

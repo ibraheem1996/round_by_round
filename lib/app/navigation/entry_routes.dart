@@ -8,7 +8,6 @@ import '../../features/account_setup/presentation/account_setup_page.dart';
 import '../../features/authentication/presentation/login/login_cubit.dart';
 import '../../features/authentication/presentation/login/login_page.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
-import '../home_page.dart';
 import '../startup/app_entry_cubit.dart';
 import '../startup/app_entry_state.dart';
 import '../startup/startup_page.dart';
@@ -25,10 +24,8 @@ List<GoRoute> buildEntryRoutes({
     ),
     GoRoute(
       path: AppRoutes.home,
-      builder: (context, _) => HomePage(
-        onOpenLibrary: () => context.push(AppRoutes.exerciseCatalog),
-        onOpenTraining: () => context.push(AppRoutes.training),
-      ),
+      redirect: (_, state) =>
+          appRouteRedirect(state.uri, entry.state.destination),
     ),
     GoRoute(
       path: AppRoutes.onboarding,
