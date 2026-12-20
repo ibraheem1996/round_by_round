@@ -4,7 +4,7 @@ import '../../domain/workout_session.dart';
 
 part 'active_workout_state.freezed.dart';
 
-enum WorkoutWrite { start, rename, discard }
+enum WorkoutWrite { start, rename, timer, discard }
 
 @freezed
 abstract class ActiveWorkoutState with _$ActiveWorkoutState {

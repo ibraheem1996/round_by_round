@@ -156,6 +156,9 @@
   "activeWorkoutDefaultName": "تمرين - {date}",
   "activeWorkoutName": "اسم الحصة",
   "activeWorkoutDuration": "الوقت المستمر",
+  "activeWorkoutFinish": "إنهاء",
+  "activeWorkoutPauseTimer": "إيقاف مؤقت التمرين",
+  "activeWorkoutResumeTimer": "استئناف مؤقت التمرين",
   "activeWorkoutEmpty": "لا توجد تمارين بعد",
   "activeWorkoutMinimize": "تصغير الحصة",
   "activeWorkoutDiscard": "تجاهل التمرين",
@@ -166,7 +169,6 @@
   "activeWorkoutDiscardFailed": "تعذر تجاهل الحصة. حاول مجددًا.",
   "activeWorkoutNameRequired": "أدخل اسم الحصة.",
   "activeWorkoutRetry": "إعادة المحاولة",
-  "activeWorkoutDone": "تم",
   "activeWorkoutCancel": "إلغاء",
   "activeWorkoutClose": "إغلاق",
   "@activeWorkoutDefaultName": {

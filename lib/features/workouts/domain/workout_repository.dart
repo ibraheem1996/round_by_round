@@ -15,5 +15,11 @@ abstract interface class WorkoutRepository {
     required String name,
   });
 
+  Future<WorkoutSession> updateTimer({
+    required String uid,
+    required String workoutId,
+    required DateTime timerStartedAt,
+  });
+
   Future<void> discard({required String uid, required String workoutId});
 }

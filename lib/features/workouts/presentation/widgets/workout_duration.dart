@@ -2,10 +2,24 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-class WorkoutDuration extends StatefulWidget {
-  const WorkoutDuration({required this.startedAt, this.style, super.key});
+import '../../domain/workout_session.dart';
 
-  final DateTime startedAt;
+String formatWorkoutDuration(Duration duration) {
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes % 60;
+  final seconds = duration.inSeconds % 60;
+
+  return [
+    if (hours > 0) '${hours}h',
+    if (minutes > 0) '${minutes}min',
+    if (seconds > 0 || duration.inSeconds == 0) '${seconds}s',
+  ].join(' ');
+}
+
+class WorkoutDuration extends StatefulWidget {
+  const WorkoutDuration({required this.session, this.style, super.key});
+
+  final WorkoutSession session;
   final TextStyle? style;
 
   @override
@@ -18,20 +32,20 @@ class _WorkoutDurationState extends State<WorkoutDuration> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (widget.session.isTimerRunning) setState(() {});
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final elapsed = DateTime.now().difference(widget.startedAt);
-    final duration = elapsed.isNegative ? Duration.zero : elapsed;
-    final hours = duration.inHours.toString().padLeft(2, '0');
-    final minutes = (duration.inMinutes % 60).toString().padLeft(2, '0');
-    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+    final elapsed = widget.session.elapsedAt(DateTime.now());
     return Text(
-      '$hours:$minutes:$seconds',
+      formatWorkoutDuration(elapsed),
       textDirection: TextDirection.ltr,
       style: widget.style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
   }
 

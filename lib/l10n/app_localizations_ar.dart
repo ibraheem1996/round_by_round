@@ -550,6 +550,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get activeWorkoutDuration => 'الوقت المستمر';
 
   @override
+  String get activeWorkoutFinish => 'إنهاء';
+
+  @override
+  String get activeWorkoutPauseTimer => 'إيقاف مؤقت التمرين';
+
+  @override
+  String get activeWorkoutResumeTimer => 'استئناف مؤقت التمرين';
+
+  @override
   String get activeWorkoutEmpty => 'لا توجد تمارين بعد';
 
   @override
@@ -578,9 +587,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get activeWorkoutRetry => 'إعادة المحاولة';
-
-  @override
-  String get activeWorkoutDone => 'تم';
 
   @override
   String get activeWorkoutCancel => 'إلغاء';

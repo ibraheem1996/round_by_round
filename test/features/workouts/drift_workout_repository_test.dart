@@ -38,6 +38,7 @@ void main() {
         name: 'Second',
         status: 'active',
         startedAt: 1,
+        timerStartedAt: 1,
         createdAt: 1,
       );
       await expectLater(
@@ -61,6 +62,7 @@ void main() {
               name: 'Completed',
               status: 'completed',
               startedAt: 1,
+              timerStartedAt: 1,
               createdAt: 1,
             ),
           );
@@ -72,13 +74,24 @@ void main() {
       );
       expect(renamed.id, session.id);
       expect(renamed.startedAt, startedAt);
+      final timerStartedAt = startedAt.subtract(const Duration(minutes: 65));
+      final updated = await repository.updateTimer(
+        uid: 'a',
+        workoutId: session.id,
+        timerStartedAt: timerStartedAt,
+      );
+      expect(updated.elapsedAt(startedAt), const Duration(minutes: 65));
+      expect(updated.startedAt, startedAt);
+
       await database.close();
       database = TrainingDatabase(NativeDatabase(file));
       repository = DriftWorkoutRepository(
         WorkoutLocalDataSource(database),
         auth,
       );
-      expect(await repository.findActive('a'), renamed);
+      final restored = await repository.findActive('a');
+      expect(restored, updated);
+      expect(restored?.isTimerRunning, isTrue);
       auth.userId = 'b';
       final other = await repository.start(
         uid: 'b',

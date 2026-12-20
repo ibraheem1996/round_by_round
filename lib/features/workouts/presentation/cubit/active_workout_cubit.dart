@@ -73,10 +73,59 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         name: name,
       );
       if (isClosed) return false;
-      emit(ActiveWorkoutState.ready(session: session));
+      emit(
+        ActiveWorkoutState.ready(
+          session: session.copyWith(
+            pausedDuration: current.session?.pausedDuration,
+          ),
+        ),
+      );
       return true;
     } catch (error, stack) {
       _report(error, stack, 'active_workout_rename');
+      if (!isClosed) emit(current);
+      return false;
+    }
+  }
+
+  Future<bool> updateTimer({
+    required String workoutId,
+    required bool isRunning,
+    Duration? elapsed,
+  }) async {
+    final current = state;
+    if (current is! WorkoutReady || current.writing != null) return false;
+    final session = current.session;
+    if (session == null || session.id != workoutId) return false;
+
+    final now = DateTime.now();
+    final duration = elapsed ?? session.elapsedAt(now);
+    final pausedDuration = isRunning ? null : duration;
+
+    if (elapsed == null && !isRunning) {
+      emit(
+        current.copyWith(session: session.copyWith(pausedDuration: duration)),
+      );
+      return true;
+    }
+
+    final timerStartedAt = now.subtract(duration);
+    emit(current.copyWith(writing: WorkoutWrite.timer));
+    try {
+      final updated = await _repository.updateTimer(
+        uid: uid,
+        workoutId: workoutId,
+        timerStartedAt: timerStartedAt,
+      );
+      if (isClosed) return false;
+      emit(
+        ActiveWorkoutState.ready(
+          session: updated.copyWith(pausedDuration: pausedDuration),
+        ),
+      );
+      return true;
+    } catch (error, stack) {
+      _report(error, stack, 'active_workout_timer');
       if (!isClosed) emit(current);
       return false;
     }

@@ -543,6 +543,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeWorkoutDuration => 'Elapsed time';
 
   @override
+  String get activeWorkoutFinish => 'Finish';
+
+  @override
+  String get activeWorkoutPauseTimer => 'Pause workout timer';
+
+  @override
+  String get activeWorkoutResumeTimer => 'Resume workout timer';
+
+  @override
   String get activeWorkoutEmpty => 'No exercises yet';
 
   @override
@@ -575,9 +584,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activeWorkoutRetry => 'Retry';
-
-  @override
-  String get activeWorkoutDone => 'Done';
 
   @override
   String get activeWorkoutCancel => 'Cancel';

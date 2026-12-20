@@ -2067,6 +2067,17 @@ class $WorkoutSessionsTable extends WorkoutSessions
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _timerStartedAtMeta = const VerificationMeta(
+    'timerStartedAt',
+  );
+  @override
+  late final GeneratedColumn<int> timerStartedAt = GeneratedColumn<int>(
+    'timer_started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _finishedAtMeta = const VerificationMeta(
     'finishedAt',
   );
@@ -2107,6 +2118,7 @@ class $WorkoutSessionsTable extends WorkoutSessions
     name,
     status,
     startedAt,
+    timerStartedAt,
     finishedAt,
     createdAt,
     deletedAt,
@@ -2160,6 +2172,17 @@ class $WorkoutSessionsTable extends WorkoutSessions
     } else if (isInserting) {
       context.missing(_startedAtMeta);
     }
+    if (data.containsKey('timer_started_at')) {
+      context.handle(
+        _timerStartedAtMeta,
+        timerStartedAt.isAcceptableOrUnknown(
+          data['timer_started_at']!,
+          _timerStartedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_timerStartedAtMeta);
+    }
     if (data.containsKey('finished_at')) {
       context.handle(
         _finishedAtMeta,
@@ -2209,6 +2232,10 @@ class $WorkoutSessionsTable extends WorkoutSessions
         DriftSqlType.int,
         data['${effectivePrefix}started_at'],
       )!,
+      timerStartedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}timer_started_at'],
+      )!,
       finishedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}finished_at'],
@@ -2237,6 +2264,7 @@ class StoredWorkoutSession extends DataClass
   final String name;
   final String status;
   final int startedAt;
+  final int timerStartedAt;
   final int? finishedAt;
   final int createdAt;
   final int? deletedAt;
@@ -2246,6 +2274,7 @@ class StoredWorkoutSession extends DataClass
     required this.name,
     required this.status,
     required this.startedAt,
+    required this.timerStartedAt,
     this.finishedAt,
     required this.createdAt,
     this.deletedAt,
@@ -2258,6 +2287,7 @@ class StoredWorkoutSession extends DataClass
     map['name'] = Variable<String>(name);
     map['status'] = Variable<String>(status);
     map['started_at'] = Variable<int>(startedAt);
+    map['timer_started_at'] = Variable<int>(timerStartedAt);
     if (!nullToAbsent || finishedAt != null) {
       map['finished_at'] = Variable<int>(finishedAt);
     }
@@ -2275,6 +2305,7 @@ class StoredWorkoutSession extends DataClass
       name: Value(name),
       status: Value(status),
       startedAt: Value(startedAt),
+      timerStartedAt: Value(timerStartedAt),
       finishedAt: finishedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(finishedAt),
@@ -2296,6 +2327,7 @@ class StoredWorkoutSession extends DataClass
       name: serializer.fromJson<String>(json['name']),
       status: serializer.fromJson<String>(json['status']),
       startedAt: serializer.fromJson<int>(json['startedAt']),
+      timerStartedAt: serializer.fromJson<int>(json['timerStartedAt']),
       finishedAt: serializer.fromJson<int?>(json['finishedAt']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
@@ -2310,6 +2342,7 @@ class StoredWorkoutSession extends DataClass
       'name': serializer.toJson<String>(name),
       'status': serializer.toJson<String>(status),
       'startedAt': serializer.toJson<int>(startedAt),
+      'timerStartedAt': serializer.toJson<int>(timerStartedAt),
       'finishedAt': serializer.toJson<int?>(finishedAt),
       'createdAt': serializer.toJson<int>(createdAt),
       'deletedAt': serializer.toJson<int?>(deletedAt),
@@ -2322,6 +2355,7 @@ class StoredWorkoutSession extends DataClass
     String? name,
     String? status,
     int? startedAt,
+    int? timerStartedAt,
     Value<int?> finishedAt = const Value.absent(),
     int? createdAt,
     Value<int?> deletedAt = const Value.absent(),
@@ -2331,6 +2365,7 @@ class StoredWorkoutSession extends DataClass
     name: name ?? this.name,
     status: status ?? this.status,
     startedAt: startedAt ?? this.startedAt,
+    timerStartedAt: timerStartedAt ?? this.timerStartedAt,
     finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
     createdAt: createdAt ?? this.createdAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -2342,6 +2377,9 @@ class StoredWorkoutSession extends DataClass
       name: data.name.present ? data.name.value : this.name,
       status: data.status.present ? data.status.value : this.status,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      timerStartedAt: data.timerStartedAt.present
+          ? data.timerStartedAt.value
+          : this.timerStartedAt,
       finishedAt: data.finishedAt.present
           ? data.finishedAt.value
           : this.finishedAt,
@@ -2358,6 +2396,7 @@ class StoredWorkoutSession extends DataClass
           ..write('name: $name, ')
           ..write('status: $status, ')
           ..write('startedAt: $startedAt, ')
+          ..write('timerStartedAt: $timerStartedAt, ')
           ..write('finishedAt: $finishedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('deletedAt: $deletedAt')
@@ -2372,6 +2411,7 @@ class StoredWorkoutSession extends DataClass
     name,
     status,
     startedAt,
+    timerStartedAt,
     finishedAt,
     createdAt,
     deletedAt,
@@ -2385,6 +2425,7 @@ class StoredWorkoutSession extends DataClass
           other.name == this.name &&
           other.status == this.status &&
           other.startedAt == this.startedAt &&
+          other.timerStartedAt == this.timerStartedAt &&
           other.finishedAt == this.finishedAt &&
           other.createdAt == this.createdAt &&
           other.deletedAt == this.deletedAt);
@@ -2396,6 +2437,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
   final Value<String> name;
   final Value<String> status;
   final Value<int> startedAt;
+  final Value<int> timerStartedAt;
   final Value<int?> finishedAt;
   final Value<int> createdAt;
   final Value<int?> deletedAt;
@@ -2406,6 +2448,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
     this.name = const Value.absent(),
     this.status = const Value.absent(),
     this.startedAt = const Value.absent(),
+    this.timerStartedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -2417,6 +2460,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
     required String name,
     required String status,
     required int startedAt,
+    required int timerStartedAt,
     this.finishedAt = const Value.absent(),
     required int createdAt,
     this.deletedAt = const Value.absent(),
@@ -2426,6 +2470,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
        name = Value(name),
        status = Value(status),
        startedAt = Value(startedAt),
+       timerStartedAt = Value(timerStartedAt),
        createdAt = Value(createdAt);
   static Insertable<StoredWorkoutSession> custom({
     Expression<String>? uid,
@@ -2433,6 +2478,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
     Expression<String>? name,
     Expression<String>? status,
     Expression<int>? startedAt,
+    Expression<int>? timerStartedAt,
     Expression<int>? finishedAt,
     Expression<int>? createdAt,
     Expression<int>? deletedAt,
@@ -2444,6 +2490,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
       if (name != null) 'name': name,
       if (status != null) 'status': status,
       if (startedAt != null) 'started_at': startedAt,
+      if (timerStartedAt != null) 'timer_started_at': timerStartedAt,
       if (finishedAt != null) 'finished_at': finishedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -2457,6 +2504,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
     Value<String>? name,
     Value<String>? status,
     Value<int>? startedAt,
+    Value<int>? timerStartedAt,
     Value<int?>? finishedAt,
     Value<int>? createdAt,
     Value<int?>? deletedAt,
@@ -2468,6 +2516,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
       name: name ?? this.name,
       status: status ?? this.status,
       startedAt: startedAt ?? this.startedAt,
+      timerStartedAt: timerStartedAt ?? this.timerStartedAt,
       finishedAt: finishedAt ?? this.finishedAt,
       createdAt: createdAt ?? this.createdAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -2493,6 +2542,9 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
     if (startedAt.present) {
       map['started_at'] = Variable<int>(startedAt.value);
     }
+    if (timerStartedAt.present) {
+      map['timer_started_at'] = Variable<int>(timerStartedAt.value);
+    }
     if (finishedAt.present) {
       map['finished_at'] = Variable<int>(finishedAt.value);
     }
@@ -2516,6 +2568,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
           ..write('name: $name, ')
           ..write('status: $status, ')
           ..write('startedAt: $startedAt, ')
+          ..write('timerStartedAt: $timerStartedAt, ')
           ..write('finishedAt: $finishedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -3730,6 +3783,7 @@ typedef $$WorkoutSessionsTableCreateCompanionBuilder =
       required String name,
       required String status,
       required int startedAt,
+      required int timerStartedAt,
       Value<int?> finishedAt,
       required int createdAt,
       Value<int?> deletedAt,
@@ -3742,6 +3796,7 @@ typedef $$WorkoutSessionsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String> status,
       Value<int> startedAt,
+      Value<int> timerStartedAt,
       Value<int?> finishedAt,
       Value<int> createdAt,
       Value<int?> deletedAt,
@@ -3779,6 +3834,11 @@ class $$WorkoutSessionsTableFilterComposer
 
   ColumnFilters<int> get startedAt => $composableBuilder(
     column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get timerStartedAt => $composableBuilder(
+    column: $table.timerStartedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3832,6 +3892,11 @@ class $$WorkoutSessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get timerStartedAt => $composableBuilder(
+    column: $table.timerStartedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
     builder: (column) => ColumnOrderings(column),
@@ -3871,6 +3936,11 @@ class $$WorkoutSessionsTableAnnotationComposer
 
   GeneratedColumn<int> get startedAt =>
       $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get timerStartedAt => $composableBuilder(
+    column: $table.timerStartedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
@@ -3926,6 +3996,7 @@ class $$WorkoutSessionsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> startedAt = const Value.absent(),
+                Value<int> timerStartedAt = const Value.absent(),
                 Value<int?> finishedAt = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
@@ -3936,6 +4007,7 @@ class $$WorkoutSessionsTableTableManager
                 name: name,
                 status: status,
                 startedAt: startedAt,
+                timerStartedAt: timerStartedAt,
                 finishedAt: finishedAt,
                 createdAt: createdAt,
                 deletedAt: deletedAt,
@@ -3948,6 +4020,7 @@ class $$WorkoutSessionsTableTableManager
                 required String name,
                 required String status,
                 required int startedAt,
+                required int timerStartedAt,
                 Value<int?> finishedAt = const Value.absent(),
                 required int createdAt,
                 Value<int?> deletedAt = const Value.absent(),
@@ -3958,6 +4031,7 @@ class $$WorkoutSessionsTableTableManager
                 name: name,
                 status: status,
                 startedAt: startedAt,
+                timerStartedAt: timerStartedAt,
                 finishedAt: finishedAt,
                 createdAt: createdAt,
                 deletedAt: deletedAt,

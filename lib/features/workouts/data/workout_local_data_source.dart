@@ -52,6 +52,7 @@ class WorkoutLocalDataSource {
                 status: session.status.name,
                 startedAt: startedAt,
                 createdAt: startedAt,
+                timerStartedAt: startedAt,
               ),
             );
       } on SqliteException catch (error) {
@@ -78,6 +79,27 @@ class WorkoutLocalDataSource {
         ..where((table) => _activeFor(table, uid) & table.id.equals(workoutId));
       final updated = await update.writeReturning(
         WorkoutSessionsCompanion(name: Value(name)),
+      );
+      requireActiveUser();
+      if (updated.length != 1) throw StateError('Active workout changed');
+      return _toSession(updated.single);
+    });
+  }
+
+  Future<WorkoutSession> updateTimer({
+    required String uid,
+    required String workoutId,
+    required DateTime timerStartedAt,
+    required void Function() requireActiveUser,
+  }) {
+    return _database.transaction(() async {
+      requireActiveUser();
+      final update = _database.update(_database.workoutSessions)
+        ..where((table) => _activeFor(table, uid) & table.id.equals(workoutId));
+      final updated = await update.writeReturning(
+        WorkoutSessionsCompanion(
+          timerStartedAt: Value(timerStartedAt.microsecondsSinceEpoch),
+        ),
       );
       requireActiveUser();
       if (updated.length != 1) throw StateError('Active workout changed');
@@ -112,6 +134,9 @@ class WorkoutLocalDataSource {
       name: storedWorkout.name,
       status: WorkoutStatus.values.byName(storedWorkout.status),
       startedAt: DateTime.fromMicrosecondsSinceEpoch(storedWorkout.startedAt),
+      timerStartedAt: DateTime.fromMicrosecondsSinceEpoch(
+        storedWorkout.timerStartedAt,
+      ),
     );
   }
 }

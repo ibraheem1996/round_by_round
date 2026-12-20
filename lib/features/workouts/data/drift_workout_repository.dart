@@ -43,6 +43,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
       name: trimmedName,
       status: WorkoutStatus.active,
       startedAt: startedAt,
+      timerStartedAt: startedAt,
     );
     return _local.start(
       uid: uid,
@@ -63,6 +64,22 @@ class DriftWorkoutRepository implements WorkoutRepository {
       uid: uid,
       workoutId: workoutId,
       name: trimmedName,
+      requireActiveUser: () => _requireActiveUser(uid),
+    );
+  }
+
+  @override
+  Future<WorkoutSession> updateTimer({
+    required String uid,
+    required String workoutId,
+    required DateTime timerStartedAt,
+  }) {
+    _requireActiveUser(uid);
+
+    return _local.updateTimer(
+      uid: uid,
+      workoutId: workoutId,
+      timerStartedAt: timerStartedAt,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }

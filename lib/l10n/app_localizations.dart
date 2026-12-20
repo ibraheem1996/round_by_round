@@ -1029,6 +1029,24 @@ abstract class AppLocalizations {
   /// **'Elapsed time'**
   String get activeWorkoutDuration;
 
+  /// No description provided for @activeWorkoutFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get activeWorkoutFinish;
+
+  /// No description provided for @activeWorkoutPauseTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause workout timer'**
+  String get activeWorkoutPauseTimer;
+
+  /// No description provided for @activeWorkoutResumeTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume workout timer'**
+  String get activeWorkoutResumeTimer;
+
   /// No description provided for @activeWorkoutEmpty.
   ///
   /// In en, this message translates to:
@@ -1088,12 +1106,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get activeWorkoutRetry;
-
-  /// No description provided for @activeWorkoutDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get activeWorkoutDone;
 
   /// No description provided for @activeWorkoutCancel.
   ///

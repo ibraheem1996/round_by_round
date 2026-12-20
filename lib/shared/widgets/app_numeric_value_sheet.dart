@@ -110,7 +110,6 @@ class _AppNumericValueSheetState extends State<AppNumericValueSheet> {
             visibleItemCount: constraints.maxHeight < 310 ? 3 : 5,
             itemCount: _wheelValues.length,
             enableSound: false,
-            changeReportingBehavior: ChangeReportingBehavior.onScrollEnd,
             onSelectedItemChanged: (index) => _changeValue(_wheelValues[index]),
             itemBuilder: (context, index) {
               final value = _wheelValues[index];
@@ -354,7 +353,6 @@ class _AppDurationValueSheetState extends State<AppDurationValueSheet> {
             visibleItemCount: visibleItemCount,
             itemCount: values.length,
             enableSound: false,
-            changeReportingBehavior: ChangeReportingBehavior.onScrollEnd,
             onSelectedItemChanged: (index) => onChanged(values[index]),
             itemBuilder: (context, index) {
               final value = values[index];

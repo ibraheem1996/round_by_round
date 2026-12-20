@@ -4,6 +4,7 @@ import 'package:round_by_round/features/workouts/domain/workout_session.dart';
 class TestWorkoutRepository implements WorkoutRepository {
   final sessions = <String, WorkoutSession>{};
   int reads = 0;
+  int renameCalls = 0;
   bool failRename = false;
 
   @override
@@ -24,6 +25,7 @@ class TestWorkoutRepository implements WorkoutRepository {
       id: 'workout_test',
       name: name,
       startedAt: startedAt,
+      timerStartedAt: startedAt,
       status: WorkoutStatus.active,
     );
     sessions[uid] = session;
@@ -36,8 +38,20 @@ class TestWorkoutRepository implements WorkoutRepository {
     required String workoutId,
     required String name,
   }) async {
+    renameCalls++;
     if (failRename) throw StateError('Rename failed');
     final session = sessions[uid]!.copyWith(name: name);
+    sessions[uid] = session;
+    return session;
+  }
+
+  @override
+  Future<WorkoutSession> updateTimer({
+    required String uid,
+    required String workoutId,
+    required DateTime timerStartedAt,
+  }) async {
+    final session = sessions[uid]!.copyWith(timerStartedAt: timerStartedAt);
     sessions[uid] = session;
     return session;
   }

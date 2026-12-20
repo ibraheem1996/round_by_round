@@ -1,5 +1,6 @@
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTabBar;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +17,7 @@ import 'package:round_by_round/features/profile/presentation/profile_page.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_list_cubit.dart';
 import 'package:round_by_round/features/workouts/presentation/active_workout_page.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/mini_workout_bar.dart';
+import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
 import 'package:round_by_round/shared/design_system/app_radius.dart';
 
 import '../support/mock_device_orientation.dart';
@@ -56,6 +58,15 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byType(MiniWorkoutBar), findsOneWidget);
+    tester.platformDispatcher.textScaleFactorTestValue = 3.2;
+    await tester.pumpAndSettle();
+    expect(
+      MediaQuery.textScalerOf(tester.element(find.byType(MiniWorkoutBar)))
+          .scale(10),
+      20,
+    );
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await tester.pumpAndSettle();
     router.push(AppRoutes.routineCreate);
     await tester.pumpAndSettle();
     expect(find.byType(MiniWorkoutBar), findsNothing);
@@ -64,16 +75,67 @@ void main() {
     await tester.tap(find.text('Saved workout'));
     await tester.pumpAndSettle();
     expect(find.byType(ActiveWorkoutPage), findsOneWidget);
-    workouts.failRename = true;
-    await tester.enterText(find.byType(TextField), 'Renamed');
-    await tester.tap(find.text('Done'));
+    final nameField = find.byType(TextField);
+    await tester.enterText(nameField, 'Saved workout ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
+    expect(workouts.renameCalls, 0);
+
+    workouts.failRename = true;
+    await tester.enterText(nameField, 'Renamed');
+    await tester.pumpAndSettle();
+    expect(workouts.renameCalls, 0);
+    await tester.tap(find.text('No exercises yet'));
+    await tester.pumpAndSettle();
+    expect(workouts.renameCalls, 1);
     expect(workouts.sessions['account-a']?.name, 'Saved workout');
     expect(find.text('Could not save the workout. Try again.'), findsOneWidget);
     workouts.failRename = false;
-    await tester.tap(find.text('Done'));
+    await tester.tap(nameField);
     await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(workouts.renameCalls, 2);
     expect(workouts.sessions['account-a']?.name, 'Renamed');
+    await tester.tap(find.byTooltip('Elapsed time'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppWheelPicker), findsNothing);
+
+    await tester.tap(find.byTooltip('Elapsed time'));
+    await tester.pumpAndSettle();
+    final wheel = tester.widget<AppWheelPicker>(find.byType(AppWheelPicker));
+    expect(wheel.itemCount, 241);
+    wheel.controller.jumpToItem(65);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(AppWheelPicker),
+        matching: find.text('1h 5min'),
+      ),
+      findsOneWidget,
+    );
+    final savedTimer = workouts.sessions['account-a']!;
+    expect(savedTimer.elapsedAt(DateTime.now()).inMinutes, 65);
+    expect(find.byType(AppWheelPicker), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Pause workout timer'));
+    await tester.tap(find.text('Pause workout timer'));
+    await tester.pumpAndSettle();
+    expect(workouts.sessions['account-a'], savedTimer);
+    expect(find.text('Resume workout timer'), findsOneWidget);
+    expect(find.byType(AppWheelPicker), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Resume workout timer'));
+    await tester.tap(find.text('Resume workout timer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pause workout timer'), findsOneWidget);
+    expect(find.byType(AppWheelPicker), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppWheelPicker), findsNothing);
+
     await tester.tap(find.text('Discard workout'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Discard workout').last);
@@ -382,7 +444,7 @@ void main() {
         Finder destination(String label) => isIOS
             ? find
                   .descendant(
-                    of: find.byType(AdaptiveScaffold),
+                    of: find.byType(CupertinoTabBar),
                     matching: find.text(label),
                   )
                   .last
@@ -396,6 +458,11 @@ void main() {
         final catalog = find.byType(ExerciseCatalogPage);
         final cubit = tester.element(catalog).read<ExerciseCatalogCubit>();
         expect(MediaQuery.textScalerOf(tester.element(catalog)).scale(10), 32);
+        expect(
+          MediaQuery.textScalerOf(tester.element(destination('المكتبة')))
+              .scale(10),
+          20,
+        );
         await tester.enterText(find.byType(TextField), 'bench');
         await tester.pumpAndSettle();
 

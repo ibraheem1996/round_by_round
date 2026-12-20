@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_typography.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/design_system/app_icon_sizes.dart';
 import '../../../shared/design_system/app_spacing.dart';
 import '../../../shared/design_system/app_text_scale_limits.dart';
+import '../../../shared/widgets/app_bottom_sheet.dart';
 import '../../../shared/widgets/app_page_frame.dart';
 import '../../../shared/widgets/app_toolbar_title.dart';
 import '../domain/workout_session.dart';
@@ -14,6 +14,8 @@ import 'cubit/active_workout_cubit.dart';
 import 'cubit/active_workout_state.dart';
 import 'discard_workout.dart';
 import 'widgets/workout_duration.dart';
+import 'widgets/workout_name_field.dart';
+import 'widgets/workout_timer_sheet.dart';
 
 class ActiveWorkoutPage extends StatelessWidget {
   const ActiveWorkoutPage({required this.onClose, super.key});
@@ -25,6 +27,8 @@ class ActiveWorkoutPage extends StatelessWidget {
     final strings = AppLocalizations.of(context)!;
     final state = context.watch<ActiveWorkoutCubit>().state;
     final session = state is WorkoutReady ? state.session : null;
+    final isWriting = state is WorkoutReady && state.writing != null;
+    final colors = Theme.of(context).colorScheme;
     return BlocListener<ActiveWorkoutCubit, ActiveWorkoutState>(
       listenWhen: (_, current) =>
           current is WorkoutReady && current.session == null,
@@ -44,7 +48,56 @@ class ActiveWorkoutPage extends StatelessWidget {
               size: AdaptiveButtonSize.medium,
             ),
           ),
-          title: AppToolbarTitle(strings.activeWorkoutTitle),
+          title: session == null
+              ? AppToolbarTitle(strings.activeWorkoutTitle)
+              : MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: AppTextScaleLimits.toolbar,
+                  child: Tooltip(
+                    message: strings.activeWorkoutDuration,
+                    child: TextButton(
+                      onPressed: isWriting
+                          ? null
+                          : () => AppBottomSheet.show<void>(
+                              context: context,
+                              builder: (_) =>
+                                  WorkoutTimerSheet(session: session),
+                            ),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.compactItemGap,
+                        ),
+                      ),
+                      child: WorkoutDuration(
+                        session: session,
+                        style: context.appTypography.buttonLabel.copyWith(
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+          actions: [
+            if (session != null)
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: AppTextScaleLimits.toolbar,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    end: AppSpacing.relatedItemGap,
+                  ),
+                  child: SizedBox(
+                    width: 80,
+                    child: AdaptiveButton(
+                      onPressed: () {},
+                      enabled: true,
+                      label: strings.activeWorkoutFinish,
+                      color: colors.primary,
+                      style: AdaptiveButtonStyle.prominentGlass,
+                      size: AdaptiveButtonSize.medium,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
         body: AppPageFrame(
           maxContentWidth: 840,
@@ -65,9 +118,8 @@ class ActiveWorkoutPage extends StatelessWidget {
               ),
             ),
             WorkoutReady() when session != null => _WorkoutContent(
-              key: ValueKey(session.id),
               session: session,
-              isWriting: state.writing != null,
+              isWriting: isWriting,
             ),
             _ => Center(
               child: TextButton(
@@ -82,47 +134,11 @@ class ActiveWorkoutPage extends StatelessWidget {
   }
 }
 
-class _WorkoutContent extends StatefulWidget {
-  const _WorkoutContent({
-    required this.session,
-    required this.isWriting,
-    super.key,
-  });
+class _WorkoutContent extends StatelessWidget {
+  const _WorkoutContent({required this.session, required this.isWriting});
 
   final WorkoutSession session;
   final bool isWriting;
-
-  @override
-  State<_WorkoutContent> createState() => _WorkoutContentState();
-}
-
-class _WorkoutContentState extends State<_WorkoutContent> {
-  late final TextEditingController _name;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _name = TextEditingController(text: widget.session.name);
-  }
-
-  Future<void> _saveName() async {
-    if (widget.isWriting) return;
-    final strings = AppLocalizations.of(context)!;
-    final name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = strings.activeWorkoutNameRequired);
-      return;
-    }
-    final cubit = context.read<ActiveWorkoutCubit>();
-    final saved = await cubit.rename(workoutId: widget.session.id, name: name);
-    if (!mounted || cubit.isClosed) return;
-    setState(() {
-      _error = saved ? null : strings.activeWorkoutSaveFailed;
-      if (saved) _name.text = name;
-    });
-    if (saved) FocusScope.of(context).unfocus();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,64 +146,10 @@ class _WorkoutContentState extends State<_WorkoutContent> {
     final colors = Theme.of(context).colorScheme;
     return ListView(
       children: [
-        MediaQuery.withClampedTextScaling(
-          maxScaleFactor: AppTextScaleLimits.textField,
-          child: TextField(
-            controller: _name,
-            maxLines: null,
-            keyboardType: TextInputType.text,
-            enabled: !widget.isWriting,
-            style: context.appTypography.routeHeaderTitle,
-            decoration: InputDecoration(
-              labelText: strings.activeWorkoutName,
-              errorText: _error,
-              errorMaxLines: 3,
-            ),
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _saveName(),
-          ),
-        ),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: AppSpacing.relatedItemGap,
-          children: [
-            TextButton(
-              onPressed: widget.isWriting
-                  ? null
-                  : () {
-                      setState(() {
-                        _name.text = widget.session.name;
-                        _error = null;
-                      });
-                      FocusScope.of(context).unfocus();
-                    },
-              child: Text(strings.activeWorkoutCancel),
-            ),
-            FilledButton(
-              onPressed: widget.isWriting ? null : _saveName,
-              child: Text(strings.activeWorkoutDone),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sectionGap),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.sectionGap),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.timer_outlined,
-                  color: colors.primary,
-                  size: AppIconSizes.toolbarControl(context),
-                ),
-                Text(strings.activeWorkoutDuration),
-                WorkoutDuration(
-                  startedAt: widget.session.startedAt,
-                  style: context.appTypography.routeHeaderTitle,
-                ),
-              ],
-            ),
-          ),
+        WorkoutNameField(
+          key: ValueKey(session.id),
+          session: session,
+          isWriting: isWriting,
         ),
         const SizedBox(height: AppSpacing.sectionGap),
         Text(
@@ -197,22 +159,16 @@ class _WorkoutContentState extends State<_WorkoutContent> {
         ),
         const SizedBox(height: AppSpacing.sectionGap),
         TextButton(
-          onPressed: widget.isWriting
+          onPressed: isWriting
               ? null
               : () => confirmDiscardWorkout(
                   context: context,
-                  workoutId: widget.session.id,
+                  workoutId: session.id,
                 ),
           style: TextButton.styleFrom(foregroundColor: colors.error),
           child: Text(strings.activeWorkoutDiscard),
         ),
       ],
     );
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
   }
 }

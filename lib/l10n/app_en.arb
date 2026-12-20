@@ -213,6 +213,9 @@
   "activeWorkoutDefaultName": "Workout - {date}",
   "activeWorkoutName": "Workout name",
   "activeWorkoutDuration": "Elapsed time",
+  "activeWorkoutFinish": "Finish",
+  "activeWorkoutPauseTimer": "Pause workout timer",
+  "activeWorkoutResumeTimer": "Resume workout timer",
   "activeWorkoutEmpty": "No exercises yet",
   "activeWorkoutMinimize": "Minimize workout",
   "activeWorkoutDiscard": "Discard workout",
@@ -223,7 +226,6 @@
   "activeWorkoutDiscardFailed": "Could not discard the workout. Try again.",
   "activeWorkoutNameRequired": "Enter a workout name.",
   "activeWorkoutRetry": "Retry",
-  "activeWorkoutDone": "Done",
   "activeWorkoutCancel": "Cancel",
   "activeWorkoutClose": "Close",
   "@activeWorkoutDefaultName": {

@@ -11,6 +11,7 @@ class WorkoutSessions extends Table {
   TextColumn get name => text()();
   TextColumn get status => text()();
   IntColumn get startedAt => integer()();
+  IntColumn get timerStartedAt => integer()();
   IntColumn get finishedAt => integer().nullable()();
   IntColumn get createdAt => integer()();
   IntColumn get deletedAt => integer().nullable()();
