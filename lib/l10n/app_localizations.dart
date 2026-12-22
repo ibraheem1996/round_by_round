@@ -1005,6 +1005,48 @@ abstract class AppLocalizations {
   /// **'Track your exercises freely.'**
   String get workoutEmptyDescription;
 
+  /// No description provided for @activeWorkoutAddExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exercise'**
+  String get activeWorkoutAddExercise;
+
+  /// No description provided for @activeWorkoutReplaceExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace exercise'**
+  String get activeWorkoutReplaceExercise;
+
+  /// No description provided for @activeWorkoutRemoveExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove exercise'**
+  String get activeWorkoutRemoveExercise;
+
+  /// No description provided for @activeWorkoutReorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder exercises'**
+  String get activeWorkoutReorder;
+
+  /// No description provided for @activeWorkoutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get activeWorkoutDone;
+
+  /// No description provided for @activeWorkoutPerformanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance note'**
+  String get activeWorkoutPerformanceNote;
+
+  /// No description provided for @activeWorkoutAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get activeWorkoutAddNote;
+
   /// No description provided for @activeWorkoutTitle.
   ///
   /// In en, this message translates to:

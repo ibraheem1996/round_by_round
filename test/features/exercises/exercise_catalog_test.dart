@@ -18,6 +18,10 @@ void main() {
     final source = jsonDecode(asset.readAsStringSync()) as Map;
     final rows = (source['exercises'] as List).cast<Map>();
     expect(catalog, hasLength(210));
+    expect(
+      catalog.map((exercise) => exercise.primaryMuscle),
+      rows.map((definition) => definition['primaryMuscle']),
+    );
     expect(catalog.map((e) => e.exerciseId), rows.map((e) => e['exerciseId']));
     expect(catalog.map((e) => e.exerciseId).toSet(), hasLength(210));
     expect(

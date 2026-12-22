@@ -167,15 +167,6 @@ extension GetItInjectableX on _i174.GetIt {
         customExercises: gh<_i279.CustomExerciseRepository>(),
       ),
     );
-    gh.lazySingleton<_i785.WorkoutRepository>(
-      () => _i688.DriftWorkoutRepository(
-        gh<_i124.WorkoutLocalDataSource>(),
-        gh<_i401.AuthGateway>(),
-      ),
-    );
-    gh.factoryParam<_i405.ActiveWorkoutCubit, String, dynamic>(
-      (uid, _) => _i405.ActiveWorkoutCubit(gh<_i785.WorkoutRepository>(), uid),
-    );
     gh.factoryParam<_i601.RoutineEditorCubit, String, String?>(
       (_uid, routineId) => _i601.RoutineEditorCubit(
         gh<_i176.RoutineRepository>(),
@@ -185,6 +176,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factoryParam<_i961.RoutineListCubit, String, dynamic>(
       (_uid, _) => _i961.RoutineListCubit(gh<_i176.RoutineRepository>(), _uid),
+    );
+    gh.lazySingleton<_i785.WorkoutRepository>(
+      () => _i688.DriftWorkoutRepository(
+        local: gh<_i124.WorkoutLocalDataSource>(),
+        auth: gh<_i401.AuthGateway>(),
+        definitions: gh<_i1018.ExerciseDefinitionReader>(),
+      ),
     );
     gh.factoryParam<_i925.RoutineDetailsCubit, String, String>(
       (_uid, _routineId) => _i925.RoutineDetailsCubit(
@@ -203,6 +201,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i279.CustomExerciseRepository>(),
         uid,
       ),
+    );
+    gh.factoryParam<_i405.ActiveWorkoutCubit, String, dynamic>(
+      (uid, _) => _i405.ActiveWorkoutCubit(gh<_i785.WorkoutRepository>(), uid),
     );
     return this;
   }

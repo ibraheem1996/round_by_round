@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../features/routines/presentation/cubit/routine_editor_state.dart';
 import '../../features/workouts/presentation/active_workout_page.dart';
 import 'app_route_guard.dart';
-import 'app_vertical_transition_page.dart';
 import 'training_route_pages.dart';
 
 GoRoute buildTrainingRoute({
@@ -29,6 +28,14 @@ GoRoute buildTrainingRoute({
         pageBuilder: (context, state) => CustomTransitionPage<void>(
           key: state.pageKey,
           child: ActiveWorkoutPage(
+            onPickExercise: ({required isReplacing}) =>
+                context.push<List<String>>(
+                  AppRoutes.exercisePicker,
+                  extra: (
+                    excludedExerciseIds: <String>{},
+                    isReplacing: isReplacing,
+                  ),
+                ),
             onClose: () {
               if (context.canPop()) {
                 context.pop();

@@ -11,6 +11,7 @@ import 'tables/pending_changes.dart';
 import 'tables/routine_exercises.dart';
 import 'tables/routines.dart';
 import 'tables/sync_metadata.dart';
+import 'tables/workout_session_exercises.dart';
 import 'tables/workout_sessions.dart';
 
 part 'training_database.g.dart';
@@ -25,6 +26,7 @@ part 'training_database.g.dart';
     Routines,
     RoutineExercises,
     WorkoutSessions,
+    WorkoutSessionExercises,
   ],
 )
 final class TrainingDatabase extends _$TrainingDatabase {
@@ -35,6 +37,11 @@ final class TrainingDatabase extends _$TrainingDatabase {
 
   @override
   int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
+  );
 
   @override
   @disposeMethod

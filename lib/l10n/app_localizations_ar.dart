@@ -536,6 +536,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workoutEmptyDescription => 'سجّل تمارينك بحرية دون روتين مسبق.';
 
   @override
+  String get activeWorkoutAddExercise => 'إضافة تمرين';
+
+  @override
+  String get activeWorkoutReplaceExercise => 'استبدال التمرين';
+
+  @override
+  String get activeWorkoutRemoveExercise => 'حذف التمرين';
+
+  @override
+  String get activeWorkoutReorder => 'إعادة ترتيب التمارين';
+
+  @override
+  String get activeWorkoutDone => 'تم';
+
+  @override
+  String get activeWorkoutPerformanceNote => 'ملاحظة الأداء';
+
+  @override
+  String get activeWorkoutAddNote => 'إضافة ملاحظة';
+
+  @override
   String get activeWorkoutTitle => 'الحصة النشطة';
 
   @override

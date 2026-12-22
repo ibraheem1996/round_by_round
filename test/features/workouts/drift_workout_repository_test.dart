@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -8,8 +9,16 @@ import 'package:round_by_round/features/workouts/data/drift_workout_repository.d
 import 'package:round_by_round/features/workouts/data/workout_local_data_source.dart';
 
 import '../../support/test_auth_gateway.dart';
+import '../../support/test_custom_exercise_repository.dart';
+
+import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
+import 'package:round_by_round/features/exercises/exercise_definition_reader.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_catalog_repository.dart';
+import 'package:round_by_round/features/workouts/presentation/cubit/active_workout_cubit.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test(
     'persists one active workout per account without outbox entries',
     () async {
@@ -18,11 +27,16 @@ void main() {
       final file = File('${folder.path}/training.sqlite');
       var database = TrainingDatabase(NativeDatabase(file));
       final auth = TestAuthGateway(userId: 'a');
+      final reader = ExerciseDefinitionReader(
+        catalog: AssetExerciseCatalogRepository(),
+        customExercises: TestCustomExerciseRepository(),
+      );
       addTearDown(auth.close);
       addTearDown(() => database.close());
       var repository = DriftWorkoutRepository(
-        WorkoutLocalDataSource(database),
-        auth,
+        local: WorkoutLocalDataSource(database),
+        auth: auth,
+        definitions: reader,
       );
       final startedAt = DateTime(2026, 12, 19, 23, 59);
       final starts = await Future.wait([
@@ -72,25 +86,27 @@ void main() {
         workoutId: session.id,
         name: 'Renamed',
       );
-      expect(renamed.id, session.id);
-      expect(renamed.startedAt, startedAt);
+      expect(renamed, 'Renamed');
       final timerStartedAt = startedAt.subtract(const Duration(minutes: 65));
       final updated = await repository.updateTimer(
         uid: 'a',
         workoutId: session.id,
         timerStartedAt: timerStartedAt,
       );
-      expect(updated.elapsedAt(startedAt), const Duration(minutes: 65));
-      expect(updated.startedAt, startedAt);
+      expect(updated, timerStartedAt);
 
       await database.close();
       database = TrainingDatabase(NativeDatabase(file));
       repository = DriftWorkoutRepository(
-        WorkoutLocalDataSource(database),
-        auth,
+        local: WorkoutLocalDataSource(database),
+        auth: auth,
+        definitions: reader,
       );
       final restored = await repository.findActive('a');
-      expect(restored, updated);
+      expect(
+        restored,
+        session.copyWith(name: 'Renamed', timerStartedAt: timerStartedAt),
+      );
       expect(restored?.isTimerRunning, isTrue);
       auth.userId = 'b';
       final other = await repository.start(
@@ -112,4 +128,253 @@ void main() {
       expect(await database.select(database.pendingChanges).get(), isEmpty);
     },
   );
+  test('stores independent occurrences, validates batches and cascades only the active workout', () async {
+    final folder = await Directory.systemTemp.createTemp('workout-exercises');
+    addTearDown(() => folder.delete(recursive: true));
+    final file = File('${folder.path}/training.sqlite');
+    var database = TrainingDatabase(NativeDatabase(file));
+    addTearDown(() => database.close());
+    final auth = TestAuthGateway(userId: 'a');
+    addTearDown(auth.close);
+    final custom = TestCustomExerciseRepository();
+    final catalog = AssetExerciseCatalogRepository();
+    final reader = ExerciseDefinitionReader(
+      catalog: catalog,
+      customExercises: custom,
+    );
+    var repository = DriftWorkoutRepository(
+      local: WorkoutLocalDataSource(database),
+      auth: auth,
+      definitions: reader,
+    );
+    final definition = (await catalog.loadAll()).firstWhere(
+      (exercise) => exercise.primaryMuscle == 'quads',
+    );
+    final customDefinition = definition.copyWith(
+      exerciseId: 'custom_test',
+      source: ExerciseSource.custom,
+      customName: 'Personal name',
+      note: 'Fixed note',
+      primaryMuscle: null,
+      imageRef: null,
+    );
+    await custom.save('a', customDefinition, create: true);
+    final started = await repository.start(
+      uid: 'a',
+      name: 'Workout',
+      startedAt: DateTime(2026),
+    );
+    final workoutId = started.session.id;
+    expect(
+      await database
+          .customSelect('PRAGMA foreign_keys')
+          .getSingle()
+          .then((record) => record.read<int>('foreign_keys')),
+      1,
+    );
+    final indexes = await database
+        .customSelect("PRAGMA index_list('workout_session_exercises')")
+        .get();
+    expect(
+      indexes.map((record) => record.read<String>('name')),
+      containsAll([
+        'workout_session_exercises_by_position',
+        'workout_session_exercises_by_exercise',
+      ]),
+    );
+    await expectLater(
+      repository.addExercises(
+        uid: 'a',
+        workoutId: workoutId,
+        exerciseIds: [definition.exerciseId, 'missing'],
+      ),
+      throwsStateError,
+    );
+    expect((await repository.findActive('a'))!.exercises, isEmpty);
+    final added = await repository.addExercises(
+      uid: 'a',
+      workoutId: workoutId,
+      exerciseIds: [definition.exerciseId, customDefinition.exerciseId],
+    );
+    final repeated = (await repository.addExercises(
+      uid: 'a',
+      workoutId: workoutId,
+      exerciseIds: [definition.exerciseId],
+    )).single;
+    expect(added.first.primaryMuscle, 'quads');
+    expect(added.first.exerciseGroup, ExerciseGroup.legs);
+    expect(added.last.nameAr, 'Personal name');
+    expect(added.last.nameEn, 'Personal name');
+    expect(added.last.note, 'Fixed note');
+    expect(repeated.id, isNot(added.first.id));
+    final local = WorkoutLocalDataSource(database);
+    await expectLater(
+      local.addExercises(
+        uid: 'a',
+        workoutId: workoutId,
+        exercises: [
+          repeated.copyWith(id: 'uncommitted'),
+          repeated,
+        ],
+        requireActiveUser: () {},
+      ),
+      throwsA(isA<SqliteException>()),
+    );
+    expect((await repository.findActive('a'))!.exercises, [...added, repeated]);
+    await repository.updatePerformanceNote(
+      uid: 'a',
+      workoutId: workoutId,
+      occurrenceId: repeated.id,
+      note: '  Performance  ',
+    );
+    await repository.updatePerformanceNote(
+      uid: 'a',
+      workoutId: workoutId,
+      occurrenceId: added.first.id,
+      note: 'Separate',
+    );
+    await repository.reorderExercises(
+      uid: 'a',
+      workoutId: workoutId,
+      occurrenceIds: [repeated.id, added.last.id, added.first.id],
+    );
+    await expectLater(
+      repository.reorderExercises(
+        uid: 'a',
+        workoutId: workoutId,
+        occurrenceIds: [repeated.id, repeated.id, added.first.id],
+      ),
+      throwsArgumentError,
+    );
+    final replaced = await repository.replaceExercise(
+      uid: 'a',
+      workoutId: workoutId,
+      occurrenceId: repeated.id,
+      exerciseId: definition.exerciseId,
+    );
+    expect(replaced, repeated);
+    await custom.save(
+      'a',
+      customDefinition.copyWith(customName: 'Updated', note: 'New note'),
+      create: false,
+    );
+    final newCustom = (await repository.addExercises(
+      uid: 'a',
+      workoutId: workoutId,
+      exerciseIds: [customDefinition.exerciseId],
+    )).single;
+    expect(newCustom.nameAr, 'Updated');
+    await custom.remove('a', customDefinition.exerciseId);
+    await repository.removeExercise(
+      uid: 'a',
+      workoutId: workoutId,
+      occurrenceId: added.last.id,
+    );
+    final expected = [
+      repeated,
+      added.first.copyWith(performanceNote: 'Separate'),
+      newCustom,
+    ];
+    expect((await repository.findActive('a'))!.exercises, expected);
+    await database.close();
+    database = TrainingDatabase(NativeDatabase(file));
+    repository = DriftWorkoutRepository(
+      local: WorkoutLocalDataSource(database),
+      auth: auth,
+      definitions: reader,
+    );
+    expect(
+      await database
+          .customSelect('PRAGMA foreign_keys')
+          .getSingle()
+          .then((record) => record.read<int>('foreign_keys')),
+      1,
+    );
+    expect((await repository.findActive('a'))!.exercises, expected);
+    final stored = await database
+        .select(database.workoutSessionExercises)
+        .get();
+    expect(
+      stored.map((exercise) => exercise.position),
+      unorderedEquals([0, 1, 2]),
+    );
+    await expectLater(
+      database
+          .into(database.workoutSessionExercises)
+          .insert(stored.first.copyWith(uid: 'missing', id: 'orphan')),
+      throwsA(isA<SqliteException>()),
+    );
+    auth.userId = 'b';
+    final other = await repository.start(
+      uid: 'b',
+      name: 'Other',
+      startedAt: DateTime(2026),
+    );
+    await repository.addExercises(
+      uid: 'b',
+      workoutId: other.session.id,
+      exerciseIds: [definition.exerciseId],
+    );
+    await expectLater(
+      repository.removeExercise(
+        uid: 'b',
+        workoutId: other.session.id,
+        occurrenceId: repeated.id,
+      ),
+      throwsStateError,
+    );
+    auth.userId = 'a';
+    await repository.discard(uid: 'a', workoutId: workoutId);
+    expect(
+      await database.select(database.workoutSessionExercises).get(),
+      hasLength(1),
+    );
+    expect(await database.select(database.pendingChanges).get(), isEmpty);
+    expect(await database.select(database.syncMetadata).get(), isEmpty);
+  });
+
+  test(
+    'rejects a pending exercise addition after the account changes',
+    () async {
+      final database = TrainingDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final auth = TestAuthGateway(userId: 'a');
+      addTearDown(auth.close);
+      final catalog = _PendingCatalog();
+      final reader = ExerciseDefinitionReader(
+        catalog: catalog,
+        customExercises: TestCustomExerciseRepository(),
+      );
+      final repository = DriftWorkoutRepository(
+        local: WorkoutLocalDataSource(database),
+        auth: auth,
+        definitions: reader,
+      );
+      final cubit = ActiveWorkoutCubit(repository, 'a');
+      await cubit.restore();
+      await cubit.start(name: 'Workout', startedAt: DateTime(2026));
+      final started = await repository.findActive('a');
+      final definitions = await AssetExerciseCatalogRepository().loadAll();
+      final adding = cubit.addExercises(
+        workoutId: started!.id,
+        exerciseIds: [definitions.first.exerciseId],
+      );
+      auth.userId = 'b';
+      await cubit.close();
+      catalog.completion.complete(definitions);
+      expect(await adding, isFalse);
+      expect(
+        await database.select(database.workoutSessionExercises).get(),
+        isEmpty,
+      );
+      expect(await database.select(database.pendingChanges).get(), isEmpty);
+    },
+  );
+}
+
+class _PendingCatalog implements ExerciseCatalogRepository {
+  final completion = Completer<List<ExerciseDefinition>>();
+
+  @override
+  Future<List<ExerciseDefinition>> loadAll() => completion.future;
 }

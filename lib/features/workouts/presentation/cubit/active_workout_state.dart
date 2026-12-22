@@ -4,7 +4,7 @@ import '../../domain/workout_session.dart';
 
 part 'active_workout_state.freezed.dart';
 
-enum WorkoutWrite { start, rename, timer, discard }
+enum WorkoutWrite { start, rename, timer, discard, exercises }
 
 @freezed
 abstract class ActiveWorkoutState with _$ActiveWorkoutState {
@@ -13,5 +13,6 @@ abstract class ActiveWorkoutState with _$ActiveWorkoutState {
   const factory ActiveWorkoutState.ready({
     WorkoutSession? session,
     WorkoutWrite? writing,
+    @Default(<String>{}) Set<String> collapsedOccurrenceIds,
   }) = WorkoutReady;
 }

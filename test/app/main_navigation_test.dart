@@ -18,6 +18,7 @@ import 'package:round_by_round/features/routines/presentation/cubit/routine_list
 import 'package:round_by_round/features/workouts/presentation/active_workout_page.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/mini_workout_bar.dart';
 import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
+import 'package:round_by_round/shared/widgets/app_reorderable_sliver_list.dart';
 import 'package:round_by_round/shared/design_system/app_radius.dart';
 
 import '../support/mock_device_orientation.dart';
@@ -167,6 +168,200 @@ void main() {
     expect(workouts.sessions, isEmpty);
     expect(find.byType(WorkoutStartPage), findsOneWidget);
   });
+
+  testWidgets(
+    'adds repeated workout exercises and saves notes and final order',
+    (tester) async {
+      final auth = TestAuthGateway(userId: 'account-a');
+      addTearDown(auth.close);
+      tester.platformDispatcher.localesTestValue = const [Locale('en')];
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final workouts = TestWorkoutRepository(catalog: repository);
+      await workouts.start(
+        uid: 'account-a',
+        name: 'Workout test',
+        startedAt: DateTime.now(),
+      );
+      await tester.pumpWidget(
+        testApp(
+          TestPreferences(completed: true),
+          auth,
+          exerciseCatalog: repository,
+          workouts: workouts,
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> addBench() async {
+        await tap(find.text('Add exercise'));
+        await tester.enterText(find.byType(TextField), 'Barbell Bench Press');
+        tester.testTextInput.hide();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await tap(find.byKey(const ValueKey('builtin:barbell_bench_press')));
+        await tap(find.text('Add (1)'));
+      }
+
+      await addBench();
+      await addBench();
+      final exercises = workouts.sessions['account-a']!.exercises;
+      expect(exercises, hasLength(2));
+      expect(exercises.first.id, isNot(exercises.last.id));
+      final firstCard = find.byKey(ValueKey(exercises.first.id));
+      final secondCard = find.byKey(ValueKey(exercises.last.id));
+      await tap(
+        find.descendant(
+          of: firstCard,
+          matching: find.byTooltip('Collapse exercise'),
+        ),
+      );
+      await tap(
+        find.descendant(of: secondCard, matching: find.text('Add note')),
+      );
+      await tester.enterText(find.byType(TextFormField), '  Separate note  ');
+      await tester.pumpAndSettle();
+      expect(workouts.noteCalls, 0);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(workouts.noteCalls, 1);
+      expect(
+        workouts.sessions['account-a']!.exercises.last.performanceNote,
+        'Separate note',
+      );
+      expect(
+        workouts.sessions['account-a']!.exercises.first.performanceNote,
+        isNull,
+      );
+      await tap(
+        find.descendant(of: secondCard, matching: find.text('Separate note')),
+      );
+      await tester.enterText(find.byType(TextFormField), '');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(workouts.noteCalls, 2);
+      expect(
+        workouts.sessions['account-a']!.exercises.last.performanceNote,
+        isNull,
+      );
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(workouts.noteCalls, 2);
+
+      await tap(
+        find.descendant(of: secondCard, matching: find.text('Add note')),
+      );
+      workouts.failExerciseWrite = true;
+      await tester.enterText(find.byType(TextFormField), 'Retry note');
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(workouts.noteCalls, 3);
+      expect(
+        workouts.sessions['account-a']!.exercises.last.performanceNote,
+        isNull,
+      );
+      workouts.failExerciseWrite = false;
+      await tap(find.text('Retry'));
+      expect(workouts.noteCalls, 4);
+      expect(
+        workouts.sessions['account-a']!.exercises.last.performanceNote,
+        'Retry note',
+      );
+      await tester.ensureVisible(
+        find.descendant(
+          of: secondCard,
+          matching: find.text('Chest Press — Barbell — Flat'),
+        ),
+      );
+      await tester.longPress(
+        find.descendant(
+          of: secondCard,
+          matching: find.text('Chest Press — Barbell — Flat'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AppReorderableSliverList), findsOneWidget);
+      expect(workouts.reorderCalls, 0);
+      final secondHandle = find.descendant(
+        of: secondCard,
+        matching: find.byIcon(Icons.drag_handle),
+      );
+      final dragStart = tester.getCenter(secondHandle);
+      final destination = tester.getCenter(firstCard);
+      final drag = await tester.startGesture(dragStart);
+      for (var step = 0; step < 6; step++) {
+        await drag.moveBy(Offset(0, (destination.dy - dragStart.dy) / 4));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(secondCard).dy,
+        lessThan(tester.getCenter(firstCard).dy),
+      );
+      await tap(find.byTooltip('Reorder exercises').first);
+      await tap(find.text('Move down'));
+      await tap(find.byTooltip('Reorder exercises').last);
+      await tap(find.text('Move up'));
+      expect(workouts.reorderCalls, 0);
+      await tap(find.text('Done'));
+      expect(workouts.reorderCalls, 1);
+      expect(
+        workouts.sessions['account-a']!.exercises.first.id,
+        exercises.last.id,
+      );
+      expect(
+        find.descendant(
+          of: firstCard,
+          matching: find.byTooltip('Expand exercise'),
+        ),
+        findsOneWidget,
+      );
+      await tester.longPress(
+        find.descendant(
+          of: secondCard,
+          matching: find.text('Chest Press — Barbell — Flat'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tap(find.text('Done'));
+      expect(workouts.reorderCalls, 1);
+      await tester.longPress(
+        find.descendant(
+          of: secondCard,
+          matching: find.text('Chest Press — Barbell — Flat'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tap(find.byTooltip('Reorder exercises').first);
+      await tap(find.text('Move down'));
+      await tap(find.byTooltip('Minimize workout'));
+      await tester.pumpAndSettle();
+      expect(workouts.reorderCalls, 1);
+      await tap(find.text('Workout test'));
+      expect(find.byType(AppReorderableSliverList), findsNothing);
+
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 3.2;
+      tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+      addTearDown(tester.view.reset);
+      for (final size in [
+        const Size(320, 680),
+        const Size(600, 350),
+        const Size(840, 400),
+        const Size(900, 500),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+      expect(workouts.reads, 1);
+    },
+  );
 
   testWidgets(
     'keeps tab state through navigation and discards it on account change',

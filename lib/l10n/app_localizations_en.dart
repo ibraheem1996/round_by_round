@@ -529,6 +529,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workoutEmptyDescription => 'Track your exercises freely.';
 
   @override
+  String get activeWorkoutAddExercise => 'Add exercise';
+
+  @override
+  String get activeWorkoutReplaceExercise => 'Replace exercise';
+
+  @override
+  String get activeWorkoutRemoveExercise => 'Remove exercise';
+
+  @override
+  String get activeWorkoutReorder => 'Reorder exercises';
+
+  @override
+  String get activeWorkoutDone => 'Done';
+
+  @override
+  String get activeWorkoutPerformanceNote => 'Performance note';
+
+  @override
+  String get activeWorkoutAddNote => 'Add note';
+
+  @override
   String get activeWorkoutTitle => 'Active workout';
 
   @override

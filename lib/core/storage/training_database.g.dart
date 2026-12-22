@@ -2578,6 +2578,786 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
   }
 }
 
+class $WorkoutSessionExercisesTable extends WorkoutSessionExercises
+    with
+        TableInfo<$WorkoutSessionExercisesTable, StoredWorkoutSessionExercise> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WorkoutSessionExercisesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _workoutIdMeta = const VerificationMeta(
+    'workoutId',
+  );
+  @override
+  late final GeneratedColumn<String> workoutId = GeneratedColumn<String>(
+    'workout_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _exerciseIdMeta = const VerificationMeta(
+    'exerciseId',
+  );
+  @override
+  late final GeneratedColumn<String> exerciseId = GeneratedColumn<String>(
+    'exercise_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameArMeta = const VerificationMeta('nameAr');
+  @override
+  late final GeneratedColumn<String> nameAr = GeneratedColumn<String>(
+    'name_ar',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameEnMeta = const VerificationMeta('nameEn');
+  @override
+  late final GeneratedColumn<String> nameEn = GeneratedColumn<String>(
+    'name_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trackingTypeMeta = const VerificationMeta(
+    'trackingType',
+  );
+  @override
+  late final GeneratedColumn<String> trackingType = GeneratedColumn<String>(
+    'tracking_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _exerciseGroupMeta = const VerificationMeta(
+    'exerciseGroup',
+  );
+  @override
+  late final GeneratedColumn<String> exerciseGroup = GeneratedColumn<String>(
+    'exercise_group',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _primaryMuscleMeta = const VerificationMeta(
+    'primaryMuscle',
+  );
+  @override
+  late final GeneratedColumn<String> primaryMuscle = GeneratedColumn<String>(
+    'primary_muscle',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _imageRefMeta = const VerificationMeta(
+    'imageRef',
+  );
+  @override
+  late final GeneratedColumn<String> imageRef = GeneratedColumn<String>(
+    'image_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _performanceNoteMeta = const VerificationMeta(
+    'performanceNote',
+  );
+  @override
+  late final GeneratedColumn<String> performanceNote = GeneratedColumn<String>(
+    'performance_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uid,
+    id,
+    workoutId,
+    exerciseId,
+    position,
+    nameAr,
+    nameEn,
+    trackingType,
+    exerciseGroup,
+    primaryMuscle,
+    imageRef,
+    note,
+    performanceNote,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'workout_session_exercises';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredWorkoutSessionExercise> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uidMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('workout_id')) {
+      context.handle(
+        _workoutIdMeta,
+        workoutId.isAcceptableOrUnknown(data['workout_id']!, _workoutIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_workoutIdMeta);
+    }
+    if (data.containsKey('exercise_id')) {
+      context.handle(
+        _exerciseIdMeta,
+        exerciseId.isAcceptableOrUnknown(data['exercise_id']!, _exerciseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_exerciseIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('name_ar')) {
+      context.handle(
+        _nameArMeta,
+        nameAr.isAcceptableOrUnknown(data['name_ar']!, _nameArMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameArMeta);
+    }
+    if (data.containsKey('name_en')) {
+      context.handle(
+        _nameEnMeta,
+        nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameEnMeta);
+    }
+    if (data.containsKey('tracking_type')) {
+      context.handle(
+        _trackingTypeMeta,
+        trackingType.isAcceptableOrUnknown(
+          data['tracking_type']!,
+          _trackingTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_trackingTypeMeta);
+    }
+    if (data.containsKey('exercise_group')) {
+      context.handle(
+        _exerciseGroupMeta,
+        exerciseGroup.isAcceptableOrUnknown(
+          data['exercise_group']!,
+          _exerciseGroupMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_exerciseGroupMeta);
+    }
+    if (data.containsKey('primary_muscle')) {
+      context.handle(
+        _primaryMuscleMeta,
+        primaryMuscle.isAcceptableOrUnknown(
+          data['primary_muscle']!,
+          _primaryMuscleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('image_ref')) {
+      context.handle(
+        _imageRefMeta,
+        imageRef.isAcceptableOrUnknown(data['image_ref']!, _imageRefMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('performance_note')) {
+      context.handle(
+        _performanceNoteMeta,
+        performanceNote.isAcceptableOrUnknown(
+          data['performance_note']!,
+          _performanceNoteMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uid, id};
+  @override
+  StoredWorkoutSessionExercise map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredWorkoutSessionExercise(
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      workoutId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}workout_id'],
+      )!,
+      exerciseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercise_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      nameAr: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_ar'],
+      )!,
+      nameEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_en'],
+      )!,
+      trackingType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tracking_type'],
+      )!,
+      exerciseGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercise_group'],
+      )!,
+      primaryMuscle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}primary_muscle'],
+      ),
+      imageRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_ref'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      performanceNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}performance_note'],
+      ),
+    );
+  }
+
+  @override
+  $WorkoutSessionExercisesTable createAlias(String alias) {
+    return $WorkoutSessionExercisesTable(attachedDatabase, alias);
+  }
+}
+
+class StoredWorkoutSessionExercise extends DataClass
+    implements Insertable<StoredWorkoutSessionExercise> {
+  final String uid;
+  final String id;
+  final String workoutId;
+  final String exerciseId;
+  final int position;
+  final String nameAr;
+  final String nameEn;
+  final String trackingType;
+  final String exerciseGroup;
+  final String? primaryMuscle;
+  final String? imageRef;
+  final String? note;
+  final String? performanceNote;
+  const StoredWorkoutSessionExercise({
+    required this.uid,
+    required this.id,
+    required this.workoutId,
+    required this.exerciseId,
+    required this.position,
+    required this.nameAr,
+    required this.nameEn,
+    required this.trackingType,
+    required this.exerciseGroup,
+    this.primaryMuscle,
+    this.imageRef,
+    this.note,
+    this.performanceNote,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uid'] = Variable<String>(uid);
+    map['id'] = Variable<String>(id);
+    map['workout_id'] = Variable<String>(workoutId);
+    map['exercise_id'] = Variable<String>(exerciseId);
+    map['position'] = Variable<int>(position);
+    map['name_ar'] = Variable<String>(nameAr);
+    map['name_en'] = Variable<String>(nameEn);
+    map['tracking_type'] = Variable<String>(trackingType);
+    map['exercise_group'] = Variable<String>(exerciseGroup);
+    if (!nullToAbsent || primaryMuscle != null) {
+      map['primary_muscle'] = Variable<String>(primaryMuscle);
+    }
+    if (!nullToAbsent || imageRef != null) {
+      map['image_ref'] = Variable<String>(imageRef);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || performanceNote != null) {
+      map['performance_note'] = Variable<String>(performanceNote);
+    }
+    return map;
+  }
+
+  WorkoutSessionExercisesCompanion toCompanion(bool nullToAbsent) {
+    return WorkoutSessionExercisesCompanion(
+      uid: Value(uid),
+      id: Value(id),
+      workoutId: Value(workoutId),
+      exerciseId: Value(exerciseId),
+      position: Value(position),
+      nameAr: Value(nameAr),
+      nameEn: Value(nameEn),
+      trackingType: Value(trackingType),
+      exerciseGroup: Value(exerciseGroup),
+      primaryMuscle: primaryMuscle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(primaryMuscle),
+      imageRef: imageRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imageRef),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      performanceNote: performanceNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(performanceNote),
+    );
+  }
+
+  factory StoredWorkoutSessionExercise.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredWorkoutSessionExercise(
+      uid: serializer.fromJson<String>(json['uid']),
+      id: serializer.fromJson<String>(json['id']),
+      workoutId: serializer.fromJson<String>(json['workoutId']),
+      exerciseId: serializer.fromJson<String>(json['exerciseId']),
+      position: serializer.fromJson<int>(json['position']),
+      nameAr: serializer.fromJson<String>(json['nameAr']),
+      nameEn: serializer.fromJson<String>(json['nameEn']),
+      trackingType: serializer.fromJson<String>(json['trackingType']),
+      exerciseGroup: serializer.fromJson<String>(json['exerciseGroup']),
+      primaryMuscle: serializer.fromJson<String?>(json['primaryMuscle']),
+      imageRef: serializer.fromJson<String?>(json['imageRef']),
+      note: serializer.fromJson<String?>(json['note']),
+      performanceNote: serializer.fromJson<String?>(json['performanceNote']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uid': serializer.toJson<String>(uid),
+      'id': serializer.toJson<String>(id),
+      'workoutId': serializer.toJson<String>(workoutId),
+      'exerciseId': serializer.toJson<String>(exerciseId),
+      'position': serializer.toJson<int>(position),
+      'nameAr': serializer.toJson<String>(nameAr),
+      'nameEn': serializer.toJson<String>(nameEn),
+      'trackingType': serializer.toJson<String>(trackingType),
+      'exerciseGroup': serializer.toJson<String>(exerciseGroup),
+      'primaryMuscle': serializer.toJson<String?>(primaryMuscle),
+      'imageRef': serializer.toJson<String?>(imageRef),
+      'note': serializer.toJson<String?>(note),
+      'performanceNote': serializer.toJson<String?>(performanceNote),
+    };
+  }
+
+  StoredWorkoutSessionExercise copyWith({
+    String? uid,
+    String? id,
+    String? workoutId,
+    String? exerciseId,
+    int? position,
+    String? nameAr,
+    String? nameEn,
+    String? trackingType,
+    String? exerciseGroup,
+    Value<String?> primaryMuscle = const Value.absent(),
+    Value<String?> imageRef = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    Value<String?> performanceNote = const Value.absent(),
+  }) => StoredWorkoutSessionExercise(
+    uid: uid ?? this.uid,
+    id: id ?? this.id,
+    workoutId: workoutId ?? this.workoutId,
+    exerciseId: exerciseId ?? this.exerciseId,
+    position: position ?? this.position,
+    nameAr: nameAr ?? this.nameAr,
+    nameEn: nameEn ?? this.nameEn,
+    trackingType: trackingType ?? this.trackingType,
+    exerciseGroup: exerciseGroup ?? this.exerciseGroup,
+    primaryMuscle: primaryMuscle.present
+        ? primaryMuscle.value
+        : this.primaryMuscle,
+    imageRef: imageRef.present ? imageRef.value : this.imageRef,
+    note: note.present ? note.value : this.note,
+    performanceNote: performanceNote.present
+        ? performanceNote.value
+        : this.performanceNote,
+  );
+  StoredWorkoutSessionExercise copyWithCompanion(
+    WorkoutSessionExercisesCompanion data,
+  ) {
+    return StoredWorkoutSessionExercise(
+      uid: data.uid.present ? data.uid.value : this.uid,
+      id: data.id.present ? data.id.value : this.id,
+      workoutId: data.workoutId.present ? data.workoutId.value : this.workoutId,
+      exerciseId: data.exerciseId.present
+          ? data.exerciseId.value
+          : this.exerciseId,
+      position: data.position.present ? data.position.value : this.position,
+      nameAr: data.nameAr.present ? data.nameAr.value : this.nameAr,
+      nameEn: data.nameEn.present ? data.nameEn.value : this.nameEn,
+      trackingType: data.trackingType.present
+          ? data.trackingType.value
+          : this.trackingType,
+      exerciseGroup: data.exerciseGroup.present
+          ? data.exerciseGroup.value
+          : this.exerciseGroup,
+      primaryMuscle: data.primaryMuscle.present
+          ? data.primaryMuscle.value
+          : this.primaryMuscle,
+      imageRef: data.imageRef.present ? data.imageRef.value : this.imageRef,
+      note: data.note.present ? data.note.value : this.note,
+      performanceNote: data.performanceNote.present
+          ? data.performanceNote.value
+          : this.performanceNote,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredWorkoutSessionExercise(')
+          ..write('uid: $uid, ')
+          ..write('id: $id, ')
+          ..write('workoutId: $workoutId, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('position: $position, ')
+          ..write('nameAr: $nameAr, ')
+          ..write('nameEn: $nameEn, ')
+          ..write('trackingType: $trackingType, ')
+          ..write('exerciseGroup: $exerciseGroup, ')
+          ..write('primaryMuscle: $primaryMuscle, ')
+          ..write('imageRef: $imageRef, ')
+          ..write('note: $note, ')
+          ..write('performanceNote: $performanceNote')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    uid,
+    id,
+    workoutId,
+    exerciseId,
+    position,
+    nameAr,
+    nameEn,
+    trackingType,
+    exerciseGroup,
+    primaryMuscle,
+    imageRef,
+    note,
+    performanceNote,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredWorkoutSessionExercise &&
+          other.uid == this.uid &&
+          other.id == this.id &&
+          other.workoutId == this.workoutId &&
+          other.exerciseId == this.exerciseId &&
+          other.position == this.position &&
+          other.nameAr == this.nameAr &&
+          other.nameEn == this.nameEn &&
+          other.trackingType == this.trackingType &&
+          other.exerciseGroup == this.exerciseGroup &&
+          other.primaryMuscle == this.primaryMuscle &&
+          other.imageRef == this.imageRef &&
+          other.note == this.note &&
+          other.performanceNote == this.performanceNote);
+}
+
+class WorkoutSessionExercisesCompanion
+    extends UpdateCompanion<StoredWorkoutSessionExercise> {
+  final Value<String> uid;
+  final Value<String> id;
+  final Value<String> workoutId;
+  final Value<String> exerciseId;
+  final Value<int> position;
+  final Value<String> nameAr;
+  final Value<String> nameEn;
+  final Value<String> trackingType;
+  final Value<String> exerciseGroup;
+  final Value<String?> primaryMuscle;
+  final Value<String?> imageRef;
+  final Value<String?> note;
+  final Value<String?> performanceNote;
+  final Value<int> rowid;
+  const WorkoutSessionExercisesCompanion({
+    this.uid = const Value.absent(),
+    this.id = const Value.absent(),
+    this.workoutId = const Value.absent(),
+    this.exerciseId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.nameAr = const Value.absent(),
+    this.nameEn = const Value.absent(),
+    this.trackingType = const Value.absent(),
+    this.exerciseGroup = const Value.absent(),
+    this.primaryMuscle = const Value.absent(),
+    this.imageRef = const Value.absent(),
+    this.note = const Value.absent(),
+    this.performanceNote = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WorkoutSessionExercisesCompanion.insert({
+    required String uid,
+    required String id,
+    required String workoutId,
+    required String exerciseId,
+    required int position,
+    required String nameAr,
+    required String nameEn,
+    required String trackingType,
+    required String exerciseGroup,
+    this.primaryMuscle = const Value.absent(),
+    this.imageRef = const Value.absent(),
+    this.note = const Value.absent(),
+    this.performanceNote = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : uid = Value(uid),
+       id = Value(id),
+       workoutId = Value(workoutId),
+       exerciseId = Value(exerciseId),
+       position = Value(position),
+       nameAr = Value(nameAr),
+       nameEn = Value(nameEn),
+       trackingType = Value(trackingType),
+       exerciseGroup = Value(exerciseGroup);
+  static Insertable<StoredWorkoutSessionExercise> custom({
+    Expression<String>? uid,
+    Expression<String>? id,
+    Expression<String>? workoutId,
+    Expression<String>? exerciseId,
+    Expression<int>? position,
+    Expression<String>? nameAr,
+    Expression<String>? nameEn,
+    Expression<String>? trackingType,
+    Expression<String>? exerciseGroup,
+    Expression<String>? primaryMuscle,
+    Expression<String>? imageRef,
+    Expression<String>? note,
+    Expression<String>? performanceNote,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uid != null) 'uid': uid,
+      if (id != null) 'id': id,
+      if (workoutId != null) 'workout_id': workoutId,
+      if (exerciseId != null) 'exercise_id': exerciseId,
+      if (position != null) 'position': position,
+      if (nameAr != null) 'name_ar': nameAr,
+      if (nameEn != null) 'name_en': nameEn,
+      if (trackingType != null) 'tracking_type': trackingType,
+      if (exerciseGroup != null) 'exercise_group': exerciseGroup,
+      if (primaryMuscle != null) 'primary_muscle': primaryMuscle,
+      if (imageRef != null) 'image_ref': imageRef,
+      if (note != null) 'note': note,
+      if (performanceNote != null) 'performance_note': performanceNote,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WorkoutSessionExercisesCompanion copyWith({
+    Value<String>? uid,
+    Value<String>? id,
+    Value<String>? workoutId,
+    Value<String>? exerciseId,
+    Value<int>? position,
+    Value<String>? nameAr,
+    Value<String>? nameEn,
+    Value<String>? trackingType,
+    Value<String>? exerciseGroup,
+    Value<String?>? primaryMuscle,
+    Value<String?>? imageRef,
+    Value<String?>? note,
+    Value<String?>? performanceNote,
+    Value<int>? rowid,
+  }) {
+    return WorkoutSessionExercisesCompanion(
+      uid: uid ?? this.uid,
+      id: id ?? this.id,
+      workoutId: workoutId ?? this.workoutId,
+      exerciseId: exerciseId ?? this.exerciseId,
+      position: position ?? this.position,
+      nameAr: nameAr ?? this.nameAr,
+      nameEn: nameEn ?? this.nameEn,
+      trackingType: trackingType ?? this.trackingType,
+      exerciseGroup: exerciseGroup ?? this.exerciseGroup,
+      primaryMuscle: primaryMuscle ?? this.primaryMuscle,
+      imageRef: imageRef ?? this.imageRef,
+      note: note ?? this.note,
+      performanceNote: performanceNote ?? this.performanceNote,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (workoutId.present) {
+      map['workout_id'] = Variable<String>(workoutId.value);
+    }
+    if (exerciseId.present) {
+      map['exercise_id'] = Variable<String>(exerciseId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (nameAr.present) {
+      map['name_ar'] = Variable<String>(nameAr.value);
+    }
+    if (nameEn.present) {
+      map['name_en'] = Variable<String>(nameEn.value);
+    }
+    if (trackingType.present) {
+      map['tracking_type'] = Variable<String>(trackingType.value);
+    }
+    if (exerciseGroup.present) {
+      map['exercise_group'] = Variable<String>(exerciseGroup.value);
+    }
+    if (primaryMuscle.present) {
+      map['primary_muscle'] = Variable<String>(primaryMuscle.value);
+    }
+    if (imageRef.present) {
+      map['image_ref'] = Variable<String>(imageRef.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (performanceNote.present) {
+      map['performance_note'] = Variable<String>(performanceNote.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkoutSessionExercisesCompanion(')
+          ..write('uid: $uid, ')
+          ..write('id: $id, ')
+          ..write('workoutId: $workoutId, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('position: $position, ')
+          ..write('nameAr: $nameAr, ')
+          ..write('nameEn: $nameEn, ')
+          ..write('trackingType: $trackingType, ')
+          ..write('exerciseGroup: $exerciseGroup, ')
+          ..write('primaryMuscle: $primaryMuscle, ')
+          ..write('imageRef: $imageRef, ')
+          ..write('note: $note, ')
+          ..write('performanceNote: $performanceNote, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$TrainingDatabase extends GeneratedDatabase {
   _$TrainingDatabase(QueryExecutor e) : super(e);
   $TrainingDatabaseManager get managers => $TrainingDatabaseManager(this);
@@ -2593,6 +3373,8 @@ abstract class _$TrainingDatabase extends GeneratedDatabase {
   late final $WorkoutSessionsTable workoutSessions = $WorkoutSessionsTable(
     this,
   );
+  late final $WorkoutSessionExercisesTable workoutSessionExercises =
+      $WorkoutSessionExercisesTable(this);
   late final Index routineExercisesByExercise = Index(
     'routine_exercises_by_exercise',
     'CREATE INDEX routine_exercises_by_exercise ON routine_exercises (uid, exercise_id)',
@@ -2600,6 +3382,14 @@ abstract class _$TrainingDatabase extends GeneratedDatabase {
   late final Index workoutSessionsOneActivePerUid = Index(
     'workout_sessions_one_active_per_uid',
     'CREATE UNIQUE INDEX workout_sessions_one_active_per_uid ON workout_sessions (uid) WHERE status = \'active\' AND deleted_at IS NULL',
+  );
+  late final Index workoutSessionExercisesByPosition = Index(
+    'workout_session_exercises_by_position',
+    'CREATE INDEX workout_session_exercises_by_position ON workout_session_exercises (uid, workout_id, position)',
+  );
+  late final Index workoutSessionExercisesByExercise = Index(
+    'workout_session_exercises_by_exercise',
+    'CREATE INDEX workout_session_exercises_by_exercise ON workout_session_exercises (uid, exercise_id)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2612,8 +3402,11 @@ abstract class _$TrainingDatabase extends GeneratedDatabase {
     routines,
     routineExercises,
     workoutSessions,
+    workoutSessionExercises,
     routineExercisesByExercise,
     workoutSessionsOneActivePerUid,
+    workoutSessionExercisesByPosition,
+    workoutSessionExercisesByExercise,
   ];
 }
 
@@ -4077,6 +4870,399 @@ typedef $$WorkoutSessionsTableProcessedTableManager =
       StoredWorkoutSession,
       PrefetchHooks Function()
     >;
+typedef $$WorkoutSessionExercisesTableCreateCompanionBuilder =
+    WorkoutSessionExercisesCompanion Function({
+      required String uid,
+      required String id,
+      required String workoutId,
+      required String exerciseId,
+      required int position,
+      required String nameAr,
+      required String nameEn,
+      required String trackingType,
+      required String exerciseGroup,
+      Value<String?> primaryMuscle,
+      Value<String?> imageRef,
+      Value<String?> note,
+      Value<String?> performanceNote,
+      Value<int> rowid,
+    });
+typedef $$WorkoutSessionExercisesTableUpdateCompanionBuilder =
+    WorkoutSessionExercisesCompanion Function({
+      Value<String> uid,
+      Value<String> id,
+      Value<String> workoutId,
+      Value<String> exerciseId,
+      Value<int> position,
+      Value<String> nameAr,
+      Value<String> nameEn,
+      Value<String> trackingType,
+      Value<String> exerciseGroup,
+      Value<String?> primaryMuscle,
+      Value<String?> imageRef,
+      Value<String?> note,
+      Value<String?> performanceNote,
+      Value<int> rowid,
+    });
+
+class $$WorkoutSessionExercisesTableFilterComposer
+    extends Composer<_$TrainingDatabase, $WorkoutSessionExercisesTable> {
+  $$WorkoutSessionExercisesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get workoutId => $composableBuilder(
+    column: $table.workoutId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nameAr => $composableBuilder(
+    column: $table.nameAr,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nameEn => $composableBuilder(
+    column: $table.nameEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackingType => $composableBuilder(
+    column: $table.trackingType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exerciseGroup => $composableBuilder(
+    column: $table.exerciseGroup,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get primaryMuscle => $composableBuilder(
+    column: $table.primaryMuscle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imageRef => $composableBuilder(
+    column: $table.imageRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get performanceNote => $composableBuilder(
+    column: $table.performanceNote,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WorkoutSessionExercisesTableOrderingComposer
+    extends Composer<_$TrainingDatabase, $WorkoutSessionExercisesTable> {
+  $$WorkoutSessionExercisesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get workoutId => $composableBuilder(
+    column: $table.workoutId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nameAr => $composableBuilder(
+    column: $table.nameAr,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nameEn => $composableBuilder(
+    column: $table.nameEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackingType => $composableBuilder(
+    column: $table.trackingType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exerciseGroup => $composableBuilder(
+    column: $table.exerciseGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get primaryMuscle => $composableBuilder(
+    column: $table.primaryMuscle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get imageRef => $composableBuilder(
+    column: $table.imageRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get performanceNote => $composableBuilder(
+    column: $table.performanceNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WorkoutSessionExercisesTableAnnotationComposer
+    extends Composer<_$TrainingDatabase, $WorkoutSessionExercisesTable> {
+  $$WorkoutSessionExercisesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get workoutId =>
+      $composableBuilder(column: $table.workoutId, builder: (column) => column);
+
+  GeneratedColumn<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get nameAr =>
+      $composableBuilder(column: $table.nameAr, builder: (column) => column);
+
+  GeneratedColumn<String> get nameEn =>
+      $composableBuilder(column: $table.nameEn, builder: (column) => column);
+
+  GeneratedColumn<String> get trackingType => $composableBuilder(
+    column: $table.trackingType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get exerciseGroup => $composableBuilder(
+    column: $table.exerciseGroup,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get primaryMuscle => $composableBuilder(
+    column: $table.primaryMuscle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get imageRef =>
+      $composableBuilder(column: $table.imageRef, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get performanceNote => $composableBuilder(
+    column: $table.performanceNote,
+    builder: (column) => column,
+  );
+}
+
+class $$WorkoutSessionExercisesTableTableManager
+    extends
+        RootTableManager<
+          _$TrainingDatabase,
+          $WorkoutSessionExercisesTable,
+          StoredWorkoutSessionExercise,
+          $$WorkoutSessionExercisesTableFilterComposer,
+          $$WorkoutSessionExercisesTableOrderingComposer,
+          $$WorkoutSessionExercisesTableAnnotationComposer,
+          $$WorkoutSessionExercisesTableCreateCompanionBuilder,
+          $$WorkoutSessionExercisesTableUpdateCompanionBuilder,
+          (
+            StoredWorkoutSessionExercise,
+            BaseReferences<
+              _$TrainingDatabase,
+              $WorkoutSessionExercisesTable,
+              StoredWorkoutSessionExercise
+            >,
+          ),
+          StoredWorkoutSessionExercise,
+          PrefetchHooks Function()
+        > {
+  $$WorkoutSessionExercisesTableTableManager(
+    _$TrainingDatabase db,
+    $WorkoutSessionExercisesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WorkoutSessionExercisesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$WorkoutSessionExercisesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$WorkoutSessionExercisesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> uid = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> workoutId = const Value.absent(),
+                Value<String> exerciseId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> nameAr = const Value.absent(),
+                Value<String> nameEn = const Value.absent(),
+                Value<String> trackingType = const Value.absent(),
+                Value<String> exerciseGroup = const Value.absent(),
+                Value<String?> primaryMuscle = const Value.absent(),
+                Value<String?> imageRef = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String?> performanceNote = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WorkoutSessionExercisesCompanion(
+                uid: uid,
+                id: id,
+                workoutId: workoutId,
+                exerciseId: exerciseId,
+                position: position,
+                nameAr: nameAr,
+                nameEn: nameEn,
+                trackingType: trackingType,
+                exerciseGroup: exerciseGroup,
+                primaryMuscle: primaryMuscle,
+                imageRef: imageRef,
+                note: note,
+                performanceNote: performanceNote,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uid,
+                required String id,
+                required String workoutId,
+                required String exerciseId,
+                required int position,
+                required String nameAr,
+                required String nameEn,
+                required String trackingType,
+                required String exerciseGroup,
+                Value<String?> primaryMuscle = const Value.absent(),
+                Value<String?> imageRef = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String?> performanceNote = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WorkoutSessionExercisesCompanion.insert(
+                uid: uid,
+                id: id,
+                workoutId: workoutId,
+                exerciseId: exerciseId,
+                position: position,
+                nameAr: nameAr,
+                nameEn: nameEn,
+                trackingType: trackingType,
+                exerciseGroup: exerciseGroup,
+                primaryMuscle: primaryMuscle,
+                imageRef: imageRef,
+                note: note,
+                performanceNote: performanceNote,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $WorkoutSessionExercisesTable,
+                    StoredWorkoutSessionExercise
+                  >(table),
+                  BaseReferences<
+                    _$TrainingDatabase,
+                    $WorkoutSessionExercisesTable,
+                    StoredWorkoutSessionExercise
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WorkoutSessionExercisesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TrainingDatabase,
+      $WorkoutSessionExercisesTable,
+      StoredWorkoutSessionExercise,
+      $$WorkoutSessionExercisesTableFilterComposer,
+      $$WorkoutSessionExercisesTableOrderingComposer,
+      $$WorkoutSessionExercisesTableAnnotationComposer,
+      $$WorkoutSessionExercisesTableCreateCompanionBuilder,
+      $$WorkoutSessionExercisesTableUpdateCompanionBuilder,
+      (
+        StoredWorkoutSessionExercise,
+        BaseReferences<
+          _$TrainingDatabase,
+          $WorkoutSessionExercisesTable,
+          StoredWorkoutSessionExercise
+        >,
+      ),
+      StoredWorkoutSessionExercise,
+      PrefetchHooks Function()
+    >;
 
 class $TrainingDatabaseManager {
   final _$TrainingDatabase _db;
@@ -4093,4 +5279,9 @@ class $TrainingDatabaseManager {
       $$RoutineExercisesTableTableManager(_db, _db.routineExercises);
   $$WorkoutSessionsTableTableManager get workoutSessions =>
       $$WorkoutSessionsTableTableManager(_db, _db.workoutSessions);
+  $$WorkoutSessionExercisesTableTableManager get workoutSessionExercises =>
+      $$WorkoutSessionExercisesTableTableManager(
+        _db,
+        _db.workoutSessionExercises,
+      );
 }

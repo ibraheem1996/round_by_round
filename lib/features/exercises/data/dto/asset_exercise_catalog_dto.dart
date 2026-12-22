@@ -67,6 +67,7 @@ class AssetExerciseDto {
       activity: activity,
       trackingType: trackingType,
       group: _readGroup(),
+      primaryMuscle: primaryMuscle,
       equipment: equipment,
       imageRef: image == null || image.isEmpty ? null : '$assetRoot/$image',
       sortOrder: sortOrder,

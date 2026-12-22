@@ -9,18 +9,22 @@ import '../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../shared/widgets/app_bottom_sheet.dart';
 import '../../../shared/widgets/app_page_frame.dart';
 import '../../../shared/widgets/app_toolbar_title.dart';
-import '../domain/workout_session.dart';
 import 'cubit/active_workout_cubit.dart';
 import 'cubit/active_workout_state.dart';
-import 'discard_workout.dart';
 import 'widgets/workout_duration.dart';
-import 'widgets/workout_name_field.dart';
+import 'widgets/workout_content.dart';
 import 'widgets/workout_timer_sheet.dart';
 
 class ActiveWorkoutPage extends StatelessWidget {
-  const ActiveWorkoutPage({required this.onClose, super.key});
+  const ActiveWorkoutPage({
+    required this.onClose,
+    required this.onPickExercise,
+    super.key,
+  });
 
   final VoidCallback onClose;
+  final Future<List<String>?> Function({required bool isReplacing})
+  onPickExercise;
 
   @override
   Widget build(BuildContext context) {
@@ -117,9 +121,10 @@ class ActiveWorkoutPage extends StatelessWidget {
                 ],
               ),
             ),
-            WorkoutReady() when session != null => _WorkoutContent(
-              session: session,
-              isWriting: isWriting,
+            WorkoutReady() when session != null => WorkoutContent(
+              key: ValueKey(session.id),
+              ready: state,
+              onPickExercise: onPickExercise,
             ),
             _ => Center(
               child: TextButton(
@@ -130,45 +135,6 @@ class ActiveWorkoutPage extends StatelessWidget {
           },
         ),
       ),
-    );
-  }
-}
-
-class _WorkoutContent extends StatelessWidget {
-  const _WorkoutContent({required this.session, required this.isWriting});
-
-  final WorkoutSession session;
-  final bool isWriting;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
-    return ListView(
-      children: [
-        WorkoutNameField(
-          key: ValueKey(session.id),
-          session: session,
-          isWriting: isWriting,
-        ),
-        const SizedBox(height: AppSpacing.sectionGap),
-        Text(
-          strings.activeWorkoutEmpty,
-          textAlign: TextAlign.center,
-          style: context.appTypography.supportingBody,
-        ),
-        const SizedBox(height: AppSpacing.sectionGap),
-        TextButton(
-          onPressed: isWriting
-              ? null
-              : () => confirmDiscardWorkout(
-                  context: context,
-                  workoutId: session.id,
-                ),
-          style: TextButton.styleFrom(foregroundColor: colors.error),
-          child: Text(strings.activeWorkoutDiscard),
-        ),
-      ],
     );
   }
 }

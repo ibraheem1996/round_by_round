@@ -87,6 +87,7 @@ abstract class ExerciseDefinition with _$ExerciseDefinition {
     required ExerciseActivity activity,
     required ExerciseTrackingType trackingType,
     required ExerciseGroup group,
+    String? primaryMuscle,
     Equipment? equipment,
     String? imageRef,
     required int sortOrder,

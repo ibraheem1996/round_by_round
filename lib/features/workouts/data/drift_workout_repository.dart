@@ -3,16 +3,24 @@ import 'dart:math';
 import 'package:injectable/injectable.dart';
 
 import '../../authentication/auth_gateway.dart';
+import '../../exercises/exercise_definition_reader.dart';
 import '../domain/workout_repository.dart';
 import '../domain/workout_session.dart';
+import '../domain/workout_session_exercise.dart';
 import 'workout_local_data_source.dart';
+import 'workout_session_exercise_mapper.dart';
 
 @LazySingleton(as: WorkoutRepository)
 class DriftWorkoutRepository implements WorkoutRepository {
-  DriftWorkoutRepository(this._local, this._auth);
+  DriftWorkoutRepository({
+    required this._local,
+    required this._auth,
+    required this._definitions,
+  });
 
   final WorkoutLocalDataSource _local;
   final AuthGateway _auth;
+  final ExerciseDefinitionReader _definitions;
 
   static const _idCharacters =
       'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -33,13 +41,8 @@ class DriftWorkoutRepository implements WorkoutRepository {
   }) async {
     _requireActiveUser(uid);
     final trimmedName = _requireName(name);
-    final random = Random.secure();
-    final suffix = List.generate(
-      20,
-      (_) => _idCharacters[random.nextInt(_idCharacters.length)],
-    ).join();
     final session = WorkoutSession(
-      id: 'workout_$suffix',
+      id: _newId('workout'),
       name: trimmedName,
       status: WorkoutStatus.active,
       startedAt: startedAt,
@@ -53,7 +56,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
   }
 
   @override
-  Future<WorkoutSession> rename({
+  Future<String> rename({
     required String uid,
     required String workoutId,
     required String name,
@@ -69,7 +72,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
   }
 
   @override
-  Future<WorkoutSession> updateTimer({
+  Future<DateTime> updateTimer({
     required String uid,
     required String workoutId,
     required DateTime timerStartedAt,
@@ -92,6 +95,112 @@ class DriftWorkoutRepository implements WorkoutRepository {
       workoutId: workoutId,
       requireActiveUser: () => _requireActiveUser(uid),
     );
+  }
+
+  @override
+  Future<List<WorkoutSessionExercise>> addExercises({
+    required String uid,
+    required String workoutId,
+    required List<String> exerciseIds,
+  }) async {
+    _requireActiveUser(uid);
+    final definitions = await _definitions.watchById(uid: uid).first;
+    final exercises = <WorkoutSessionExercise>[];
+    for (final exerciseId in exerciseIds) {
+      final definition = definitions[exerciseId];
+      if (definition == null) throw StateError('Exercise unavailable');
+      exercises.add(
+        WorkoutSessionExerciseMapper.fromDefinition(
+          definition: definition,
+          occurrenceId: _newId('workout_exercise'),
+        ),
+      );
+    }
+    await _local.addExercises(
+      uid: uid,
+      workoutId: workoutId,
+      exercises: exercises,
+      requireActiveUser: () => _requireActiveUser(uid),
+    );
+    return exercises;
+  }
+
+  @override
+  Future<void> removeExercise({
+    required String uid,
+    required String workoutId,
+    required String occurrenceId,
+  }) {
+    return _local.removeExercise(
+      uid: uid,
+      workoutId: workoutId,
+      occurrenceId: occurrenceId,
+      requireActiveUser: () => _requireActiveUser(uid),
+    );
+  }
+
+  @override
+  Future<WorkoutSessionExercise> replaceExercise({
+    required String uid,
+    required String workoutId,
+    required String occurrenceId,
+    required String exerciseId,
+  }) async {
+    _requireActiveUser(uid);
+    final definitions = await _definitions.watchById(uid: uid).first;
+    final definition = definitions[exerciseId];
+    if (definition == null) throw StateError('Exercise unavailable');
+    final replacement = WorkoutSessionExerciseMapper.fromDefinition(
+      definition: definition,
+      occurrenceId: occurrenceId,
+    );
+    await _local.replaceExercise(
+      uid: uid,
+      workoutId: workoutId,
+      exercise: replacement,
+      requireActiveUser: () => _requireActiveUser(uid),
+    );
+    return replacement;
+  }
+
+  @override
+  Future<String?> updatePerformanceNote({
+    required String uid,
+    required String workoutId,
+    required String occurrenceId,
+    required String? note,
+  }) {
+    final trimmedNote = note?.trim();
+    return _local.updatePerformanceNote(
+      uid: uid,
+      workoutId: workoutId,
+      occurrenceId: occurrenceId,
+      note: trimmedNote == '' ? null : trimmedNote,
+      requireActiveUser: () => _requireActiveUser(uid),
+    );
+  }
+
+  @override
+  Future<void> reorderExercises({
+    required String uid,
+    required String workoutId,
+    required List<String> occurrenceIds,
+  }) {
+    return _local.reorderExercises(
+      uid: uid,
+      workoutId: workoutId,
+      occurrenceIds: occurrenceIds,
+      requireActiveUser: () => _requireActiveUser(uid),
+    );
+  }
+
+  String _newId(String prefix) {
+    final random = Random.secure();
+    final suffix = List.generate(
+      20,
+      (_) => _idCharacters[random.nextInt(_idCharacters.length)],
+    ).join();
+    return '${prefix}_$suffix';
   }
 
   void _requireActiveUser(String uid) {

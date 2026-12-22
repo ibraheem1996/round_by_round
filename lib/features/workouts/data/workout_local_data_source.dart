@@ -5,6 +5,8 @@ import 'package:injectable/injectable.dart';
 import '../../../core/storage/tables/workout_sessions.dart';
 import '../../../core/storage/training_database.dart';
 import '../domain/workout_session.dart';
+import '../domain/workout_session_exercise.dart';
+import 'workout_session_exercise_mapper.dart';
 
 @lazySingleton
 class WorkoutLocalDataSource {
@@ -19,12 +21,23 @@ class WorkoutLocalDataSource {
       table.status.equals(WorkoutStatus.active.name) &
       table.deletedAt.isNull();
 
-  Future<WorkoutSession?> findActive(String uid) async {
+  Future<WorkoutSession?> findActive(String uid) =>
+      _database.transaction(() => _findActive(uid));
+
+  Future<WorkoutSession?> _findActive(String uid) async {
     final query = _database.select(_database.workoutSessions)
       ..where((table) => _activeFor(table, uid));
     final storedWorkout = await query.getSingleOrNull();
     if (storedWorkout == null) return null;
-    return _toSession(storedWorkout);
+    final storedExercises = await _readExercises(
+      uid: uid,
+      workoutId: storedWorkout.id,
+    );
+    return _toSession(storedWorkout).copyWith(
+      exercises: storedExercises
+          .map(WorkoutSessionExerciseMapper.fromStored)
+          .toList(),
+    );
   }
 
   Future<({WorkoutSession session, bool created})> start({
@@ -34,7 +47,7 @@ class WorkoutLocalDataSource {
   }) {
     return _database.transaction(() async {
       requireActiveUser();
-      final existing = await findActive(uid);
+      final existing = await _findActive(uid);
       if (existing != null) {
         requireActiveUser();
         return (session: existing, created: false);
@@ -57,7 +70,7 @@ class WorkoutLocalDataSource {
             );
       } on SqliteException catch (error) {
         if (error.extendedResultCode != _sqliteUniqueConstraint) rethrow;
-        final conflictingWorkout = await findActive(uid);
+        final conflictingWorkout = await _findActive(uid);
         if (conflictingWorkout == null) rethrow;
         requireActiveUser();
         return (session: conflictingWorkout, created: false);
@@ -67,7 +80,7 @@ class WorkoutLocalDataSource {
     });
   }
 
-  Future<WorkoutSession> rename({
+  Future<String> rename({
     required String uid,
     required String workoutId,
     required String name,
@@ -82,11 +95,11 @@ class WorkoutLocalDataSource {
       );
       requireActiveUser();
       if (updated.length != 1) throw StateError('Active workout changed');
-      return _toSession(updated.single);
+      return updated.single.name;
     });
   }
 
-  Future<WorkoutSession> updateTimer({
+  Future<DateTime> updateTimer({
     required String uid,
     required String workoutId,
     required DateTime timerStartedAt,
@@ -103,7 +116,7 @@ class WorkoutLocalDataSource {
       );
       requireActiveUser();
       if (updated.length != 1) throw StateError('Active workout changed');
-      return _toSession(updated.single);
+      return DateTime.fromMicrosecondsSinceEpoch(updated.single.timerStartedAt);
     });
   }
 
@@ -119,6 +132,195 @@ class WorkoutLocalDataSource {
       final deleted = await delete.go();
       requireActiveUser();
       if (deleted != 1) throw StateError('Active workout changed');
+    });
+  }
+
+  Future<List<StoredWorkoutSessionExercise>> _readExercises({
+    required String uid,
+    required String workoutId,
+  }) {
+    final query = _database.select(_database.workoutSessionExercises)
+      ..where(
+        (table) => table.uid.equals(uid) & table.workoutId.equals(workoutId),
+      )
+      ..orderBy([(table) => OrderingTerm.asc(table.position)]);
+    return query.get();
+  }
+
+  Future<void> _requireActiveWorkout({
+    required String uid,
+    required String workoutId,
+  }) async {
+    final query = _database.select(_database.workoutSessions)
+      ..where((table) => _activeFor(table, uid) & table.id.equals(workoutId));
+    if (await query.getSingleOrNull() == null) {
+      throw StateError('Active workout changed');
+    }
+  }
+
+  Future<void> addExercises({
+    required String uid,
+    required String workoutId,
+    required List<WorkoutSessionExercise> exercises,
+    required void Function() requireActiveUser,
+  }) {
+    return _database.transaction(() async {
+      requireActiveUser();
+      await _requireActiveWorkout(uid: uid, workoutId: workoutId);
+      final table = _database.workoutSessionExercises;
+      final count = table.id.count();
+      final query = _database.selectOnly(table)
+        ..addColumns([count])
+        ..where(table.uid.equals(uid) & table.workoutId.equals(workoutId));
+      final exerciseCount = await query.getSingle();
+      var position = exerciseCount.read(count)!;
+      final companions = <WorkoutSessionExercisesCompanion>[];
+      for (final exercise in exercises) {
+        final companion = WorkoutSessionExerciseMapper.toCompanion(exercise);
+        companions.add(
+          companion.copyWith(
+            uid: Value(uid),
+            workoutId: Value(workoutId),
+            position: Value(position++),
+          ),
+        );
+      }
+      await _database.batch((batch) {
+        batch.insertAll(_database.workoutSessionExercises, companions);
+      });
+      requireActiveUser();
+    });
+  }
+
+  Future<void> removeExercise({
+    required String uid,
+    required String workoutId,
+    required String occurrenceId,
+    required void Function() requireActiveUser,
+  }) {
+    return _database.transaction(() async {
+      requireActiveUser();
+      await _requireActiveWorkout(uid: uid, workoutId: workoutId);
+      final deletion = _database.delete(_database.workoutSessionExercises)
+        ..where(
+          (table) =>
+              table.uid.equals(uid) &
+              table.workoutId.equals(workoutId) &
+              table.id.equals(occurrenceId),
+        );
+      final deleted = await deletion.goAndReturn();
+      if (deleted.length != 1) throw StateError('Workout exercise changed');
+      await _database.customUpdate(
+        'UPDATE workout_session_exercises SET position = position - 1 WHERE uid = ? AND workout_id = ? AND position > ?',
+        variables: [
+          Variable(uid),
+          Variable(workoutId),
+          Variable(deleted.single.position),
+        ],
+        updates: {_database.workoutSessionExercises},
+      );
+      requireActiveUser();
+    });
+  }
+
+  Future<void> replaceExercise({
+    required String uid,
+    required String workoutId,
+    required WorkoutSessionExercise exercise,
+    required void Function() requireActiveUser,
+  }) {
+    return _database.transaction(() async {
+      requireActiveUser();
+      await _requireActiveWorkout(uid: uid, workoutId: workoutId);
+      final update = _database.update(_database.workoutSessionExercises)
+        ..where(
+          (table) =>
+              table.uid.equals(uid) &
+              table.workoutId.equals(workoutId) &
+              table.id.equals(exercise.id),
+        );
+      final companion = WorkoutSessionExerciseMapper.toCompanion(exercise);
+      final updated = await update.write(companion);
+      if (updated != 1) throw StateError('Workout exercise changed');
+      requireActiveUser();
+    });
+  }
+
+  Future<String?> updatePerformanceNote({
+    required String uid,
+    required String workoutId,
+    required String occurrenceId,
+    required String? note,
+    required void Function() requireActiveUser,
+  }) {
+    return _database.transaction(() async {
+      requireActiveUser();
+      await _requireActiveWorkout(uid: uid, workoutId: workoutId);
+      final query = _database.select(_database.workoutSessionExercises)
+        ..where(
+          (table) =>
+              table.uid.equals(uid) &
+              table.workoutId.equals(workoutId) &
+              table.id.equals(occurrenceId),
+        );
+      final storedExercise = await query.getSingle();
+      if (storedExercise.performanceNote != note) {
+        final update = _database.update(_database.workoutSessionExercises)
+          ..where(
+            (table) =>
+                table.uid.equals(uid) &
+                table.workoutId.equals(workoutId) &
+                table.id.equals(occurrenceId),
+          );
+        final updated = await update.write(
+          WorkoutSessionExercisesCompanion(performanceNote: Value(note)),
+        );
+        if (updated != 1) throw StateError('Workout exercise changed');
+      }
+      requireActiveUser();
+      return note;
+    });
+  }
+
+  Future<void> reorderExercises({
+    required String uid,
+    required String workoutId,
+    required List<String> occurrenceIds,
+    required void Function() requireActiveUser,
+  }) {
+    return _database.transaction(() async {
+      requireActiveUser();
+      await _requireActiveWorkout(uid: uid, workoutId: workoutId);
+      final table = _database.workoutSessionExercises;
+      final query = _database.selectOnly(table)
+        ..addColumns([table.id, table.position])
+        ..where(table.uid.equals(uid) & table.workoutId.equals(workoutId));
+      final storedPositions = await query.get();
+      final positions = {
+        for (final storedPosition in storedPositions)
+          storedPosition.read(table.id)!: storedPosition.read(table.position)!,
+      };
+      if (occurrenceIds.length != positions.length ||
+          occurrenceIds.toSet().length != positions.length ||
+          !positions.keys.toSet().containsAll(occurrenceIds)) {
+        throw ArgumentError('Invalid exercise order');
+      }
+      for (var position = 0; position < occurrenceIds.length; position++) {
+        final occurrenceId = occurrenceIds[position];
+        if (positions[occurrenceId] == position) continue;
+        final update = _database.update(_database.workoutSessionExercises)
+          ..where(
+            (table) =>
+                table.uid.equals(uid) &
+                table.workoutId.equals(workoutId) &
+                table.id.equals(occurrenceId),
+          );
+        final updated = await update.write(
+          WorkoutSessionExercisesCompanion(position: Value(position)),
+        );
+        if (updated != 1) throw StateError('Workout exercise changed');
+      }
+      requireActiveUser();
     });
   }
 
