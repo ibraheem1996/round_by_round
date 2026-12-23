@@ -10,7 +10,7 @@ import '../../../../shared/widgets/app_exercise_thumbnail.dart';
 import '../../../../shared/widgets/app_superset_badge.dart';
 import '../../../exercises/domain/exercise_definition.dart';
 import '../../domain/routine.dart';
-import 'routine_set_value_field.dart';
+import '../../../exercises/set_field_formatting.dart';
 
 class RoutineDetailsExerciseCard extends StatelessWidget {
   const RoutineDetailsExerciseCard({
@@ -124,7 +124,7 @@ class RoutineDetailsExerciseCard extends StatelessWidget {
                         Text(strings.routineDetailsSetColumn),
                         for (final field in trackingType.setFields)
                           Text(
-                            routineSetFieldLabel(
+                            setFieldLabel(
                               strings: strings,
                               trackingType: trackingType,
                               field: field,
@@ -190,7 +190,7 @@ class _SetValues extends StatelessWidget {
           ),
           for (final field in trackingType.setFields)
             Text(
-              formatRoutineSetValue(
+              formatSetValue(
                 field: field,
                 trackingType: trackingType,
                 value: readValue(field),

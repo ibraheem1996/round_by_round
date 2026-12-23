@@ -46,11 +46,18 @@ final class AccountSetupCubit extends Cubit<AccountSetupState> {
     if (!current.saveStatus.canEdit) return;
     emit(current.copyWith(saveStatus: WeightSaveStatus.saving));
     try {
-      await _repository.createIfMissing(
+      final confirmedProfile = await _repository.createIfMissing(
         _uid,
         AccountProfile(bodyWeightKg: current.weight),
       );
-      if (!isClosed) emit(current.copyWith(saveStatus: WeightSaveStatus.saved));
+      if (!isClosed) {
+        emit(
+          current.copyWith(
+            weight: confirmedProfile.bodyWeightKg,
+            saveStatus: WeightSaveStatus.saved,
+          ),
+        );
+      }
     } catch (error) {
       LoggerService.warning(
         'Account setup save failed (${error.runtimeType}).',

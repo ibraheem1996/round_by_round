@@ -10,8 +10,13 @@ import '../cubit/active_workout_cubit.dart';
 import '../cubit/active_workout_state.dart';
 
 class WorkoutStartCard extends StatelessWidget {
-  const WorkoutStartCard({required this.onOpen, super.key});
+  const WorkoutStartCard({
+    required this.bodyWeightKg,
+    required this.onOpen,
+    super.key,
+  });
 
+  final double bodyWeightKg;
   final VoidCallback onOpen;
 
   Future<void> _start(BuildContext context) async {
@@ -22,6 +27,7 @@ class WorkoutStartCard extends StatelessWidget {
     final result = await cubit.start(
       name: strings.activeWorkoutDefaultName(date),
       startedAt: startedAt,
+      bodyWeightKg: bodyWeightKg,
     );
     if (!context.mounted || cubit.isClosed) return;
 

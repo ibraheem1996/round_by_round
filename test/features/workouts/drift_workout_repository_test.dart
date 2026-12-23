@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/core/storage/training_database.dart';
 import 'package:round_by_round/features/workouts/data/drift_workout_repository.dart';
 import 'package:round_by_round/features/workouts/data/workout_local_data_source.dart';
+import 'package:round_by_round/features/workouts/domain/workout_set.dart';
 
 import '../../support/test_auth_gateway.dart';
 import '../../support/test_custom_exercise_repository.dart';
@@ -40,18 +41,30 @@ void main() {
       );
       final startedAt = DateTime(2026, 12, 19, 23, 59);
       final starts = await Future.wait([
-        repository.start(uid: 'a', name: 'Workout', startedAt: startedAt),
-        repository.start(uid: 'a', name: 'Other', startedAt: startedAt),
+        repository.start(
+          uid: 'a',
+          name: 'Workout',
+          startedAt: startedAt,
+          bodyWeightKg: 72.5,
+        ),
+        repository.start(
+          uid: 'a',
+          name: 'Other',
+          startedAt: startedAt,
+          bodyWeightKg: 80,
+        ),
       ]);
       expect(starts.where((start) => start.created), hasLength(1));
       expect(starts.first.session, starts.last.session);
       final session = starts.first.session;
+      expect(session.bodyWeightKg, 72.5);
       final entry = WorkoutSessionsCompanion.insert(
         uid: 'a',
         id: 'second',
         name: 'Second',
         status: 'active',
         startedAt: 1,
+        bodyWeightKg: 72.5,
         timerStartedAt: 1,
         createdAt: 1,
       );
@@ -76,6 +89,7 @@ void main() {
               name: 'Completed',
               status: 'completed',
               startedAt: 1,
+              bodyWeightKg: 72.5,
               timerStartedAt: 1,
               createdAt: 1,
             ),
@@ -113,6 +127,7 @@ void main() {
         uid: 'b',
         name: 'Other user',
         startedAt: startedAt,
+        bodyWeightKg: 72.5,
       );
       expect(other.created, isTrue);
       await expectLater(repository.findActive('a'), throwsStateError);
@@ -163,6 +178,7 @@ void main() {
       uid: 'a',
       name: 'Workout',
       startedAt: DateTime(2026),
+      bodyWeightKg: 72.5,
     );
     final workoutId = started.session.id;
     expect(
@@ -224,35 +240,97 @@ void main() {
     await repository.updatePerformanceNote(
       uid: 'a',
       workoutId: workoutId,
-      occurrenceId: repeated.id,
+      workoutExerciseId: repeated.id,
       note: '  Performance  ',
     );
     await repository.updatePerformanceNote(
       uid: 'a',
       workoutId: workoutId,
-      occurrenceId: added.first.id,
+      workoutExerciseId: added.first.id,
       note: 'Separate',
     );
     await repository.reorderExercises(
       uid: 'a',
       workoutId: workoutId,
-      occurrenceIds: [repeated.id, added.last.id, added.first.id],
+      workoutExerciseIds: [repeated.id, added.last.id, added.first.id],
     );
     await expectLater(
       repository.reorderExercises(
         uid: 'a',
         workoutId: workoutId,
-        occurrenceIds: [repeated.id, repeated.id, added.first.id],
+        workoutExerciseIds: [repeated.id, repeated.id, added.first.id],
       ),
       throwsArgumentError,
     );
     final replaced = await repository.replaceExercise(
       uid: 'a',
       workoutId: workoutId,
-      occurrenceId: repeated.id,
+      workoutExerciseId: repeated.id,
       exerciseId: definition.exerciseId,
     );
-    expect(replaced, repeated);
+    expect(replaced, repeated.copyWith(sets: replaced.sets));
+    expect(replaced.sets.single.id, isNot(repeated.sets.single.id));
+    expect(replaced.sets.single, WorkoutSet(id: replaced.sets.single.id));
+    expect(added.first.sets.single.id, isNot(added.last.sets.single.id));
+    final recordedSets = [
+      const WorkoutSet(
+        id: 'set-a',
+        weightKg: 0,
+        reps: 12,
+        durationSeconds: 65,
+        distanceMeters: 1234.567,
+        isCompleted: true,
+      ),
+      const WorkoutSet(id: 'set-b', weightKg: 12.75),
+    ];
+    await repository.updateSets(
+      uid: 'a',
+      workoutId: workoutId,
+      workoutExerciseId: repeated.id,
+      sets: recordedSets,
+    );
+    await repository.updateSets(
+      uid: 'a',
+      workoutId: workoutId,
+      workoutExerciseId: added.first.id,
+      sets: [],
+    );
+    await expectLater(
+      repository.updateSets(
+        uid: 'a',
+        workoutId: workoutId,
+        workoutExerciseId: 'missing',
+        sets: recordedSets,
+      ),
+      throwsStateError,
+    );
+    await expectLater(
+      repository.updateSets(
+        uid: 'b',
+        workoutId: workoutId,
+        workoutExerciseId: repeated.id,
+        sets: [],
+      ),
+      throwsStateError,
+    );
+
+    final beforeRejectedWrite = await repository.findActive('a');
+    var accountChecks = 0;
+    await expectLater(
+      local.updateSets(
+        uid: 'a',
+        workoutId: workoutId,
+        workoutExerciseId: repeated.id,
+        sets: [],
+        requireActiveUser: () {
+          accountChecks++;
+          if (accountChecks == 2) throw StateError('Account changed');
+        },
+      ),
+      throwsStateError,
+    );
+    expect(accountChecks, 2);
+    expect(await repository.findActive('a'), beforeRejectedWrite);
     await custom.save(
       'a',
       customDefinition.copyWith(customName: 'Updated', note: 'New note'),
@@ -268,11 +346,11 @@ void main() {
     await repository.removeExercise(
       uid: 'a',
       workoutId: workoutId,
-      occurrenceId: added.last.id,
+      workoutExerciseId: added.last.id,
     );
     final expected = [
-      repeated,
-      added.first.copyWith(performanceNote: 'Separate'),
+      replaced.copyWith(sets: recordedSets),
+      added.first.copyWith(performanceNote: 'Separate', sets: []),
       newCustom,
     ];
     expect((await repository.findActive('a'))!.exercises, expected);
@@ -309,6 +387,7 @@ void main() {
       uid: 'b',
       name: 'Other',
       startedAt: DateTime(2026),
+      bodyWeightKg: 72.5,
     );
     await repository.addExercises(
       uid: 'b',
@@ -319,7 +398,7 @@ void main() {
       repository.removeExercise(
         uid: 'b',
         workoutId: other.session.id,
-        occurrenceId: repeated.id,
+        workoutExerciseId: repeated.id,
       ),
       throwsStateError,
     );
@@ -352,7 +431,11 @@ void main() {
       );
       final cubit = ActiveWorkoutCubit(repository, 'a');
       await cubit.restore();
-      await cubit.start(name: 'Workout', startedAt: DateTime(2026));
+      await cubit.start(
+        name: 'Workout',
+        startedAt: DateTime(2026),
+        bodyWeightKg: 72.5,
+      );
       final started = await repository.findActive('a');
       final definitions = await AssetExerciseCatalogRepository().loadAll();
       final adding = cubit.addExercises(

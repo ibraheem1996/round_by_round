@@ -1,9 +1,10 @@
+import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_catalog_repository.dart';
+import 'package:round_by_round/features/workouts/data/workout_session_exercise_mapper.dart';
 import 'package:round_by_round/features/workouts/domain/workout_repository.dart';
 import 'package:round_by_round/features/workouts/domain/workout_session.dart';
 import 'package:round_by_round/features/workouts/domain/workout_session_exercise.dart';
-import 'package:round_by_round/features/workouts/data/workout_session_exercise_mapper.dart';
-import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
-import 'package:round_by_round/features/exercises/domain/exercise_catalog_repository.dart';
+import 'package:round_by_round/features/workouts/domain/workout_set.dart';
 
 class TestWorkoutRepository implements WorkoutRepository {
   TestWorkoutRepository({ExerciseCatalogRepository? catalog})
@@ -17,7 +18,7 @@ class TestWorkoutRepository implements WorkoutRepository {
   bool failExerciseWrite = false;
   int reorderCalls = 0;
   int noteCalls = 0;
-  int _nextOccurrenceId = 0;
+  int _nextWorkoutExerciseId = 0;
 
   @override
   Future<WorkoutSession?> findActive(String uid) async {
@@ -30,6 +31,7 @@ class TestWorkoutRepository implements WorkoutRepository {
     required String uid,
     required String name,
     required DateTime startedAt,
+    required double bodyWeightKg,
   }) async {
     final existing = sessions[uid];
     if (existing != null) return (session: existing, created: false);
@@ -37,6 +39,7 @@ class TestWorkoutRepository implements WorkoutRepository {
       id: 'workout_test',
       name: name,
       startedAt: startedAt,
+      bodyWeightKg: bodyWeightKg,
       timerStartedAt: startedAt,
       status: WorkoutStatus.active,
     );
@@ -82,7 +85,8 @@ class TestWorkoutRepository implements WorkoutRepository {
           definition: catalog.firstWhere(
             (exercise) => exercise.exerciseId == exerciseId,
           ),
-          occurrenceId: 'occurrence_${_nextOccurrenceId++}',
+          workoutExerciseId: 'occurrence_${_nextWorkoutExerciseId++}',
+          sets: [WorkoutSet.create()],
         ),
     ];
     final session = sessions[uid]!;
@@ -96,13 +100,13 @@ class TestWorkoutRepository implements WorkoutRepository {
   Future<void> removeExercise({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
   }) async {
     if (failExerciseWrite) throw StateError('Exercise write failed');
     final session = sessions[uid]!;
     sessions[uid] = session.copyWith(
       exercises: session.exercises
-          .where((exercise) => exercise.id != occurrenceId)
+          .where((exercise) => exercise.id != workoutExerciseId)
           .toList(),
     );
   }
@@ -111,7 +115,7 @@ class TestWorkoutRepository implements WorkoutRepository {
   Future<WorkoutSessionExercise> replaceExercise({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
     required String exerciseId,
   }) async {
     if (failExerciseWrite) throw StateError('Exercise write failed');
@@ -121,13 +125,14 @@ class TestWorkoutRepository implements WorkoutRepository {
     );
     final replacement = WorkoutSessionExerciseMapper.fromDefinition(
       definition: definition,
-      occurrenceId: occurrenceId,
+      workoutExerciseId: workoutExerciseId,
+      sets: [WorkoutSet.create()],
     );
     final session = sessions[uid]!;
     sessions[uid] = session.copyWith(
       exercises: [
         for (final exercise in session.exercises)
-          if (exercise.id == occurrenceId) replacement else exercise,
+          if (exercise.id == workoutExerciseId) replacement else exercise,
       ],
     );
     return replacement;
@@ -137,7 +142,7 @@ class TestWorkoutRepository implements WorkoutRepository {
   Future<String?> updatePerformanceNote({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
     required String? note,
   }) async {
     noteCalls++;
@@ -148,7 +153,7 @@ class TestWorkoutRepository implements WorkoutRepository {
     sessions[uid] = session.copyWith(
       exercises: [
         for (final exercise in session.exercises)
-          if (exercise.id == occurrenceId)
+          if (exercise.id == workoutExerciseId)
             exercise.copyWith(performanceNote: savedNote)
           else
             exercise,
@@ -157,11 +162,40 @@ class TestWorkoutRepository implements WorkoutRepository {
     return savedNote;
   }
 
+  int setWrites = 0;
+
+  @override
+  Future<void> updateSets({
+    required String uid,
+    required String workoutId,
+    required String workoutExerciseId,
+    required List<WorkoutSet> sets,
+  }) async {
+    setWrites++;
+    if (failExerciseWrite) throw StateError('Exercise write failed');
+    final session = sessions[uid]!;
+    if (session.id != workoutId ||
+        !session.exercises.any(
+          (exercise) => exercise.id == workoutExerciseId,
+        )) {
+      throw StateError('Workout exercise changed');
+    }
+    sessions[uid] = session.copyWith(
+      exercises: [
+        for (final exercise in session.exercises)
+          if (exercise.id == workoutExerciseId)
+            exercise.copyWith(sets: sets)
+          else
+            exercise,
+      ],
+    );
+  }
+
   @override
   Future<void> reorderExercises({
     required String uid,
     required String workoutId,
-    required List<String> occurrenceIds,
+    required List<String> workoutExerciseIds,
   }) async {
     reorderCalls++;
     if (failExerciseWrite) throw StateError('Exercise write failed');
@@ -170,7 +204,7 @@ class TestWorkoutRepository implements WorkoutRepository {
       for (final exercise in session.exercises) exercise.id: exercise,
     };
     sessions[uid] = session.copyWith(
-      exercises: [for (final id in occurrenceIds) exercises[id]!],
+      exercises: [for (final id in workoutExerciseIds) exercises[id]!],
     );
   }
 

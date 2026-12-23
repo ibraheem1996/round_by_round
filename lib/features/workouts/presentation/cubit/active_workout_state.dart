@@ -13,6 +13,6 @@ abstract class ActiveWorkoutState with _$ActiveWorkoutState {
   const factory ActiveWorkoutState.ready({
     WorkoutSession? session,
     WorkoutWrite? writing,
-    @Default(<String>{}) Set<String> collapsedOccurrenceIds,
+    @Default(<String>{}) Set<String> collapsedExerciseIds,
   }) = WorkoutReady;
 }

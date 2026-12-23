@@ -58,7 +58,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
         ready.session?.id == widget.ready.session?.id;
   }
 
-  Future<void> _pickExercises({String? occurrenceId}) async {
+  Future<void> _pickExercises({String? workoutExerciseId}) async {
     if (!_canEdit) return;
     setState(() => _isOpeningEditor = true);
     final cubit = context.read<ActiveWorkoutCubit>();
@@ -66,19 +66,19 @@ class _WorkoutContentState extends State<WorkoutContent> {
     try {
       if (!await _unfocusName()) return;
       final selected = await widget.onPickExercise(
-        isReplacing: occurrenceId != null,
+        isReplacing: workoutExerciseId != null,
       );
       if (!mounted || cubit.isClosed || selected == null || selected.isEmpty) {
         return;
       }
-      final saved = occurrenceId == null
+      final saved = workoutExerciseId == null
           ? await cubit.addExercises(
               workoutId: workoutId,
               exerciseIds: selected,
             )
           : await cubit.replaceExercise(
               workoutId: workoutId,
-              occurrenceId: occurrenceId,
+              workoutExerciseId: workoutExerciseId,
               exerciseId: selected.single,
             );
       await _showFailureIfNeeded(saved);
@@ -87,7 +87,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
     }
   }
 
-  Future<void> _removeExercise(String occurrenceId) async {
+  Future<void> _removeExercise(String workoutExerciseId) async {
     if (!_canEdit) return;
     setState(() => _isOpeningEditor = true);
     try {
@@ -95,7 +95,55 @@ class _WorkoutContentState extends State<WorkoutContent> {
       if (!mounted) return;
       final saved = await context.read<ActiveWorkoutCubit>().removeExercise(
         workoutId: widget.ready.session!.id,
-        occurrenceId: occurrenceId,
+        workoutExerciseId: workoutExerciseId,
+      );
+      await _showFailureIfNeeded(saved);
+    } finally {
+      if (mounted) setState(() => _isOpeningEditor = false);
+    }
+  }
+
+  Future<void> _addSet(String workoutExerciseId) async {
+    if (!_canEdit) return;
+    final cubit = context.read<ActiveWorkoutCubit>();
+    final workoutId = widget.ready.session!.id;
+    setState(() => _isOpeningEditor = true);
+    try {
+      if (!await _unfocusName() ||
+          !mounted ||
+          cubit.isClosed ||
+          widget.ready.session?.id != workoutId) {
+        return;
+      }
+      final saved = await cubit.addSet(
+        workoutId: workoutId,
+        workoutExerciseId: workoutExerciseId,
+      );
+      await _showFailureIfNeeded(saved);
+    } finally {
+      if (mounted) setState(() => _isOpeningEditor = false);
+    }
+  }
+
+  Future<void> _removeSet({
+    required String workoutExerciseId,
+    required String setId,
+  }) async {
+    if (!_canEdit) return;
+    final cubit = context.read<ActiveWorkoutCubit>();
+    final workoutId = widget.ready.session!.id;
+    setState(() => _isOpeningEditor = true);
+    try {
+      if (!await _unfocusName() ||
+          !mounted ||
+          cubit.isClosed ||
+          widget.ready.session?.id != workoutId) {
+        return;
+      }
+      final saved = await cubit.removeSet(
+        workoutId: workoutId,
+        workoutExerciseId: workoutExerciseId,
+        setId: setId,
       );
       await _showFailureIfNeeded(saved);
     } finally {
@@ -151,7 +199,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
     setState(() => _isFinishingOrder = true);
     final saved = await context.read<ActiveWorkoutCubit>().reorderExercises(
       workoutId: session.id,
-      occurrenceIds: draftIds,
+      workoutExerciseIds: draftIds,
     );
     if (!mounted) return;
     setState(() {
@@ -261,22 +309,27 @@ class _WorkoutContentState extends State<WorkoutContent> {
                     return WorkoutExerciseCard(
                       key: ValueKey(exercise.id),
                       exercise: exercise,
-                      isCollapsed: widget.ready.collapsedOccurrenceIds.contains(
+                      isCollapsed: widget.ready.collapsedExerciseIds.contains(
                         exercise.id,
                       ),
                       canEdit: _canEdit,
                       onToggle: () =>
                           context.read<ActiveWorkoutCubit>().toggleCollapsed(
                             workoutId: session.id,
-                            occurrenceId: exercise.id,
+                            workoutExerciseId: exercise.id,
                           ),
                       onReplace: () =>
-                          _pickExercises(occurrenceId: exercise.id),
+                          _pickExercises(workoutExerciseId: exercise.id),
                       onRemove: () => _removeExercise(exercise.id),
                       onReorder: session.exercises.length > 1
                           ? _enterReordering
                           : null,
                       onEditNote: () => _editNote(exercise),
+                      onAddSet: () => _addSet(exercise.id),
+                      onRemoveSet: (setId) => _removeSet(
+                        workoutExerciseId: exercise.id,
+                        setId: setId,
+                      ),
                     );
                   },
                 ),

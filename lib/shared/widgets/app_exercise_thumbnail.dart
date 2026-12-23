@@ -30,9 +30,9 @@ class AppExerciseThumbnail extends StatelessWidget {
     final preferredWidth = _compact
         ? AppResponsiveValue.resolve(
             context,
-            compact: 48.0,
-            medium: 52.0,
-            expanded: 56.0,
+            compact: 70.0,
+            medium: 75.0,
+            expanded: 80.0,
           )
         : AppResponsiveValue.resolve(
             context,

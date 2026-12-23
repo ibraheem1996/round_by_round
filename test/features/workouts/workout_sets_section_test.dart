@@ -1,0 +1,134 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:round_by_round/app/theme/app_theme.dart';
+import 'package:round_by_round/app/app.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
+import 'package:round_by_round/features/exercises/set_field_formatting.dart';
+import 'package:round_by_round/features/workouts/domain/workout_session_exercise.dart';
+import 'package:round_by_round/features/workouts/domain/workout_set.dart';
+import 'package:round_by_round/features/workouts/presentation/widgets/workout_sets_section.dart';
+import 'package:round_by_round/l10n/app_localizations.dart';
+
+void main() {
+  testWidgets(
+    'renders each tracking type, previous and completion placeholders',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var added = 0;
+      final removed = <String>[];
+      for (final language in ['en', 'ar']) {
+        for (final trackingType in ExerciseTrackingType.values) {
+          final exercise = WorkoutSessionExercise(
+            id: 'exercise',
+            exerciseId: 'definition',
+            nameAr: 'تمرين',
+            nameEn: 'Exercise',
+            trackingType: trackingType,
+            exerciseGroup: ExerciseGroup.legs,
+            sets: [
+              const WorkoutSet(
+                id: 'set',
+                weightKg: 0,
+                reps: 0,
+                durationSeconds: 0,
+                distanceMeters: 0,
+              ),
+              const WorkoutSet(
+                id: 'long',
+                weightKg: 12345678.625,
+                reps: 12345678,
+                durationSeconds: 999999,
+                distanceMeters: 123456789.123,
+              ),
+            ],
+          );
+          for (final size in [
+            const Size(320, 680),
+            const Size(600, 350),
+            const Size(840, 400),
+          ]) {
+            tester.view.physicalSize = size;
+            await tester.pumpWidget(
+              MaterialApp(
+                locale: Locale(language),
+                localizationsDelegates: appLocalizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                theme: language == 'ar' ? darkTheme : lightTheme,
+                builder: (context, child) => MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 2.3,
+                  child: MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: TextScaler.linear(
+                        size.width == 840 ? 1 : 2.3,
+                      ),
+                    ),
+                    child: child!,
+                  ),
+                ),
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: WorkoutSetsSection(
+                        key: ValueKey((language, trackingType, size)),
+                        exercise: exercise,
+                        canEdit: true,
+                        onAddSet: () => added++,
+                        onRemoveSet: removed.add,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            final context = tester.element(find.byType(WorkoutSetsSection));
+            final strings = AppLocalizations.of(context)!;
+            for (final field in trackingType.setFields) {
+              final label = setFieldLabel(
+                strings: strings,
+                trackingType: trackingType,
+                field: field,
+              );
+              expect(find.text(label), findsWidgets);
+              final zero = formatSetValue(
+                field: field,
+                trackingType: trackingType,
+                value: 0,
+                locale: language,
+              );
+              expect(find.text(zero), findsWidgets);
+            }
+            expect(find.text(strings.activeWorkoutPrevious), findsWidgets);
+            expect(find.text('—'), findsNWidgets(2));
+            expect(find.byIcon(Icons.check), findsNWidgets(2));
+            expect(tester.takeException(), isNull);
+            final add = find.text(strings.routineAddSet);
+            await tester.ensureVisible(add);
+            expect(add.hitTestable(), findsOneWidget);
+            if (size.width == 840 &&
+                trackingType == ExerciseTrackingType.weightReps) {
+              await tester.tap(add);
+              await tester.pumpAndSettle();
+              final row = find.byKey(const ValueKey('set'));
+              await tester.ensureVisible(row);
+              final originalSize = tester.getSize(row);
+              await tester.drag(row, Offset(language == 'ar' ? 200 : -200, 0));
+              await tester.pumpAndSettle();
+              expect(tester.getSize(row), originalSize);
+              final remove = find.descendant(
+                of: row,
+                matching: find.byTooltip(strings.routineRemoveSet),
+              );
+              await tester.tap(remove);
+              await tester.pumpAndSettle();
+            }
+          }
+        }
+      }
+      expect(added, 2);
+      expect(removed, ['set', 'set']);
+    },
+  );
+}

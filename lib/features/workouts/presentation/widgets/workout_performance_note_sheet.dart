@@ -32,7 +32,7 @@ Future<void> showWorkoutPerformanceNote({
     attemptedNote = note;
     final save = cubit.updatePerformanceNote(
       workoutId: workoutId,
-      occurrenceId: exercise.id,
+      workoutExerciseId: exercise.id,
       note: note,
     );
     pendingSave = save;
@@ -43,6 +43,7 @@ Future<void> showWorkoutPerformanceNote({
   }
 
   await AppBottomSheet.show<void>(
+    heightFraction: .4,
     context: context,
     builder: (sheetContext) => StatefulBuilder(
       builder: (context, setSheetState) {
@@ -64,7 +65,7 @@ Future<void> showWorkoutPerformanceNote({
                 },
                 child: TextFormField(
                   initialValue: draft,
-                  minLines: 3,
+                  // minLines: 3,
                   maxLines: null,
                   onChanged: (text) => draft = text,
                   onTapOutside: (_) =>

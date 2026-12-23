@@ -557,6 +557,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get activeWorkoutAddNote => 'إضافة ملاحظة';
 
   @override
+  String get activeWorkoutPrevious => 'السابق';
+
+  @override
   String get activeWorkoutTitle => 'الحصة النشطة';
 
   @override

@@ -141,7 +141,7 @@ return ready(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  restoringSession,TResult Function()?  sessionUnavailable,TResult Function()?  onboarding,TResult Function()?  login,TResult Function( String uid)?  checkingAccount,TResult Function( String uid)?  accountUnavailable,TResult Function( String uid)?  setupRequired,TResult Function( String uid)?  ready,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  restoringSession,TResult Function()?  sessionUnavailable,TResult Function()?  onboarding,TResult Function()?  login,TResult Function( String uid)?  checkingAccount,TResult Function( String uid)?  accountUnavailable,TResult Function( String uid)?  setupRequired,TResult Function( String uid,  double bodyWeightKg)?  ready,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case EntryRestoringSession() when restoringSession != null:
 return restoringSession();case EntrySessionUnavailable() when sessionUnavailable != null:
@@ -151,7 +151,7 @@ return login();case EntryCheckingAccount() when checkingAccount != null:
 return checkingAccount(_that.uid);case EntryAccountUnavailable() when accountUnavailable != null:
 return accountUnavailable(_that.uid);case EntrySetupRequired() when setupRequired != null:
 return setupRequired(_that.uid);case EntryReady() when ready != null:
-return ready(_that.uid);case _:
+return ready(_that.uid,_that.bodyWeightKg);case _:
   return orElse();
 
 }
@@ -169,7 +169,7 @@ return ready(_that.uid);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  restoringSession,required TResult Function()  sessionUnavailable,required TResult Function()  onboarding,required TResult Function()  login,required TResult Function( String uid)  checkingAccount,required TResult Function( String uid)  accountUnavailable,required TResult Function( String uid)  setupRequired,required TResult Function( String uid)  ready,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  restoringSession,required TResult Function()  sessionUnavailable,required TResult Function()  onboarding,required TResult Function()  login,required TResult Function( String uid)  checkingAccount,required TResult Function( String uid)  accountUnavailable,required TResult Function( String uid)  setupRequired,required TResult Function( String uid,  double bodyWeightKg)  ready,}) {final _that = this;
 switch (_that) {
 case EntryRestoringSession():
 return restoringSession();case EntrySessionUnavailable():
@@ -179,7 +179,7 @@ return login();case EntryCheckingAccount():
 return checkingAccount(_that.uid);case EntryAccountUnavailable():
 return accountUnavailable(_that.uid);case EntrySetupRequired():
 return setupRequired(_that.uid);case EntryReady():
-return ready(_that.uid);case _:
+return ready(_that.uid,_that.bodyWeightKg);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -196,7 +196,7 @@ return ready(_that.uid);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  restoringSession,TResult? Function()?  sessionUnavailable,TResult? Function()?  onboarding,TResult? Function()?  login,TResult? Function( String uid)?  checkingAccount,TResult? Function( String uid)?  accountUnavailable,TResult? Function( String uid)?  setupRequired,TResult? Function( String uid)?  ready,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  restoringSession,TResult? Function()?  sessionUnavailable,TResult? Function()?  onboarding,TResult? Function()?  login,TResult? Function( String uid)?  checkingAccount,TResult? Function( String uid)?  accountUnavailable,TResult? Function( String uid)?  setupRequired,TResult? Function( String uid,  double bodyWeightKg)?  ready,}) {final _that = this;
 switch (_that) {
 case EntryRestoringSession() when restoringSession != null:
 return restoringSession();case EntrySessionUnavailable() when sessionUnavailable != null:
@@ -206,7 +206,7 @@ return login();case EntryCheckingAccount() when checkingAccount != null:
 return checkingAccount(_that.uid);case EntryAccountUnavailable() when accountUnavailable != null:
 return accountUnavailable(_that.uid);case EntrySetupRequired() when setupRequired != null:
 return setupRequired(_that.uid);case EntryReady() when ready != null:
-return ready(_that.uid);case _:
+return ready(_that.uid,_that.bodyWeightKg);case _:
   return null;
 
 }
@@ -550,10 +550,11 @@ as String,
 
 
 class EntryReady extends AppEntryState {
-  const EntryReady(this.uid): super._();
+  const EntryReady({required this.uid, required this.bodyWeightKg}): super._();
   
 
  final  String uid;
+ final  double bodyWeightKg;
 
 /// Create a copy of AppEntryState
 /// with the given fields replaced by the non-null parameter values.
@@ -565,18 +566,18 @@ $EntryReadyCopyWith<EntryReady> get copyWith => _$EntryReadyCopyWithImpl<EntryRe
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is EntryReady&&(identical(other.uid, uid) || other.uid == uid));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EntryReady&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.bodyWeightKg, bodyWeightKg) || other.bodyWeightKg == bodyWeightKg));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,uid);
+    return Object.hash(runtimeType,uid,bodyWeightKg);
 }
 
 @override
 String toString() {
-    return 'AppEntryState.ready(uid: $uid)';
+    return 'AppEntryState.ready(uid: $uid, bodyWeightKg: $bodyWeightKg)';
 }
 
 
@@ -587,7 +588,7 @@ abstract mixin class $EntryReadyCopyWith<$Res> implements $AppEntryStateCopyWith
   factory $EntryReadyCopyWith(EntryReady value, $Res Function(EntryReady) _then) = _$EntryReadyCopyWithImpl;
 @useResult
 $Res call({
- String uid
+ String uid, double bodyWeightKg
 });
 
 
@@ -604,10 +605,11 @@ class _$EntryReadyCopyWithImpl<$Res>
 
 /// Create a copy of AppEntryState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? uid = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? bodyWeightKg = null,}) {
   return _then(EntryReady(
-null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
-as String,
+uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
+as String,bodyWeightKg: null == bodyWeightKg ? _self.bodyWeightKg : bodyWeightKg // ignore: cast_nullable_to_non_nullable
+as double,
   ));
 }
 

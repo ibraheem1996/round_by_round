@@ -1,5 +1,6 @@
 import 'workout_session.dart';
 import 'workout_session_exercise.dart';
+import 'workout_set.dart';
 
 abstract interface class WorkoutRepository {
   Future<WorkoutSession?> findActive(String uid);
@@ -8,6 +9,7 @@ abstract interface class WorkoutRepository {
     required String uid,
     required String name,
     required DateTime startedAt,
+    required double bodyWeightKg,
   });
 
   Future<String> rename({
@@ -31,27 +33,34 @@ abstract interface class WorkoutRepository {
   Future<void> removeExercise({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
   });
 
   Future<WorkoutSessionExercise> replaceExercise({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
     required String exerciseId,
   });
 
   Future<String?> updatePerformanceNote({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
     required String? note,
+  });
+
+  Future<void> updateSets({
+    required String uid,
+    required String workoutId,
+    required String workoutExerciseId,
+    required List<WorkoutSet> sets,
   });
 
   Future<void> reorderExercises({
     required String uid,
     required String workoutId,
-    required List<String> occurrenceIds,
+    required List<String> workoutExerciseIds,
   });
 
   Future<void> discard({required String uid, required String workoutId});

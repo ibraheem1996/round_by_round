@@ -6,6 +6,7 @@ import '../../../core/storage/tables/workout_sessions.dart';
 import '../../../core/storage/training_database.dart';
 import '../domain/workout_session.dart';
 import '../domain/workout_session_exercise.dart';
+import '../domain/workout_set.dart';
 import 'workout_session_exercise_mapper.dart';
 
 @lazySingleton
@@ -64,6 +65,7 @@ class WorkoutLocalDataSource {
                 name: session.name,
                 status: session.status.name,
                 startedAt: startedAt,
+                bodyWeightKg: session.bodyWeightKg,
                 createdAt: startedAt,
                 timerStartedAt: startedAt,
               ),
@@ -195,7 +197,7 @@ class WorkoutLocalDataSource {
   Future<void> removeExercise({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
     required void Function() requireActiveUser,
   }) {
     return _database.transaction(() async {
@@ -206,7 +208,7 @@ class WorkoutLocalDataSource {
           (table) =>
               table.uid.equals(uid) &
               table.workoutId.equals(workoutId) &
-              table.id.equals(occurrenceId),
+              table.id.equals(workoutExerciseId),
         );
       final deleted = await deletion.goAndReturn();
       if (deleted.length != 1) throw StateError('Workout exercise changed');
@@ -249,7 +251,7 @@ class WorkoutLocalDataSource {
   Future<String?> updatePerformanceNote({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
     required String? note,
     required void Function() requireActiveUser,
   }) {
@@ -261,7 +263,7 @@ class WorkoutLocalDataSource {
           (table) =>
               table.uid.equals(uid) &
               table.workoutId.equals(workoutId) &
-              table.id.equals(occurrenceId),
+              table.id.equals(workoutExerciseId),
         );
       final storedExercise = await query.getSingle();
       if (storedExercise.performanceNote != note) {
@@ -270,7 +272,7 @@ class WorkoutLocalDataSource {
             (table) =>
                 table.uid.equals(uid) &
                 table.workoutId.equals(workoutId) &
-                table.id.equals(occurrenceId),
+                table.id.equals(workoutExerciseId),
           );
         final updated = await update.write(
           WorkoutSessionExercisesCompanion(performanceNote: Value(note)),
@@ -282,10 +284,36 @@ class WorkoutLocalDataSource {
     });
   }
 
+  Future<void> updateSets({
+    required String uid,
+    required String workoutId,
+    required String workoutExerciseId,
+    required List<WorkoutSet> sets,
+    required void Function() requireActiveUser,
+  }) {
+    return _database.transaction(() async {
+      requireActiveUser();
+      await _requireActiveWorkout(uid: uid, workoutId: workoutId);
+      final setsJson = WorkoutSessionExerciseMapper.encodeSets(sets);
+      final update = _database.update(_database.workoutSessionExercises)
+        ..where(
+          (table) =>
+              table.uid.equals(uid) &
+              table.workoutId.equals(workoutId) &
+              table.id.equals(workoutExerciseId),
+        );
+      final updated = await update.write(
+        WorkoutSessionExercisesCompanion(setsJson: Value(setsJson)),
+      );
+      if (updated != 1) throw StateError('Workout exercise changed');
+      requireActiveUser();
+    });
+  }
+
   Future<void> reorderExercises({
     required String uid,
     required String workoutId,
-    required List<String> occurrenceIds,
+    required List<String> workoutExerciseIds,
     required void Function() requireActiveUser,
   }) {
     return _database.transaction(() async {
@@ -300,20 +328,20 @@ class WorkoutLocalDataSource {
         for (final storedPosition in storedPositions)
           storedPosition.read(table.id)!: storedPosition.read(table.position)!,
       };
-      if (occurrenceIds.length != positions.length ||
-          occurrenceIds.toSet().length != positions.length ||
-          !positions.keys.toSet().containsAll(occurrenceIds)) {
+      if (workoutExerciseIds.length != positions.length ||
+          workoutExerciseIds.toSet().length != positions.length ||
+          !positions.keys.toSet().containsAll(workoutExerciseIds)) {
         throw ArgumentError('Invalid exercise order');
       }
-      for (var position = 0; position < occurrenceIds.length; position++) {
-        final occurrenceId = occurrenceIds[position];
-        if (positions[occurrenceId] == position) continue;
+      for (var position = 0; position < workoutExerciseIds.length; position++) {
+        final workoutExerciseId = workoutExerciseIds[position];
+        if (positions[workoutExerciseId] == position) continue;
         final update = _database.update(_database.workoutSessionExercises)
           ..where(
             (table) =>
                 table.uid.equals(uid) &
                 table.workoutId.equals(workoutId) &
-                table.id.equals(occurrenceId),
+                table.id.equals(workoutExerciseId),
           );
         final updated = await update.write(
           WorkoutSessionExercisesCompanion(position: Value(position)),
@@ -334,6 +362,7 @@ class WorkoutLocalDataSource {
     return WorkoutSession(
       id: storedWorkout.id,
       name: storedWorkout.name,
+      bodyWeightKg: storedWorkout.bodyWeightKg,
       status: WorkoutStatus.values.byName(storedWorkout.status),
       startedAt: DateTime.fromMicrosecondsSinceEpoch(storedWorkout.startedAt),
       timerStartedAt: DateTime.fromMicrosecondsSinceEpoch(

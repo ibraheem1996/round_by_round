@@ -550,6 +550,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeWorkoutAddNote => 'Add note';
 
   @override
+  String get activeWorkoutPrevious => 'Previous';
+
+  @override
   String get activeWorkoutTitle => 'Active workout';
 
   @override

@@ -1047,6 +1047,12 @@ abstract class AppLocalizations {
   /// **'Add note'**
   String get activeWorkoutAddNote;
 
+  /// No description provided for @activeWorkoutPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get activeWorkoutPrevious;
+
   /// No description provided for @activeWorkoutTitle.
   ///
   /// In en, this message translates to:

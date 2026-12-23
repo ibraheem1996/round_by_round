@@ -6,6 +6,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/services/crashlytics_service.dart';
 import '../../domain/workout_repository.dart';
 import '../../domain/workout_session.dart';
+import '../../domain/workout_set.dart';
 import 'active_workout_state.dart';
 
 enum WorkoutStartResult { started, alreadyActive, failed, ignored }
@@ -32,6 +33,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
   Future<WorkoutStartResult> start({
     required String name,
     required DateTime startedAt,
+    required double bodyWeightKg,
   }) async {
     final current = state;
     if (current is! WorkoutReady || current.writing != null) {
@@ -45,6 +47,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         uid: uid,
         name: name,
         startedAt: startedAt,
+        bodyWeightKg: bodyWeightKg,
       );
       if (isClosed) return WorkoutStartResult.ignored;
       emit(ActiveWorkoutState.ready(session: started.session));
@@ -137,20 +140,20 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
 
   void toggleCollapsed({
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
   }) {
     final current = state;
     if (current is! WorkoutReady ||
         current.writing != null ||
         current.session?.id != workoutId ||
         !current.session!.exercises.any(
-          (exercise) => exercise.id == occurrenceId,
+          (exercise) => exercise.id == workoutExerciseId,
         )) {
       return;
     }
-    final collapsed = {...current.collapsedOccurrenceIds};
-    if (!collapsed.remove(occurrenceId)) collapsed.add(occurrenceId);
-    emit(current.copyWith(collapsedOccurrenceIds: collapsed));
+    final collapsed = {...current.collapsedExerciseIds};
+    if (!collapsed.remove(workoutExerciseId)) collapsed.add(workoutExerciseId);
+    emit(current.copyWith(collapsedExerciseIds: collapsed));
   }
 
   Future<bool> addExercises({
@@ -177,7 +180,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
 
   Future<bool> removeExercise({
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
   }) {
     return _writeExercises(
       workoutId: workoutId,
@@ -185,16 +188,16 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         await _repository.removeExercise(
           uid: uid,
           workoutId: workoutId,
-          occurrenceId: occurrenceId,
+          workoutExerciseId: workoutExerciseId,
         );
         final remaining = session.exercises
-            .where((exercise) => exercise.id != occurrenceId)
+            .where((exercise) => exercise.id != workoutExerciseId)
             .toList();
-        final collapsed = {...current.collapsedOccurrenceIds}
-          ..remove(occurrenceId);
+        final collapsed = {...current.collapsedExerciseIds}
+          ..remove(workoutExerciseId);
         return current.copyWith(
           session: session.copyWith(exercises: remaining),
-          collapsedOccurrenceIds: collapsed,
+          collapsedExerciseIds: collapsed,
         );
       },
     );
@@ -202,7 +205,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
 
   Future<bool> replaceExercise({
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
     required String exerciseId,
   }) {
     return _writeExercises(
@@ -211,12 +214,12 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         final replacement = await _repository.replaceExercise(
           uid: uid,
           workoutId: workoutId,
-          occurrenceId: occurrenceId,
+          workoutExerciseId: workoutExerciseId,
           exerciseId: exerciseId,
         );
         final exercises = [
           for (final exercise in session.exercises)
-            if (exercise.id == occurrenceId) replacement else exercise,
+            if (exercise.id == workoutExerciseId) replacement else exercise,
         ];
         return current.copyWith(
           session: session.copyWith(exercises: exercises),
@@ -227,7 +230,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
 
   Future<bool> updatePerformanceNote({
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
     required String? note,
   }) {
     return _writeExercises(
@@ -236,12 +239,12 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         final savedNote = await _repository.updatePerformanceNote(
           uid: uid,
           workoutId: workoutId,
-          occurrenceId: occurrenceId,
+          workoutExerciseId: workoutExerciseId,
           note: note,
         );
         final exercises = [
           for (final exercise in session.exercises)
-            if (exercise.id == occurrenceId)
+            if (exercise.id == workoutExerciseId)
               exercise.copyWith(performanceNote: savedNote)
             else
               exercise,
@@ -253,9 +256,71 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     );
   }
 
+  Future<bool> addSet({
+    required String workoutId,
+    required String workoutExerciseId,
+  }) {
+    return _writeExercises(
+      workoutId: workoutId,
+      update: ({required current, required session}) async {
+        final index = session.exercises.indexWhere(
+          (exercise) => exercise.id == workoutExerciseId,
+        );
+        if (index == -1) return current;
+        final exercise = session.exercises[index];
+        final previousSet = exercise.sets.isEmpty ? null : exercise.sets.last;
+        final sets = [
+          ...exercise.sets,
+          WorkoutSet.create(copying: previousSet),
+        ];
+        await _repository.updateSets(
+          uid: uid,
+          workoutId: workoutId,
+          workoutExerciseId: workoutExerciseId,
+          sets: sets,
+        );
+        final exercises = [...session.exercises];
+        exercises[index] = exercise.copyWith(sets: sets);
+        return current.copyWith(
+          session: session.copyWith(exercises: exercises),
+        );
+      },
+    );
+  }
+
+  Future<bool> removeSet({
+    required String workoutId,
+    required String workoutExerciseId,
+    required String setId,
+  }) {
+    return _writeExercises(
+      workoutId: workoutId,
+      update: ({required current, required session}) async {
+        final index = session.exercises.indexWhere(
+          (exercise) => exercise.id == workoutExerciseId,
+        );
+        if (index == -1) return current;
+        final exercise = session.exercises[index];
+        final sets = exercise.sets.where((set) => set.id != setId).toList();
+        if (sets.length == exercise.sets.length) return current;
+        await _repository.updateSets(
+          uid: uid,
+          workoutId: workoutId,
+          workoutExerciseId: workoutExerciseId,
+          sets: sets,
+        );
+        final exercises = [...session.exercises];
+        exercises[index] = exercise.copyWith(sets: sets);
+        return current.copyWith(
+          session: session.copyWith(exercises: exercises),
+        );
+      },
+    );
+  }
+
   Future<bool> reorderExercises({
     required String workoutId,
-    required List<String> occurrenceIds,
+    required List<String> workoutExerciseIds,
   }) {
     return _writeExercises(
       workoutId: workoutId,
@@ -263,12 +328,14 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         await _repository.reorderExercises(
           uid: uid,
           workoutId: workoutId,
-          occurrenceIds: occurrenceIds,
+          workoutExerciseIds: workoutExerciseIds,
         );
         final exercisesById = {
           for (final exercise in session.exercises) exercise.id: exercise,
         };
-        final reordered = [for (final id in occurrenceIds) exercisesById[id]!];
+        final reordered = [
+          for (final id in workoutExerciseIds) exercisesById[id]!,
+        ];
         return current.copyWith(
           session: session.copyWith(exercises: reordered),
         );

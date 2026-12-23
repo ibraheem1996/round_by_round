@@ -48,23 +48,29 @@ final class FirestoreAccountRepository implements AccountRepository {
   }
 
   @override
-  Future<void> createIfMissing(String uid, AccountProfile profile) async {
+  Future<AccountProfile> createIfMissing(
+    String uid,
+    AccountProfile profile,
+  ) async {
     _requireActiveUser(uid);
     if (!AccountProfile.acceptsWeight(profile.bodyWeightKg)) {
       throw ArgumentError('Invalid account weight');
     }
     final document = _document(uid);
+    final AccountProfile confirmedProfile;
     try {
-      await _firestore.runTransaction((transaction) async {
+      confirmedProfile = await _firestore.runTransaction((transaction) async {
         final snapshot = await transaction.get(document);
         _requireActiveUser(uid);
         if (snapshot.exists) {
-          if (_readProfile(snapshot) == null) {
+          final existingProfile = _readProfile(snapshot);
+          if (existingProfile == null) {
             throw const FormatException('Invalid account weight');
           }
-          return;
+          return existingProfile;
         }
         transaction.set(document, {'bodyWeightKg': profile.bodyWeightKg});
+        return profile;
       });
     } catch (error, stack) {
       _reportAccountFailure(uid, error, stack, operation: 'save');
@@ -73,6 +79,7 @@ final class FirestoreAccountRepository implements AccountRepository {
     _requireActiveUser(uid);
     // A committed transaction can leave the persistent cache empty.
     unawaited(_populateCache(document));
+    return confirmedProfile;
   }
 
   DocumentReference<Map<String, dynamic>> _document(String uid) =>

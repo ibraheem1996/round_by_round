@@ -7,6 +7,7 @@ import '../../exercises/exercise_definition_reader.dart';
 import '../domain/workout_repository.dart';
 import '../domain/workout_session.dart';
 import '../domain/workout_session_exercise.dart';
+import '../domain/workout_set.dart';
 import 'workout_local_data_source.dart';
 import 'workout_session_exercise_mapper.dart';
 
@@ -38,6 +39,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
     required String uid,
     required String name,
     required DateTime startedAt,
+    required double bodyWeightKg,
   }) async {
     _requireActiveUser(uid);
     final trimmedName = _requireName(name);
@@ -46,6 +48,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
       name: trimmedName,
       status: WorkoutStatus.active,
       startedAt: startedAt,
+      bodyWeightKg: bodyWeightKg,
       timerStartedAt: startedAt,
     );
     return _local.start(
@@ -112,7 +115,8 @@ class DriftWorkoutRepository implements WorkoutRepository {
       exercises.add(
         WorkoutSessionExerciseMapper.fromDefinition(
           definition: definition,
-          occurrenceId: _newId('workout_exercise'),
+          workoutExerciseId: _newId('workout_exercise'),
+          sets: [WorkoutSet.create()],
         ),
       );
     }
@@ -129,12 +133,12 @@ class DriftWorkoutRepository implements WorkoutRepository {
   Future<void> removeExercise({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
   }) {
     return _local.removeExercise(
       uid: uid,
       workoutId: workoutId,
-      occurrenceId: occurrenceId,
+      workoutExerciseId: workoutExerciseId,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }
@@ -143,7 +147,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
   Future<WorkoutSessionExercise> replaceExercise({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
     required String exerciseId,
   }) async {
     _requireActiveUser(uid);
@@ -152,7 +156,8 @@ class DriftWorkoutRepository implements WorkoutRepository {
     if (definition == null) throw StateError('Exercise unavailable');
     final replacement = WorkoutSessionExerciseMapper.fromDefinition(
       definition: definition,
-      occurrenceId: occurrenceId,
+      workoutExerciseId: workoutExerciseId,
+      sets: [WorkoutSet.create()],
     );
     await _local.replaceExercise(
       uid: uid,
@@ -167,15 +172,31 @@ class DriftWorkoutRepository implements WorkoutRepository {
   Future<String?> updatePerformanceNote({
     required String uid,
     required String workoutId,
-    required String occurrenceId,
+    required String workoutExerciseId,
     required String? note,
   }) {
     final trimmedNote = note?.trim();
     return _local.updatePerformanceNote(
       uid: uid,
       workoutId: workoutId,
-      occurrenceId: occurrenceId,
+      workoutExerciseId: workoutExerciseId,
       note: trimmedNote == '' ? null : trimmedNote,
+      requireActiveUser: () => _requireActiveUser(uid),
+    );
+  }
+
+  @override
+  Future<void> updateSets({
+    required String uid,
+    required String workoutId,
+    required String workoutExerciseId,
+    required List<WorkoutSet> sets,
+  }) {
+    return _local.updateSets(
+      uid: uid,
+      workoutId: workoutId,
+      workoutExerciseId: workoutExerciseId,
+      sets: sets,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }
@@ -184,12 +205,12 @@ class DriftWorkoutRepository implements WorkoutRepository {
   Future<void> reorderExercises({
     required String uid,
     required String workoutId,
-    required List<String> occurrenceIds,
+    required List<String> workoutExerciseIds,
   }) {
     return _local.reorderExercises(
       uid: uid,
       workoutId: workoutId,
-      occurrenceIds: occurrenceIds,
+      workoutExerciseIds: workoutExerciseIds,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }

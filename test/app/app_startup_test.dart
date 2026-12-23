@@ -10,10 +10,12 @@ import 'package:round_by_round/features/account_setup/presentation/account_setup
 import 'package:round_by_round/features/authentication/auth_gateway.dart';
 import 'package:round_by_round/features/authentication/presentation/login/login_page.dart';
 import 'package:round_by_round/features/onboarding/presentation/onboarding_page.dart';
+import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
 
 import '../support/mock_device_orientation.dart';
 import '../support/test_auth_gateway.dart';
 import '../support/test_preferences.dart';
+import '../support/test_workout_repository.dart';
 
 void main() {
   final checking = find.text('Checking your session…');
@@ -186,15 +188,16 @@ void main() {
       final gateway = TestAuthGateway()
         ..onSignIn = () async => SignInResult.success;
       final accountRead = StreamController<AccountProfile?>.broadcast();
-      final accounts = TestAccountRepository()
+      final accounts = TestAccountRepository(profile: null)
         ..onCheck = (_) => accountRead.stream;
+      final workouts = TestWorkoutRepository();
       final preferences = TestPreferences();
       addTearDown(gateway.close);
       addTearDown(accountRead.close);
       tester.platformDispatcher.localesTestValue = const [Locale('en')];
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await tester.pumpWidget(
-        testApp(preferences, gateway, accounts: accounts),
+        testApp(preferences, gateway, accounts: accounts, workouts: workouts),
       );
       await tester.pumpAndSettle();
 
@@ -236,12 +239,17 @@ void main() {
       accountRead.add(null);
       await tester.pumpAndSettle();
       expect(accountRead.hasListener, isFalse);
+      tester
+          .widget<AppWheelPicker>(find.byType(AppWheelPicker))
+          .controller
+          .jumpToItem(71);
+      await tester.pumpAndSettle();
       final save = find.text('Let’s start');
       await tester.ensureVisible(save);
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(accounts.saves, [
-        ('owner', const AccountProfile(bodyWeightKg: 80)),
+        ('owner', const AccountProfile(bodyWeightKg: 75.5)),
       ]);
       expect(
         router.routerDelegate.currentConfiguration.uri,
@@ -250,6 +258,10 @@ void main() {
       expect(find.byType(AccountSetupPage), findsNothing);
 
       expect(home, findsOneWidget);
+      expect(accounts.checks, ['owner', 'owner']);
+      await tester.tap(find.text('Start now'));
+      await tester.pumpAndSettle();
+      expect(workouts.sessions['owner']!.bodyWeightKg, 75.5);
       expect(accounts.checks, ['owner', 'owner']);
 
       gateway.emitSession(null);

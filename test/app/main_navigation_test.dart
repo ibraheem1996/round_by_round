@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:round_by_round/app/navigation/app_route_guard.dart';
 import 'package:round_by_round/app/navigation/main_navigation_shell.dart';
 import 'package:round_by_round/app/workout_start_page.dart';
+import 'package:round_by_round/features/account_setup/account_profile.dart';
 import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
 import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
 import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_cubit.dart';
@@ -17,6 +18,7 @@ import 'package:round_by_round/features/profile/presentation/profile_page.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_list_cubit.dart';
 import 'package:round_by_round/features/workouts/presentation/active_workout_page.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/mini_workout_bar.dart';
+import 'package:round_by_round/features/workouts/presentation/widgets/workout_content.dart';
 import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
 import 'package:round_by_round/shared/widgets/app_reorderable_sliver_list.dart';
 import 'package:round_by_round/shared/design_system/app_radius.dart';
@@ -43,6 +45,7 @@ void main() {
       uid: 'account-a',
       name: 'Saved workout',
       startedAt: DateTime.now(),
+      bodyWeightKg: 72.5,
     );
     await tester.pumpWidget(
       testApp(
@@ -50,6 +53,9 @@ void main() {
         auth,
         exerciseCatalog: repository,
         workouts: workouts,
+        accounts: TestAccountRepository(
+          profile: const AccountProfile(bodyWeightKg: 76.5),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -150,6 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ActiveWorkoutPage), findsOneWidget);
     expect(workouts.sessions, hasLength(1));
+    expect(workouts.sessions['account-a']!.bodyWeightKg, 76.5);
     router.pop();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start now'));
@@ -179,8 +186,9 @@ void main() {
       final workouts = TestWorkoutRepository(catalog: repository);
       await workouts.start(
         uid: 'account-a',
-        name: 'Workout test',
+        name: 'Before editing',
         startedAt: DateTime.now(),
+        bodyWeightKg: 72.5,
       );
       await tester.pumpWidget(
         testApp(
@@ -214,6 +222,38 @@ void main() {
       expect(exercises.first.id, isNot(exercises.last.id));
       final firstCard = find.byKey(ValueKey(exercises.first.id));
       final secondCard = find.byKey(ValueKey(exercises.last.id));
+      final name = find.byType(TextField).first;
+      await tester.ensureVisible(name);
+      await tester.enterText(name, 'Workout test');
+      await tap(find.descendant(of: firstCard, matching: find.text('Add set')));
+      expect(
+        workouts.sessions['account-a']!.exercises.first.sets,
+        hasLength(2),
+      );
+      expect(workouts.sessions['account-a']!.exercises.last.sets, hasLength(1));
+      final addedSet =
+          workouts.sessions['account-a']!.exercises.first.sets.last;
+      final setRow = find.byKey(ValueKey(addedSet.id));
+      await tester.ensureVisible(setRow);
+      await tester.drag(setRow, const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      await tap(
+        find.descendant(of: setRow, matching: find.byTooltip('Remove set')),
+      );
+      expect(
+        workouts.sessions['account-a']!.exercises.first.sets,
+        hasLength(1),
+      );
+      expect(workouts.setWrites, 2);
+      expect(workouts.sessions['account-a']!.name, 'Workout test');
+      final workoutScroll = find
+          .descendant(
+            of: find.byType(WorkoutContent),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      tester.state<ScrollableState>(workoutScroll).position.jumpTo(0);
+      await tester.pumpAndSettle();
       await tap(
         find.descendant(
           of: firstCard,

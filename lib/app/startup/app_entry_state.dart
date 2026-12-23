@@ -17,7 +17,10 @@ abstract class AppEntryState with _$AppEntryState {
   const factory AppEntryState.accountUnavailable(String uid) =
       EntryAccountUnavailable;
   const factory AppEntryState.setupRequired(String uid) = EntrySetupRequired;
-  const factory AppEntryState.ready(String uid) = EntryReady;
+  const factory AppEntryState.ready({
+    required String uid,
+    required double bodyWeightKg,
+  }) = EntryReady;
 
   EntryDestination get destination => switch (this) {
     EntryOnboarding() => EntryDestination.onboarding,

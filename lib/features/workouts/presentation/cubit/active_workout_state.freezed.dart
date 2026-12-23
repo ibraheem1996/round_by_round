@@ -126,12 +126,12 @@ return ready(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function()?  loadFailed,TResult Function( WorkoutSession? session,  WorkoutWrite? writing,  Set<String> collapsedOccurrenceIds)?  ready,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function()?  loadFailed,TResult Function( WorkoutSession? session,  WorkoutWrite? writing,  Set<String> collapsedExerciseIds)?  ready,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case WorkoutLoading() when loading != null:
 return loading();case WorkoutLoadFailed() when loadFailed != null:
 return loadFailed();case WorkoutReady() when ready != null:
-return ready(_that.session,_that.writing,_that.collapsedOccurrenceIds);case _:
+return ready(_that.session,_that.writing,_that.collapsedExerciseIds);case _:
   return orElse();
 
 }
@@ -149,12 +149,12 @@ return ready(_that.session,_that.writing,_that.collapsedOccurrenceIds);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function()  loadFailed,required TResult Function( WorkoutSession? session,  WorkoutWrite? writing,  Set<String> collapsedOccurrenceIds)  ready,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function()  loadFailed,required TResult Function( WorkoutSession? session,  WorkoutWrite? writing,  Set<String> collapsedExerciseIds)  ready,}) {final _that = this;
 switch (_that) {
 case WorkoutLoading():
 return loading();case WorkoutLoadFailed():
 return loadFailed();case WorkoutReady():
-return ready(_that.session,_that.writing,_that.collapsedOccurrenceIds);case _:
+return ready(_that.session,_that.writing,_that.collapsedExerciseIds);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -171,12 +171,12 @@ return ready(_that.session,_that.writing,_that.collapsedOccurrenceIds);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function()?  loadFailed,TResult? Function( WorkoutSession? session,  WorkoutWrite? writing,  Set<String> collapsedOccurrenceIds)?  ready,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function()?  loadFailed,TResult? Function( WorkoutSession? session,  WorkoutWrite? writing,  Set<String> collapsedExerciseIds)?  ready,}) {final _that = this;
 switch (_that) {
 case WorkoutLoading() when loading != null:
 return loading();case WorkoutLoadFailed() when loadFailed != null:
 return loadFailed();case WorkoutReady() when ready != null:
-return ready(_that.session,_that.writing,_that.collapsedOccurrenceIds);case _:
+return ready(_that.session,_that.writing,_that.collapsedExerciseIds);case _:
   return null;
 
 }
@@ -252,16 +252,16 @@ String toString() {
 
 
 class WorkoutReady implements ActiveWorkoutState {
-  const WorkoutReady({this.session, this.writing,  Set<String> collapsedOccurrenceIds = const <String>{}}): _collapsedOccurrenceIds = collapsedOccurrenceIds;
+  const WorkoutReady({this.session, this.writing,  Set<String> collapsedExerciseIds = const <String>{}}): _collapsedExerciseIds = collapsedExerciseIds;
   
 
  final  WorkoutSession? session;
  final  WorkoutWrite? writing;
- final  Set<String> _collapsedOccurrenceIds;
-@JsonKey() Set<String> get collapsedOccurrenceIds {
-  if (_collapsedOccurrenceIds is EqualUnmodifiableSetView) return _collapsedOccurrenceIds;
+ final  Set<String> _collapsedExerciseIds;
+@JsonKey() Set<String> get collapsedExerciseIds {
+  if (_collapsedExerciseIds is EqualUnmodifiableSetView) return _collapsedExerciseIds;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableSetView(_collapsedOccurrenceIds);
+  return EqualUnmodifiableSetView(_collapsedExerciseIds);
 }
 
 
@@ -275,18 +275,18 @@ $WorkoutReadyCopyWith<WorkoutReady> get copyWith => _$WorkoutReadyCopyWithImpl<W
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutReady&&(identical(other.session, session) || other.session == session)&&(identical(other.writing, writing) || other.writing == writing)&&const DeepCollectionEquality().equals(other.collapsedOccurrenceIds, _collapsedOccurrenceIds));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutReady&&(identical(other.session, session) || other.session == session)&&(identical(other.writing, writing) || other.writing == writing)&&const DeepCollectionEquality().equals(other.collapsedExerciseIds, _collapsedExerciseIds));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,session,writing,const DeepCollectionEquality().hash(_collapsedOccurrenceIds));
+    return Object.hash(runtimeType,session,writing,const DeepCollectionEquality().hash(_collapsedExerciseIds));
 }
 
 @override
 String toString() {
-    return 'ActiveWorkoutState.ready(session: $session, writing: $writing, collapsedOccurrenceIds: $collapsedOccurrenceIds)';
+    return 'ActiveWorkoutState.ready(session: $session, writing: $writing, collapsedExerciseIds: $collapsedExerciseIds)';
 }
 
 
@@ -297,7 +297,7 @@ abstract mixin class $WorkoutReadyCopyWith<$Res> implements $ActiveWorkoutStateC
   factory $WorkoutReadyCopyWith(WorkoutReady value, $Res Function(WorkoutReady) _then) = _$WorkoutReadyCopyWithImpl;
 @useResult
 $Res call({
- WorkoutSession? session, WorkoutWrite? writing, Set<String> collapsedOccurrenceIds
+ WorkoutSession? session, WorkoutWrite? writing, Set<String> collapsedExerciseIds
 });
 
 
@@ -314,11 +314,11 @@ class _$WorkoutReadyCopyWithImpl<$Res>
 
 /// Create a copy of ActiveWorkoutState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? session = freezed,Object? writing = freezed,Object? collapsedOccurrenceIds = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? session = freezed,Object? writing = freezed,Object? collapsedExerciseIds = null,}) {
   return _then(WorkoutReady(
 session: freezed == session ? _self.session : session // ignore: cast_nullable_to_non_nullable
 as WorkoutSession?,writing: freezed == writing ? _self.writing : writing // ignore: cast_nullable_to_non_nullable
-as WorkoutWrite?,collapsedOccurrenceIds: null == collapsedOccurrenceIds ? _self._collapsedOccurrenceIds : collapsedOccurrenceIds // ignore: cast_nullable_to_non_nullable
+as WorkoutWrite?,collapsedExerciseIds: null == collapsedExerciseIds ? _self._collapsedExerciseIds : collapsedExerciseIds // ignore: cast_nullable_to_non_nullable
 as Set<String>,
   ));
 }

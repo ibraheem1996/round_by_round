@@ -163,9 +163,12 @@ final class TestAccountRepository implements AccountRepository {
   }
 
   @override
-  Future<void> createIfMissing(String uid, AccountProfile profile) async {
+  Future<AccountProfile> createIfMissing(
+    String uid,
+    AccountProfile profile,
+  ) async {
     saves.add((uid, profile));
     await beforeSave?.call();
-    this.profile ??= profile;
+    return this.profile ??= profile;
   }
 }

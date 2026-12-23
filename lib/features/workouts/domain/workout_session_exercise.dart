@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../exercises/domain/exercise_definition.dart';
+import 'workout_set.dart';
 
 part 'workout_session_exercise.freezed.dart';
 
@@ -19,6 +20,7 @@ abstract class WorkoutSessionExercise with _$WorkoutSessionExercise {
     String? imageRef,
     String? note,
     String? performanceNote,
+    @Default([]) List<WorkoutSet> sets,
   }) = _WorkoutSessionExercise;
 
   ExerciseActivity get activity => exerciseGroup.activity;

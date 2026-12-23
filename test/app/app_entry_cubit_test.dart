@@ -10,13 +10,18 @@ import '../support/test_auth_gateway.dart';
 void main() {
   test('restores a cached UID then changes the active account on sign-out and sign-in', () async {
     final gateway = TestAuthGateway(userId: 'cached-user');
-    final accounts = TestAccountRepository();
+    final accounts = TestAccountRepository(
+      profile: const AccountProfile(bodyWeightKg: 72.5),
+    );
     final cubit = AppEntryCubit(gateway, accounts, true, () async {});
     addTearDown(gateway.close);
     addTearDown(cubit.close);
     final firstReady = cubit.stream.firstWhere((state) => state is EntryReady);
     cubit.start();
-    expect((await firstReady).activeUid, 'cached-user');
+    expect(
+      await firstReady,
+      const AppEntryState.ready(uid: 'cached-user', bodyWeightKg: 72.5),
+    );
     final signedOut = cubit.stream.firstWhere((state) => state is EntryLogin);
     gateway.emitSession(null);
     await signedOut;
@@ -83,10 +88,10 @@ void main() {
     gateway.emitSession('B');
     final current = await secondSetup;
 
-    cubit.completeAccountSetup('A');
+    cubit.completeAccountSetup(uid: 'A', bodyWeightKg: 75);
     expect(cubit.state, current);
-    cubit.completeAccountSetup('B');
-    expect(cubit.state, const AppEntryState.ready('B'));
+    cubit.completeAccountSetup(uid: 'B', bodyWeightKg: 85);
+    expect(cubit.state, const AppEntryState.ready(uid: 'B', bodyWeightKg: 85));
   });
 
   test(
@@ -114,7 +119,10 @@ void main() {
           Stream.value(const AccountProfile(bodyWeightKg: 85));
       final restored = cubit.stream.firstWhere((state) => state is EntryReady);
       cubit.retry();
-      expect((await restored).activeUid, 'owner');
+      expect(
+        await restored,
+        const AppEntryState.ready(uid: 'owner', bodyWeightKg: 85),
+      );
       expect(accounts.checks, ['owner', 'owner']);
       expect(gateway.sessionListeners, 1);
     },

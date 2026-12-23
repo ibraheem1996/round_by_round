@@ -159,6 +159,7 @@
   "activeWorkoutDone": "تم",
   "activeWorkoutPerformanceNote": "ملاحظة الأداء",
   "activeWorkoutAddNote": "إضافة ملاحظة",
+  "activeWorkoutPrevious": "السابق",
   "activeWorkoutTitle": "الحصة النشطة",
   "activeWorkoutDefaultName": "تمرين - {date}",
   "activeWorkoutName": "اسم الحصة",

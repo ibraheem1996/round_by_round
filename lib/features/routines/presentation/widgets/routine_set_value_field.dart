@@ -1,68 +1,10 @@
-import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/widgets/app_numeric_value_sheet.dart';
 import '../../../exercises/domain/exercise_definition.dart';
-
-String routineSetFieldLabel({
-  required AppLocalizations strings,
-  required ExerciseTrackingType trackingType,
-  required PlannedSetField field,
-}) {
-  return switch (field) {
-    PlannedSetField.weightKg => switch (trackingType) {
-      ExerciseTrackingType.assistedReps => strings.routineAssistance,
-      ExerciseTrackingType.bodyweightAddedReps ||
-      ExerciseTrackingType.durationOptionalWeight => strings.routineAddedWeight,
-      _ => strings.routineWeight,
-    },
-    PlannedSetField.reps => strings.routineReps,
-    PlannedSetField.durationSeconds =>
-      trackingType == ExerciseTrackingType.durationOptionalWeight
-          ? strings.routineDurationSeconds
-          : strings.routineCardioDuration,
-    PlannedSetField.distanceMeters => strings.routineDistance,
-  };
-}
-
-const _metersPerKilometer = 1000;
-
-bool _usesMinutesSeconds(
-  PlannedSetField field,
-  ExerciseTrackingType trackingType,
-) {
-  return field == PlannedSetField.durationSeconds &&
-      trackingType != ExerciseTrackingType.durationOptionalWeight;
-}
-
-num? _plannedDisplayValue(PlannedSetField field, num? value) {
-  if (field == PlannedSetField.distanceMeters && value != null) {
-    return value / _metersPerKilometer;
-  }
-  return value;
-}
-
-String formatRoutineSetValue({
-  required PlannedSetField field,
-  required ExerciseTrackingType trackingType,
-  required num? value,
-  required String locale,
-}) {
-  final displayValue = _plannedDisplayValue(field, value);
-  if (displayValue == null) return '—';
-  if (_usesMinutesSeconds(field, trackingType) && displayValue is int) {
-    return AppDurationValueSheet.formatMinutesSeconds(
-      totalSeconds: displayValue,
-      locale: locale,
-    );
-  }
-  final numbers = NumberFormat.decimalPattern(locale)
-    ..maximumFractionDigits = 6;
-  return numbers.format(displayValue);
-}
+import '../../../exercises/set_field_formatting.dart';
 
 class RoutineSetValueField extends StatelessWidget {
   const RoutineSetValueField({
@@ -80,9 +22,10 @@ class RoutineSetValueField extends StatelessWidget {
   final num? value;
   final ValueChanged<num?>? onChanged;
 
-  bool get usesMinutesSeconds => _usesMinutesSeconds(field, trackingType);
+  bool get usesMinutesSeconds =>
+      usesSetMinutesSeconds(field: field, trackingType: trackingType);
 
-  static const _maximumKilometers = double.maxFinite / _metersPerKilometer;
+  static const _maximumKilometers = double.maxFinite / metersPerKilometer;
 
   Future<void> _editValue(BuildContext context) {
     final isDistance = field == PlannedSetField.distanceMeters;
@@ -90,7 +33,7 @@ class RoutineSetValueField extends StatelessWidget {
       if (!context.mounted) return;
 
       final storedValue = isDistance && value != null
-          ? value * _metersPerKilometer
+          ? value * metersPerKilometer
           : value;
       onChanged?.call(storedValue);
     }
@@ -122,7 +65,7 @@ class RoutineSetValueField extends StatelessWidget {
         };
         return AppNumericValueSheet(
           label: label,
-          initialValue: _plannedDisplayValue(field, value),
+          initialValue: setDisplayValue(field: field, value: value),
           allowsDecimal: isDistance || field == PlannedSetField.weightKg,
           wheelValues: wheelValues,
           onChanged: changeValue,
@@ -137,7 +80,7 @@ class RoutineSetValueField extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final displayValue = formatRoutineSetValue(
+    final displayValue = formatSetValue(
       field: field,
       trackingType: trackingType,
       value: value,

@@ -2056,6 +2056,17 @@ class $WorkoutSessionsTable extends WorkoutSessions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _bodyWeightKgMeta = const VerificationMeta(
+    'bodyWeightKg',
+  );
+  @override
+  late final GeneratedColumn<double> bodyWeightKg = GeneratedColumn<double>(
+    'body_weight_kg',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _startedAtMeta = const VerificationMeta(
     'startedAt',
   );
@@ -2117,6 +2128,7 @@ class $WorkoutSessionsTable extends WorkoutSessions
     id,
     name,
     status,
+    bodyWeightKg,
     startedAt,
     timerStartedAt,
     finishedAt,
@@ -2163,6 +2175,17 @@ class $WorkoutSessionsTable extends WorkoutSessions
       );
     } else if (isInserting) {
       context.missing(_statusMeta);
+    }
+    if (data.containsKey('body_weight_kg')) {
+      context.handle(
+        _bodyWeightKgMeta,
+        bodyWeightKg.isAcceptableOrUnknown(
+          data['body_weight_kg']!,
+          _bodyWeightKgMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyWeightKgMeta);
     }
     if (data.containsKey('started_at')) {
       context.handle(
@@ -2228,6 +2251,10 @@ class $WorkoutSessionsTable extends WorkoutSessions
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       )!,
+      bodyWeightKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}body_weight_kg'],
+      )!,
       startedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}started_at'],
@@ -2263,6 +2290,7 @@ class StoredWorkoutSession extends DataClass
   final String id;
   final String name;
   final String status;
+  final double bodyWeightKg;
   final int startedAt;
   final int timerStartedAt;
   final int? finishedAt;
@@ -2273,6 +2301,7 @@ class StoredWorkoutSession extends DataClass
     required this.id,
     required this.name,
     required this.status,
+    required this.bodyWeightKg,
     required this.startedAt,
     required this.timerStartedAt,
     this.finishedAt,
@@ -2286,6 +2315,7 @@ class StoredWorkoutSession extends DataClass
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['status'] = Variable<String>(status);
+    map['body_weight_kg'] = Variable<double>(bodyWeightKg);
     map['started_at'] = Variable<int>(startedAt);
     map['timer_started_at'] = Variable<int>(timerStartedAt);
     if (!nullToAbsent || finishedAt != null) {
@@ -2304,6 +2334,7 @@ class StoredWorkoutSession extends DataClass
       id: Value(id),
       name: Value(name),
       status: Value(status),
+      bodyWeightKg: Value(bodyWeightKg),
       startedAt: Value(startedAt),
       timerStartedAt: Value(timerStartedAt),
       finishedAt: finishedAt == null && nullToAbsent
@@ -2326,6 +2357,7 @@ class StoredWorkoutSession extends DataClass
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       status: serializer.fromJson<String>(json['status']),
+      bodyWeightKg: serializer.fromJson<double>(json['bodyWeightKg']),
       startedAt: serializer.fromJson<int>(json['startedAt']),
       timerStartedAt: serializer.fromJson<int>(json['timerStartedAt']),
       finishedAt: serializer.fromJson<int?>(json['finishedAt']),
@@ -2341,6 +2373,7 @@ class StoredWorkoutSession extends DataClass
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'status': serializer.toJson<String>(status),
+      'bodyWeightKg': serializer.toJson<double>(bodyWeightKg),
       'startedAt': serializer.toJson<int>(startedAt),
       'timerStartedAt': serializer.toJson<int>(timerStartedAt),
       'finishedAt': serializer.toJson<int?>(finishedAt),
@@ -2354,6 +2387,7 @@ class StoredWorkoutSession extends DataClass
     String? id,
     String? name,
     String? status,
+    double? bodyWeightKg,
     int? startedAt,
     int? timerStartedAt,
     Value<int?> finishedAt = const Value.absent(),
@@ -2364,6 +2398,7 @@ class StoredWorkoutSession extends DataClass
     id: id ?? this.id,
     name: name ?? this.name,
     status: status ?? this.status,
+    bodyWeightKg: bodyWeightKg ?? this.bodyWeightKg,
     startedAt: startedAt ?? this.startedAt,
     timerStartedAt: timerStartedAt ?? this.timerStartedAt,
     finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
@@ -2376,6 +2411,9 @@ class StoredWorkoutSession extends DataClass
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       status: data.status.present ? data.status.value : this.status,
+      bodyWeightKg: data.bodyWeightKg.present
+          ? data.bodyWeightKg.value
+          : this.bodyWeightKg,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       timerStartedAt: data.timerStartedAt.present
           ? data.timerStartedAt.value
@@ -2395,6 +2433,7 @@ class StoredWorkoutSession extends DataClass
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('status: $status, ')
+          ..write('bodyWeightKg: $bodyWeightKg, ')
           ..write('startedAt: $startedAt, ')
           ..write('timerStartedAt: $timerStartedAt, ')
           ..write('finishedAt: $finishedAt, ')
@@ -2410,6 +2449,7 @@ class StoredWorkoutSession extends DataClass
     id,
     name,
     status,
+    bodyWeightKg,
     startedAt,
     timerStartedAt,
     finishedAt,
@@ -2424,6 +2464,7 @@ class StoredWorkoutSession extends DataClass
           other.id == this.id &&
           other.name == this.name &&
           other.status == this.status &&
+          other.bodyWeightKg == this.bodyWeightKg &&
           other.startedAt == this.startedAt &&
           other.timerStartedAt == this.timerStartedAt &&
           other.finishedAt == this.finishedAt &&
@@ -2436,6 +2477,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
   final Value<String> id;
   final Value<String> name;
   final Value<String> status;
+  final Value<double> bodyWeightKg;
   final Value<int> startedAt;
   final Value<int> timerStartedAt;
   final Value<int?> finishedAt;
@@ -2447,6 +2489,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.status = const Value.absent(),
+    this.bodyWeightKg = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.timerStartedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
@@ -2459,6 +2502,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
     required String id,
     required String name,
     required String status,
+    required double bodyWeightKg,
     required int startedAt,
     required int timerStartedAt,
     this.finishedAt = const Value.absent(),
@@ -2469,6 +2513,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
        id = Value(id),
        name = Value(name),
        status = Value(status),
+       bodyWeightKg = Value(bodyWeightKg),
        startedAt = Value(startedAt),
        timerStartedAt = Value(timerStartedAt),
        createdAt = Value(createdAt);
@@ -2477,6 +2522,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? status,
+    Expression<double>? bodyWeightKg,
     Expression<int>? startedAt,
     Expression<int>? timerStartedAt,
     Expression<int>? finishedAt,
@@ -2489,6 +2535,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (status != null) 'status': status,
+      if (bodyWeightKg != null) 'body_weight_kg': bodyWeightKg,
       if (startedAt != null) 'started_at': startedAt,
       if (timerStartedAt != null) 'timer_started_at': timerStartedAt,
       if (finishedAt != null) 'finished_at': finishedAt,
@@ -2503,6 +2550,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
     Value<String>? id,
     Value<String>? name,
     Value<String>? status,
+    Value<double>? bodyWeightKg,
     Value<int>? startedAt,
     Value<int>? timerStartedAt,
     Value<int?>? finishedAt,
@@ -2515,6 +2563,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
       id: id ?? this.id,
       name: name ?? this.name,
       status: status ?? this.status,
+      bodyWeightKg: bodyWeightKg ?? this.bodyWeightKg,
       startedAt: startedAt ?? this.startedAt,
       timerStartedAt: timerStartedAt ?? this.timerStartedAt,
       finishedAt: finishedAt ?? this.finishedAt,
@@ -2538,6 +2587,9 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
+    }
+    if (bodyWeightKg.present) {
+      map['body_weight_kg'] = Variable<double>(bodyWeightKg.value);
     }
     if (startedAt.present) {
       map['started_at'] = Variable<int>(startedAt.value);
@@ -2567,6 +2619,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<StoredWorkoutSession> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('status: $status, ')
+          ..write('bodyWeightKg: $bodyWeightKg, ')
           ..write('startedAt: $startedAt, ')
           ..write('timerStartedAt: $timerStartedAt, ')
           ..write('finishedAt: $finishedAt, ')
@@ -2707,6 +2760,17 @@ class $WorkoutSessionExercisesTable extends WorkoutSessionExercises
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _setsJsonMeta = const VerificationMeta(
+    'setsJson',
+  );
+  @override
+  late final GeneratedColumn<String> setsJson = GeneratedColumn<String>(
+    'sets_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _performanceNoteMeta = const VerificationMeta(
     'performanceNote',
   );
@@ -2732,6 +2796,7 @@ class $WorkoutSessionExercisesTable extends WorkoutSessionExercises
     primaryMuscle,
     imageRef,
     note,
+    setsJson,
     performanceNote,
   ];
   @override
@@ -2842,6 +2907,14 @@ class $WorkoutSessionExercisesTable extends WorkoutSessionExercises
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('sets_json')) {
+      context.handle(
+        _setsJsonMeta,
+        setsJson.isAcceptableOrUnknown(data['sets_json']!, _setsJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_setsJsonMeta);
+    }
     if (data.containsKey('performance_note')) {
       context.handle(
         _performanceNoteMeta,
@@ -2911,6 +2984,10 @@ class $WorkoutSessionExercisesTable extends WorkoutSessionExercises
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      setsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sets_json'],
+      )!,
       performanceNote: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}performance_note'],
@@ -2938,6 +3015,7 @@ class StoredWorkoutSessionExercise extends DataClass
   final String? primaryMuscle;
   final String? imageRef;
   final String? note;
+  final String setsJson;
   final String? performanceNote;
   const StoredWorkoutSessionExercise({
     required this.uid,
@@ -2952,6 +3030,7 @@ class StoredWorkoutSessionExercise extends DataClass
     this.primaryMuscle,
     this.imageRef,
     this.note,
+    required this.setsJson,
     this.performanceNote,
   });
   @override
@@ -2975,6 +3054,7 @@ class StoredWorkoutSessionExercise extends DataClass
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    map['sets_json'] = Variable<String>(setsJson);
     if (!nullToAbsent || performanceNote != null) {
       map['performance_note'] = Variable<String>(performanceNote);
     }
@@ -2999,6 +3079,7 @@ class StoredWorkoutSessionExercise extends DataClass
           ? const Value.absent()
           : Value(imageRef),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      setsJson: Value(setsJson),
       performanceNote: performanceNote == null && nullToAbsent
           ? const Value.absent()
           : Value(performanceNote),
@@ -3023,6 +3104,7 @@ class StoredWorkoutSessionExercise extends DataClass
       primaryMuscle: serializer.fromJson<String?>(json['primaryMuscle']),
       imageRef: serializer.fromJson<String?>(json['imageRef']),
       note: serializer.fromJson<String?>(json['note']),
+      setsJson: serializer.fromJson<String>(json['setsJson']),
       performanceNote: serializer.fromJson<String?>(json['performanceNote']),
     );
   }
@@ -3042,6 +3124,7 @@ class StoredWorkoutSessionExercise extends DataClass
       'primaryMuscle': serializer.toJson<String?>(primaryMuscle),
       'imageRef': serializer.toJson<String?>(imageRef),
       'note': serializer.toJson<String?>(note),
+      'setsJson': serializer.toJson<String>(setsJson),
       'performanceNote': serializer.toJson<String?>(performanceNote),
     };
   }
@@ -3059,6 +3142,7 @@ class StoredWorkoutSessionExercise extends DataClass
     Value<String?> primaryMuscle = const Value.absent(),
     Value<String?> imageRef = const Value.absent(),
     Value<String?> note = const Value.absent(),
+    String? setsJson,
     Value<String?> performanceNote = const Value.absent(),
   }) => StoredWorkoutSessionExercise(
     uid: uid ?? this.uid,
@@ -3075,6 +3159,7 @@ class StoredWorkoutSessionExercise extends DataClass
         : this.primaryMuscle,
     imageRef: imageRef.present ? imageRef.value : this.imageRef,
     note: note.present ? note.value : this.note,
+    setsJson: setsJson ?? this.setsJson,
     performanceNote: performanceNote.present
         ? performanceNote.value
         : this.performanceNote,
@@ -3103,6 +3188,7 @@ class StoredWorkoutSessionExercise extends DataClass
           : this.primaryMuscle,
       imageRef: data.imageRef.present ? data.imageRef.value : this.imageRef,
       note: data.note.present ? data.note.value : this.note,
+      setsJson: data.setsJson.present ? data.setsJson.value : this.setsJson,
       performanceNote: data.performanceNote.present
           ? data.performanceNote.value
           : this.performanceNote,
@@ -3124,6 +3210,7 @@ class StoredWorkoutSessionExercise extends DataClass
           ..write('primaryMuscle: $primaryMuscle, ')
           ..write('imageRef: $imageRef, ')
           ..write('note: $note, ')
+          ..write('setsJson: $setsJson, ')
           ..write('performanceNote: $performanceNote')
           ..write(')'))
         .toString();
@@ -3143,6 +3230,7 @@ class StoredWorkoutSessionExercise extends DataClass
     primaryMuscle,
     imageRef,
     note,
+    setsJson,
     performanceNote,
   );
   @override
@@ -3161,6 +3249,7 @@ class StoredWorkoutSessionExercise extends DataClass
           other.primaryMuscle == this.primaryMuscle &&
           other.imageRef == this.imageRef &&
           other.note == this.note &&
+          other.setsJson == this.setsJson &&
           other.performanceNote == this.performanceNote);
 }
 
@@ -3178,6 +3267,7 @@ class WorkoutSessionExercisesCompanion
   final Value<String?> primaryMuscle;
   final Value<String?> imageRef;
   final Value<String?> note;
+  final Value<String> setsJson;
   final Value<String?> performanceNote;
   final Value<int> rowid;
   const WorkoutSessionExercisesCompanion({
@@ -3193,6 +3283,7 @@ class WorkoutSessionExercisesCompanion
     this.primaryMuscle = const Value.absent(),
     this.imageRef = const Value.absent(),
     this.note = const Value.absent(),
+    this.setsJson = const Value.absent(),
     this.performanceNote = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3209,6 +3300,7 @@ class WorkoutSessionExercisesCompanion
     this.primaryMuscle = const Value.absent(),
     this.imageRef = const Value.absent(),
     this.note = const Value.absent(),
+    required String setsJson,
     this.performanceNote = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : uid = Value(uid),
@@ -3219,7 +3311,8 @@ class WorkoutSessionExercisesCompanion
        nameAr = Value(nameAr),
        nameEn = Value(nameEn),
        trackingType = Value(trackingType),
-       exerciseGroup = Value(exerciseGroup);
+       exerciseGroup = Value(exerciseGroup),
+       setsJson = Value(setsJson);
   static Insertable<StoredWorkoutSessionExercise> custom({
     Expression<String>? uid,
     Expression<String>? id,
@@ -3233,6 +3326,7 @@ class WorkoutSessionExercisesCompanion
     Expression<String>? primaryMuscle,
     Expression<String>? imageRef,
     Expression<String>? note,
+    Expression<String>? setsJson,
     Expression<String>? performanceNote,
     Expression<int>? rowid,
   }) {
@@ -3249,6 +3343,7 @@ class WorkoutSessionExercisesCompanion
       if (primaryMuscle != null) 'primary_muscle': primaryMuscle,
       if (imageRef != null) 'image_ref': imageRef,
       if (note != null) 'note': note,
+      if (setsJson != null) 'sets_json': setsJson,
       if (performanceNote != null) 'performance_note': performanceNote,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3267,6 +3362,7 @@ class WorkoutSessionExercisesCompanion
     Value<String?>? primaryMuscle,
     Value<String?>? imageRef,
     Value<String?>? note,
+    Value<String>? setsJson,
     Value<String?>? performanceNote,
     Value<int>? rowid,
   }) {
@@ -3283,6 +3379,7 @@ class WorkoutSessionExercisesCompanion
       primaryMuscle: primaryMuscle ?? this.primaryMuscle,
       imageRef: imageRef ?? this.imageRef,
       note: note ?? this.note,
+      setsJson: setsJson ?? this.setsJson,
       performanceNote: performanceNote ?? this.performanceNote,
       rowid: rowid ?? this.rowid,
     );
@@ -3327,6 +3424,9 @@ class WorkoutSessionExercisesCompanion
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (setsJson.present) {
+      map['sets_json'] = Variable<String>(setsJson.value);
+    }
     if (performanceNote.present) {
       map['performance_note'] = Variable<String>(performanceNote.value);
     }
@@ -3351,6 +3451,7 @@ class WorkoutSessionExercisesCompanion
           ..write('primaryMuscle: $primaryMuscle, ')
           ..write('imageRef: $imageRef, ')
           ..write('note: $note, ')
+          ..write('setsJson: $setsJson, ')
           ..write('performanceNote: $performanceNote, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4575,6 +4676,7 @@ typedef $$WorkoutSessionsTableCreateCompanionBuilder =
       required String id,
       required String name,
       required String status,
+      required double bodyWeightKg,
       required int startedAt,
       required int timerStartedAt,
       Value<int?> finishedAt,
@@ -4588,6 +4690,7 @@ typedef $$WorkoutSessionsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<String> status,
+      Value<double> bodyWeightKg,
       Value<int> startedAt,
       Value<int> timerStartedAt,
       Value<int?> finishedAt,
@@ -4622,6 +4725,11 @@ class $$WorkoutSessionsTableFilterComposer
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get bodyWeightKg => $composableBuilder(
+    column: $table.bodyWeightKg,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4680,6 +4788,11 @@ class $$WorkoutSessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get bodyWeightKg => $composableBuilder(
+    column: $table.bodyWeightKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get startedAt => $composableBuilder(
     column: $table.startedAt,
     builder: (column) => ColumnOrderings(column),
@@ -4726,6 +4839,11 @@ class $$WorkoutSessionsTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<double> get bodyWeightKg => $composableBuilder(
+    column: $table.bodyWeightKg,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get startedAt =>
       $composableBuilder(column: $table.startedAt, builder: (column) => column);
@@ -4788,6 +4906,7 @@ class $$WorkoutSessionsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<double> bodyWeightKg = const Value.absent(),
                 Value<int> startedAt = const Value.absent(),
                 Value<int> timerStartedAt = const Value.absent(),
                 Value<int?> finishedAt = const Value.absent(),
@@ -4799,6 +4918,7 @@ class $$WorkoutSessionsTableTableManager
                 id: id,
                 name: name,
                 status: status,
+                bodyWeightKg: bodyWeightKg,
                 startedAt: startedAt,
                 timerStartedAt: timerStartedAt,
                 finishedAt: finishedAt,
@@ -4812,6 +4932,7 @@ class $$WorkoutSessionsTableTableManager
                 required String id,
                 required String name,
                 required String status,
+                required double bodyWeightKg,
                 required int startedAt,
                 required int timerStartedAt,
                 Value<int?> finishedAt = const Value.absent(),
@@ -4823,6 +4944,7 @@ class $$WorkoutSessionsTableTableManager
                 id: id,
                 name: name,
                 status: status,
+                bodyWeightKg: bodyWeightKg,
                 startedAt: startedAt,
                 timerStartedAt: timerStartedAt,
                 finishedAt: finishedAt,
@@ -4884,6 +5006,7 @@ typedef $$WorkoutSessionExercisesTableCreateCompanionBuilder =
       Value<String?> primaryMuscle,
       Value<String?> imageRef,
       Value<String?> note,
+      required String setsJson,
       Value<String?> performanceNote,
       Value<int> rowid,
     });
@@ -4901,6 +5024,7 @@ typedef $$WorkoutSessionExercisesTableUpdateCompanionBuilder =
       Value<String?> primaryMuscle,
       Value<String?> imageRef,
       Value<String?> note,
+      Value<String> setsJson,
       Value<String?> performanceNote,
       Value<int> rowid,
     });
@@ -4971,6 +5095,11 @@ class $$WorkoutSessionExercisesTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get setsJson => $composableBuilder(
+    column: $table.setsJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5049,6 +5178,11 @@ class $$WorkoutSessionExercisesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get setsJson => $composableBuilder(
+    column: $table.setsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get performanceNote => $composableBuilder(
     column: $table.performanceNote,
     builder: (column) => ColumnOrderings(column),
@@ -5107,6 +5241,9 @@ class $$WorkoutSessionExercisesTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get setsJson =>
+      $composableBuilder(column: $table.setsJson, builder: (column) => column);
 
   GeneratedColumn<String> get performanceNote => $composableBuilder(
     column: $table.performanceNote,
@@ -5172,6 +5309,7 @@ class $$WorkoutSessionExercisesTableTableManager
                 Value<String?> primaryMuscle = const Value.absent(),
                 Value<String?> imageRef = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String> setsJson = const Value.absent(),
                 Value<String?> performanceNote = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkoutSessionExercisesCompanion(
@@ -5187,6 +5325,7 @@ class $$WorkoutSessionExercisesTableTableManager
                 primaryMuscle: primaryMuscle,
                 imageRef: imageRef,
                 note: note,
+                setsJson: setsJson,
                 performanceNote: performanceNote,
                 rowid: rowid,
               ),
@@ -5204,6 +5343,7 @@ class $$WorkoutSessionExercisesTableTableManager
                 Value<String?> primaryMuscle = const Value.absent(),
                 Value<String?> imageRef = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                required String setsJson,
                 Value<String?> performanceNote = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkoutSessionExercisesCompanion.insert(
@@ -5219,6 +5359,7 @@ class $$WorkoutSessionExercisesTableTableManager
                 primaryMuscle: primaryMuscle,
                 imageRef: imageRef,
                 note: note,
+                setsJson: setsJson,
                 performanceNote: performanceNote,
                 rowid: rowid,
               ),

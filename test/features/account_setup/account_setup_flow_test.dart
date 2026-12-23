@@ -11,6 +11,7 @@ import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
 import '../../support/mock_device_orientation.dart';
 import '../../support/test_auth_gateway.dart';
 import '../../support/test_preferences.dart';
+import '../../support/test_workout_repository.dart';
 
 void main() {
   final page = find.byType(AccountSetupPage);
@@ -24,10 +25,11 @@ void main() {
       final auth = TestAuthGateway(userId: 'owner');
       addTearDown(auth.close);
       final account = TestAccountRepository(profile: null);
+      final workouts = TestWorkoutRepository();
       tester.platformDispatcher.localesTestValue = const [Locale('en')];
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await tester.pumpWidget(
-        testApp(TestPreferences(), auth, accounts: account),
+        testApp(TestPreferences(), auth, accounts: account, workouts: workouts),
       );
       await tester.pumpAndSettle();
       final controller = tester.widget<AppWheelPicker>(picker).controller;
@@ -70,6 +72,7 @@ void main() {
         isNull,
       );
       expect(page, findsOneWidget);
+      account.profile = const AccountProfile(bodyWeightKg: 72.5);
       accepted.complete();
       await tester.pumpAndSettle();
       expect(account.saves, [
@@ -78,6 +81,10 @@ void main() {
       ]);
       expect(router.routerDelegate.currentConfiguration.uri.path, '/training');
       expect(page, findsNothing);
+      await tester.tap(find.text('Start now'));
+      await tester.pumpAndSettle();
+      expect(workouts.sessions['owner']!.bodyWeightKg, 72.5);
+      expect(account.checks, ['owner']);
     },
   );
 

@@ -8,6 +8,7 @@ import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_value.dart';
 import '../../../../shared/widgets/app_swipe_action_row.dart';
 import '../../../exercises/domain/exercise_definition.dart';
+import '../../../exercises/set_field_formatting.dart';
 import 'routine_set_value_field.dart';
 
 class RoutinePlannedSetHeader extends StatelessWidget {
@@ -27,7 +28,7 @@ class RoutinePlannedSetHeader extends StatelessWidget {
       cells: [
         for (final field in trackingType.setFields)
           Text(
-            routineSetFieldLabel(
+            setFieldLabel(
               strings: strings,
               trackingType: trackingType,
               field: field,
@@ -108,7 +109,7 @@ class RoutinePlannedSetRow extends StatelessWidget {
                 RoutineSetValueField(
                   field: field,
                   trackingType: trackingType,
-                  label: routineSetFieldLabel(
+                  label: setFieldLabel(
                     strings: strings,
                     trackingType: trackingType,
                     field: field,

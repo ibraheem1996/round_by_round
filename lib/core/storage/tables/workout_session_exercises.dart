@@ -26,6 +26,7 @@ class WorkoutSessionExercises extends Table {
   TextColumn get primaryMuscle => text().nullable()();
   TextColumn get imageRef => text().nullable()();
   TextColumn get note => text().nullable()();
+  TextColumn get setsJson => text()();
   TextColumn get performanceNote => text().nullable()();
 
   @override

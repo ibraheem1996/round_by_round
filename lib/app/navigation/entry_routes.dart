@@ -64,7 +64,8 @@ Widget _buildAccountSetupPage({
         child: BlocListener<AccountSetupCubit, AccountSetupState>(
           listenWhen: (_, current) =>
               current.saveStatus == WeightSaveStatus.saved,
-          listener: (_, _) => entry.completeAccountSetup(uid),
+          listener: (_, saved) =>
+              entry.completeAccountSetup(uid: uid, bodyWeightKg: saved.weight),
           child: const AccountSetupPage(),
         ),
       );

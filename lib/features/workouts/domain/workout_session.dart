@@ -15,6 +15,7 @@ abstract class WorkoutSession with _$WorkoutSession {
     required String name,
     required WorkoutStatus status,
     required DateTime startedAt,
+    required double bodyWeightKg,
     DateTime? finishedAt,
     required DateTime timerStartedAt,
     Duration? pausedDuration,

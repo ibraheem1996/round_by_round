@@ -5,5 +5,5 @@ abstract interface class AccountRepository {
   Stream<AccountProfile?> check(String uid);
 
   /// Completes after the server creates or confirms an existing valid account.
-  Future<void> createIfMissing(String uid, AccountProfile profile);
+  Future<AccountProfile> createIfMissing(String uid, AccountProfile profile);
 }

@@ -54,9 +54,14 @@ final class AppEntryCubit extends Cubit<AppEntryState> {
     if (state is EntryOnboarding) emit(const AppEntryState.login());
   }
 
-  void completeAccountSetup(String uid) {
-    if (!isClosed && state == AppEntryState.setupRequired(uid)) {
-      emit(AppEntryState.ready(uid));
+  void completeAccountSetup({
+    required String uid,
+    required double bodyWeightKg,
+  }) {
+    if (!isClosed &&
+        _auth.currentUserId == uid &&
+        state == AppEntryState.setupRequired(uid)) {
+      emit(AppEntryState.ready(uid: uid, bodyWeightKg: bodyWeightKg));
     }
   }
 
@@ -110,6 +115,11 @@ final class AppEntryCubit extends Cubit<AppEntryState> {
     emit(AppEntryState.checkingAccount(uid));
 
     void finish(AppEntryState next) {
+      if (isClosed ||
+          _auth.currentUserId != uid ||
+          state != AppEntryState.checkingAccount(uid)) {
+        return;
+      }
       _deadline?.cancel();
       unawaited(_stopAccount());
       emit(next);
@@ -130,7 +140,10 @@ final class AppEntryCubit extends Cubit<AppEntryState> {
             (profile) => finish(
               profile == null
                   ? AppEntryState.setupRequired(uid)
-                  : AppEntryState.ready(uid),
+                  : AppEntryState.ready(
+                      uid: uid,
+                      bodyWeightKg: profile.bodyWeightKg,
+                    ),
             ),
             onError: reportError,
             onDone: unavailable,

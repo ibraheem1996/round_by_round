@@ -7,6 +7,7 @@ import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../../shared/widgets/app_exercise_thumbnail.dart';
 import '../../domain/workout_session_exercise.dart';
+import 'workout_sets_section.dart';
 
 enum _ExerciseAction { replace, remove, reorder, note }
 
@@ -20,6 +21,8 @@ class WorkoutExerciseCard extends StatelessWidget {
     required this.onRemove,
     required this.onReorder,
     required this.onEditNote,
+    required this.onAddSet,
+    required this.onRemoveSet,
     super.key,
   });
 
@@ -31,6 +34,8 @@ class WorkoutExerciseCard extends StatelessWidget {
   final VoidCallback onRemove;
   final VoidCallback? onReorder;
   final VoidCallback onEditNote;
+  final VoidCallback onAddSet;
+  final ValueChanged<String> onRemoveSet;
 
   void _selectAction(_ExerciseAction action) {
     switch (action) {
@@ -212,6 +217,12 @@ class WorkoutExerciseCard extends StatelessWidget {
                       label: Text(strings.activeWorkoutAddNote),
                     ),
                   ),
+                WorkoutSetsSection(
+                  exercise: exercise,
+                  canEdit: canEdit,
+                  onAddSet: onAddSet,
+                  onRemoveSet: onRemoveSet,
+                ),
               ],
             ],
           ),

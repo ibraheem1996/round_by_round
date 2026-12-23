@@ -10,6 +10,7 @@ class WorkoutSessions extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get status => text()();
+  RealColumn get bodyWeightKg => real()();
   IntColumn get startedAt => integer()();
   IntColumn get timerStartedAt => integer()();
   IntColumn get finishedAt => integer().nullable()();
