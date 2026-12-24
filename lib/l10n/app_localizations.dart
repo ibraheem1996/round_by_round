@@ -1041,6 +1041,12 @@ abstract class AppLocalizations {
   /// **'Performance note'**
   String get activeWorkoutPerformanceNote;
 
+  /// No description provided for @activeWorkoutRemoveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove note'**
+  String get activeWorkoutRemoveNote;
+
   /// No description provided for @activeWorkoutAddNote.
   ///
   /// In en, this message translates to:

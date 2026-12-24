@@ -158,6 +158,7 @@
   "activeWorkoutReorder": "إعادة ترتيب التمارين",
   "activeWorkoutDone": "تم",
   "activeWorkoutPerformanceNote": "ملاحظة الأداء",
+  "activeWorkoutRemoveNote": "حذف الملاحظة",
   "activeWorkoutAddNote": "إضافة ملاحظة",
   "activeWorkoutCompleteSet": "إكمال الجولة",
   "activeWorkoutUndoCompletion": "إلغاء إكمال الجولة",

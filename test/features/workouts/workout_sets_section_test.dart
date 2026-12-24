@@ -6,7 +6,10 @@ import 'package:round_by_round/features/exercises/domain/exercise_definition.dar
 import 'package:round_by_round/features/exercises/set_field_formatting.dart';
 import 'package:round_by_round/features/workouts/domain/workout_session_exercise.dart';
 import 'package:round_by_round/features/workouts/domain/workout_set.dart';
+import 'package:round_by_round/features/workouts/presentation/widgets/workout_exercise_card.dart';
+import 'package:round_by_round/features/workouts/presentation/widgets/workout_set_value_field.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/workout_sets_section.dart';
+import 'package:round_by_round/shared/widgets/app_exercise_thumbnail.dart';
 import 'package:round_by_round/l10n/app_localizations.dart';
 
 void main() {
@@ -140,4 +143,80 @@ void main() {
     expect(added, 2);
     expect(removed, ['set', 'set']);
   });
+
+  testWidgets(
+    'stacks the exercise header and fields under width or text pressure',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const exercise = WorkoutSessionExercise(
+        id: 'exercise',
+        exerciseId: 'definition',
+        nameAr: 'القرفصاء بالبار',
+        nameEn: 'Barbell squat',
+        trackingType: ExerciseTrackingType.weightReps,
+        exerciseGroup: ExerciseGroup.legs,
+        sets: [
+          WorkoutSet(id: 'set', weightKg: 25, reps: 12, isCompleted: true),
+        ],
+      );
+
+      for (final (width, scale, isStacked) in [
+        (390.0, 1.0, false),
+        (320.0, 1.0, true),
+        (390.0, 2.3, true),
+        (320.0, 2.3, true),
+      ]) {
+        tester.view.physicalSize = Size(width, 740);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: lightTheme,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: WorkoutExerciseCard(
+                  exercise: exercise,
+                  isCollapsed: false,
+                  canEdit: true,
+                  onToggle: () {},
+                  onReplace: () {},
+                  onRemove: () {},
+                  onReorder: null,
+                  onEditNote: () {},
+                  onRemoveNote: () {},
+                  onAddSet: () {},
+                  onRemoveSet: (_) {},
+                  onEditValue: ({required set, required field}) {},
+                  onToggleCompletion: (_) {},
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final name = tester.getRect(find.text(exercise.nameEn));
+        final thumbnail = tester.getRect(find.byType(AppExerciseThumbnail));
+        final toggle = tester.getCenter(find.byTooltip('Collapse exercise'));
+        final fields = find.byType(WorkoutSetValueField);
+        final firstField = tester.getRect(fields.first);
+        final secondField = tester.getRect(fields.last);
+        expect(toggle.dy, closeTo(thumbnail.center.dy, 1));
+        if (isStacked) {
+          expect(name.bottom, lessThan(thumbnail.top));
+          expect(secondField.top, greaterThan(firstField.bottom));
+          expect(firstField.width, greaterThan(240));
+        } else {
+          expect(name.center.dy, closeTo(thumbnail.center.dy, 1));
+          expect(firstField.center.dy, closeTo(secondField.center.dy, 1));
+        }
+        expect(find.byIcon(Icons.check_circle), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 }

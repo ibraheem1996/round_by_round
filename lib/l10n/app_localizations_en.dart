@@ -547,6 +547,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeWorkoutPerformanceNote => 'Performance note';
 
   @override
+  String get activeWorkoutRemoveNote => 'Remove note';
+
+  @override
   String get activeWorkoutAddNote => 'Add note';
 
   @override

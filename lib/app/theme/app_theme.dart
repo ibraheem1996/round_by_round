@@ -15,6 +15,8 @@ ThemeData _buildAppTheme(ThemeData defaults) {
     onPrimary: const Color(0xFF0E1013),
     tertiary: dark ? const Color(0xFF10B981) : const Color(0xFF059669),
     onTertiary: const Color(0xFF0E1013),
+    error: dark ? const Color(0xFFF45151) : const Color(0xFFDC2626),
+    onError: dark ? const Color(0xFF0E1013) : Colors.white,
 
     surface: dark ? const Color(0xFF0E1013) : const Color(0xFFFAF8F5),
     onSurface: dark ? const Color(0xFFF9FAFB) : const Color(0xFF111827),

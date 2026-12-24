@@ -311,6 +311,23 @@ void main() {
         workouts.sessions['account-a']!.exercises.last.performanceNote,
         'Retry note',
       );
+      final savedNote = find.descendant(
+        of: secondCard,
+        matching: find.text('Retry note'),
+      );
+      await tester.ensureVisible(savedNote);
+      await tester.drag(savedNote, const Offset(-160, 0));
+      await tester.pumpAndSettle();
+      await tap(find.byTooltip('Remove note'));
+      expect(workouts.noteCalls, 5);
+      expect(
+        workouts.sessions['account-a']!.exercises.last.performanceNote,
+        isNull,
+      );
+      expect(
+        find.descendant(of: secondCard, matching: find.text('Add note')),
+        findsOneWidget,
+      );
       await tester.ensureVisible(
         find.descendant(
           of: secondCard,

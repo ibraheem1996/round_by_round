@@ -38,11 +38,10 @@ class WorkoutSetsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final trackingType = exercise.trackingType;
-    final locale = Localizations.localeOf(context).toString();
-    final numbers = NumberFormat.decimalPattern(locale);
+    final numbers = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toString(),
+    );
     final labels = [
       for (final field in trackingType.setFields)
         setFieldLabel(
@@ -51,107 +50,30 @@ class WorkoutSetsSection extends StatelessWidget {
           field: field,
         ),
     ];
-    final labelStyle = theme.textTheme.labelSmall?.copyWith(
-      color: colors.onSurfaceVariant,
-    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final textScale = AppTextScaleValue.scaleFactor(context);
-        final numberWidth = _numberWidth * textScale;
-        final minimumColumnWidth = 62 * textScale;
-        final availableWidth =
-            constraints.maxWidth - numberWidth - _completionSize;
-        final reflow =
-            availableWidth <
-            (labels.length + 1) *
-                (minimumColumnWidth + AppSpacing.compactItemGap);
+        final useStackedSets =
+            constraints.maxWidth < 320 ||
+            AppTextScaleValue.isLargeOrHigher(context);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.compactItemGap,
           children: [
-            if (exercise.sets.isNotEmpty && !reflow)
-              Row(
-                spacing: AppSpacing.compactItemGap,
-                children: [
-                  SizedBox(
-                    width: numberWidth,
-                    child: Text(
-                      strings.routineDetailsSetColumn,
-                      style: labelStyle,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      strings.activeWorkoutPrevious,
-                      style: labelStyle,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  for (final label in labels)
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: labelStyle,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  const SizedBox(width: _completionSize),
-                ],
-              ),
+            if (exercise.sets.isNotEmpty && !useStackedSets)
+              _buildTableHeader(context: context, fieldLabels: labels),
             for (final (index, set) in exercise.sets.indexed)
-              ClipRRect(
+              _WorkoutSetRow(
                 key: ValueKey(set.id),
-                borderRadius: BorderRadius.circular(AppRadius.textFieldRadius),
-                child: AppSwipeActionRow(
-                  enabled: canEdit,
-                  actionExtentRatio: .24,
-                  action: IconButton(
-                    tooltip: strings.routineRemoveSet,
-                    style: IconButton.styleFrom(
-                      backgroundColor: colors.error,
-                      foregroundColor: colors.onError,
-                      shape: const RoundedRectangleBorder(),
-                    ),
-                    onPressed: canEdit ? () => onRemoveSet(set.id) : null,
-                    icon: Icon(
-                      Icons.delete_outline,
-                      size: AppIconSizes.compactControl(context),
-                      applyTextScaling: false,
-                    ),
-                  ),
-                  child: ColoredBox(
-                    color: set.isCompleted && set.isValidFor(trackingType)
-                        ? Color.alphaBlend(
-                            colors.tertiary.withValues(
-                              alpha: theme.brightness == Brightness.dark
-                                  ? 0.14
-                                  : 0.10,
-                            ),
-                            colors.surfaceContainer,
-                          )
-                        : colors.surfaceContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.compactItemGap,
-                      ),
-                      child: _WorkoutSetRow(
-                        number: numbers.format(index + 1),
-                        trackingType: trackingType,
-                        set: set,
-                        labels: labels,
-                        reflow: reflow,
-                        numberWidth: numberWidth,
-                        completionSize: _completionSize,
-                        canEdit: canEdit,
-                        onEditValue: (field) =>
-                            onEditValue(set: set, field: field),
-                        onToggleCompletion: () => onToggleCompletion(set.id),
-                      ),
-                    ),
-                  ),
-                ),
+                number: numbers.format(index + 1),
+                trackingType: trackingType,
+                set: set,
+                labels: labels,
+                isStacked: useStackedSets,
+                canEdit: canEdit,
+                onEditValue: (field) => onEditValue(set: set, field: field),
+                onToggleCompletion: () => onToggleCompletion(set.id),
+                onRemove: () => onRemoveSet(set.id),
               ),
             TextButton.icon(
               onPressed: canEdit ? onAddSet : null,
@@ -163,6 +85,35 @@ class WorkoutSetsSection extends StatelessWidget {
       },
     );
   }
+
+  Widget _buildTableHeader({
+    required BuildContext context,
+    required List<String> fieldLabels,
+  }) {
+    final strings = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final labelStyle = theme.textTheme.labelSmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Row(
+      spacing: AppSpacing.compactItemGap,
+      children: [
+        SizedBox(
+          width: _numberWidth,
+          child: Text(
+            strings.routineDetailsSetColumn,
+            style: labelStyle,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        for (final label in [strings.activeWorkoutPrevious, ...fieldLabels])
+          Expanded(
+            child: Text(label, style: labelStyle, textAlign: TextAlign.center),
+          ),
+        const SizedBox(width: _completionSize),
+      ],
+    );
+  }
 }
 
 class _WorkoutSetRow extends StatefulWidget {
@@ -171,25 +122,24 @@ class _WorkoutSetRow extends StatefulWidget {
     required this.trackingType,
     required this.set,
     required this.labels,
-    required this.reflow,
-    required this.numberWidth,
-    required this.completionSize,
+    required this.isStacked,
     required this.canEdit,
     required this.onEditValue,
     required this.onToggleCompletion,
+    required this.onRemove,
+    super.key,
   });
 
   final String number;
   final ExerciseTrackingType trackingType;
   final WorkoutSet set;
   final List<String> labels;
-  final bool reflow;
-  final double numberWidth;
-  final double completionSize;
+  final bool isStacked;
 
   final bool canEdit;
   final ValueChanged<PlannedSetField> onEditValue;
   final VoidCallback onToggleCompletion;
+  final VoidCallback onRemove;
 
   @override
   State<_WorkoutSetRow> createState() => _WorkoutSetRowState();
@@ -229,33 +179,142 @@ class _WorkoutSetRowState extends State<_WorkoutSetRow> {
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
       color: colors.onSurfaceVariant,
     );
-    final numberCell = SizedBox(
-      width: widget.numberWidth,
+    final number = Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        shape: BoxShape.circle,
+      ),
       child: Text(
         widget.number,
         textAlign: TextAlign.center,
         style: theme.textTheme.titleSmall,
       ),
     );
-    final previousCell = Text(
-      '—',
-      textAlign: TextAlign.center,
-      style: labelStyle,
+    final previous = Text('—', textAlign: TextAlign.center, style: labelStyle);
+    final completion = _buildCompletionButton(context);
+    final valueFields = [
+      for (final (index, field) in trackingType.setFields.indexed)
+        WorkoutSetValueField(
+          label: widget.labels[index],
+          field: field,
+          trackingType: trackingType,
+          value: set.valueFor(field),
+          onPressed: widget.canEdit ? () => widget.onEditValue(field) : null,
+        ),
+    ];
+    final background = set.isCompleted && isValid
+        ? Color.alphaBlend(
+            colors.tertiary.withValues(
+              alpha: theme.brightness == Brightness.dark ? 0.14 : 0.10,
+            ),
+            colors.surfaceContainer,
+          )
+        : colors.surfaceContainer;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.textFieldRadius),
+      child: AppSwipeActionRow(
+        enabled: widget.canEdit,
+        actionExtentRatio: .20,
+        action: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: IconButton(
+            tooltip: strings.routineRemoveSet,
+            style: IconButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+              shape: const RoundedRectangleBorder(),
+            ),
+            onPressed: widget.canEdit ? widget.onRemove : null,
+            icon: Icon(
+              Icons.delete_outline,
+              size: AppIconSizes.compactControl(context),
+              applyTextScaling: false,
+            ),
+          ),
+        ),
+        child: ColoredBox(
+          color: background,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              vertical: AppSpacing.compactItemGap,
+              horizontal: widget.isStacked ? AppSpacing.relatedItemGap : 0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.compactItemGap,
+              children: [
+                Row(
+                  crossAxisAlignment: widget.isStacked ? .start : .center,
+                  spacing: AppSpacing.compactItemGap,
+                  children: [
+                    SizedBox(
+                      width: WorkoutSetsSection._numberWidth,
+                      child: number,
+                    ),
+                    Expanded(
+                      child: widget.isStacked
+                          ? Column(
+                              children: [
+                                Text(
+                                  strings.activeWorkoutPrevious,
+                                  style: labelStyle,
+                                  textAlign: TextAlign.center,
+                                ),
+                                previous,
+                              ],
+                            )
+                          : previous,
+                    ),
+                    if (!widget.isStacked)
+                      for (final field in valueFields) Expanded(child: field),
+                    completion,
+                  ],
+                ),
+                if (widget.isStacked)
+                  for (final (index, field) in valueFields.indexed) ...[
+                    Text(widget.labels[index], style: labelStyle),
+                    field,
+                  ],
+                if (showWarning)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.compactItemGap,
+                    ),
+                    child: Text(
+                      strings.activeWorkoutInvalidSet,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.error,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
-    final completionColor = set.isCompleted
+  }
+
+  Widget _buildCompletionButton(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final isCompleted = widget.set.isCompleted;
+    final completionColor = isCompleted
         ? colors.tertiary
         : colors.onSurfaceVariant.withValues(alpha: 0.55);
-    final completion = SizedBox(
-      width: widget.completionSize,
-      height: widget.completionSize,
+    return SizedBox(
+      width: WorkoutSetsSection._completionSize,
+      height: WorkoutSetsSection._completionSize,
       child: IconButton(
-        tooltip: set.isCompleted
+        tooltip: isCompleted
             ? strings.activeWorkoutUndoCompletion
             : strings.activeWorkoutCompleteSet,
         onPressed: widget.canEdit ? _toggleCompletion : null,
         style: IconButton.styleFrom(
           foregroundColor: completionColor,
-          backgroundColor: set.isCompleted
+          backgroundColor: isCompleted
               ? completionColor.withValues(alpha: 0.14)
               : null,
           side: BorderSide(color: completionColor, width: 1.5),
@@ -263,7 +322,7 @@ class _WorkoutSetRowState extends State<_WorkoutSetRow> {
             borderRadius: BorderRadius.circular(AppRadius.textFieldRadius),
           ),
         ),
-        icon: set.isCompleted
+        icon: isCompleted
             ? Icon(
                 Icons.check,
                 size: AppIconSizes.buttonAction(context),
@@ -271,76 +330,6 @@ class _WorkoutSetRowState extends State<_WorkoutSetRow> {
               )
             : const SizedBox.shrink(),
       ),
-    );
-    final valueCells = [
-      for (final (index, field) in trackingType.setFields.indexed)
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.compactItemGap,
-            children: [
-              if (widget.reflow)
-                Text(
-                  widget.labels[index],
-                  textAlign: TextAlign.center,
-                  style: labelStyle,
-                ),
-              WorkoutSetValueField(
-                label: widget.labels[index],
-                field: field,
-                trackingType: trackingType,
-                value: set.valueFor(field),
-                onPressed: widget.canEdit
-                    ? () => widget.onEditValue(field)
-                    : null,
-              ),
-            ],
-          ),
-        ),
-    ];
-    return Column(
-      spacing: AppSpacing.compactItemGap,
-      children: [
-        Row(
-          spacing: AppSpacing.compactItemGap,
-          children: [
-            numberCell,
-            Expanded(
-              child: widget.reflow
-                  ? Column(
-                      children: [
-                        Text(
-                          strings.activeWorkoutPrevious,
-                          style: labelStyle,
-                          textAlign: TextAlign.center,
-                        ),
-                        previousCell,
-                      ],
-                    )
-                  : previousCell,
-            ),
-            if (!widget.reflow) ...valueCells,
-            completion,
-          ],
-        ),
-        if (widget.reflow)
-          Row(
-            spacing: AppSpacing.compactItemGap,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: valueCells,
-          ),
-        if (showWarning)
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.relatedItemGap,
-            ),
-            child: Text(
-              strings.activeWorkoutInvalidSet,
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
-              textAlign: TextAlign.center,
-            ),
-          ),
-      ],
     );
   }
 }

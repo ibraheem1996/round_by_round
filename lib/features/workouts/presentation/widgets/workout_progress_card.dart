@@ -74,10 +74,12 @@ class _ProgressCount extends StatelessWidget {
               size: AppIconSizes.compactControl(context),
               applyTextScaling: false,
             ),
-            Text(
-              label,
-              style: theme.textTheme.labelMedium,
-              textAlign: TextAlign.center,
+            Flexible(
+              child: Text(
+                label,
+                style: theme.textTheme.labelMedium,
+                textAlign: TextAlign.center,
+              ),
             ),
           ],
         ),

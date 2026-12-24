@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/design_system/app_spacing.dart';
+import '../../../../shared/design_system/app_text_scale_value.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_exercise_thumbnail.dart';
 import '../../../../shared/widgets/app_reorderable_sliver_list.dart';
@@ -264,6 +265,24 @@ class _WorkoutContentState extends State<WorkoutContent> {
     }
   }
 
+  Future<void> _removeNote({required String workoutExerciseId}) async {
+    if (!_canEdit) return;
+    setState(() => _isOpeningEditor = true);
+    try {
+      if (!await _unfocusName() || !mounted) return;
+      final saved = await context
+          .read<ActiveWorkoutCubit>()
+          .updatePerformanceNote(
+            workoutId: widget.ready.session!.id,
+            workoutExerciseId: workoutExerciseId,
+            note: null,
+          );
+      await _showFailureIfNeeded(saved);
+    } finally {
+      if (mounted) setState(() => _isOpeningEditor = false);
+    }
+  }
+
   Future<void> _editNote(WorkoutSessionExercise exercise) async {
     if (!_canEdit) return;
     setState(() => _isOpeningEditor = true);
@@ -332,6 +351,25 @@ class _WorkoutContentState extends State<WorkoutContent> {
     );
   }
 
+  Widget _buildReorderList({
+    required List<WorkoutSessionExercise> exercises,
+    required String handleLabel,
+  }) {
+    return AppReorderableSliverList(
+      itemCount: exercises.length,
+      handleLabel: handleLabel,
+      onReorder: _moveExercise,
+      itemBuilder: (context, index, handle) {
+        final exercise = exercises[index];
+        return _WorkoutReorderCard(
+          key: ValueKey(exercise.id),
+          exercise: exercise,
+          handle: handle,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
@@ -361,47 +399,9 @@ class _WorkoutContentState extends State<WorkoutContent> {
                 ),
               ),
               if (draft != null)
-                AppReorderableSliverList(
-                  itemCount: draft.length,
+                _buildReorderList(
+                  exercises: draft,
                   handleLabel: strings.activeWorkoutReorder,
-                  onReorder: _moveExercise,
-                  itemBuilder: (context, index, handle) {
-                    final exercise = draft[index];
-                    return Card(
-                      key: ValueKey(exercise.id),
-                      child: Padding(
-                        padding: const EdgeInsets.all(
-                          AppSpacing.relatedItemGap,
-                        ),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            return Row(
-                              children: [
-                                AppExerciseThumbnail.compact(
-                                  imageRef: exercise.imageRef,
-                                  availableWidth: constraints.maxWidth,
-                                ),
-                                const SizedBox(
-                                  width: AppSpacing.relatedItemGap,
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    exercise.displayName(
-                                      Localizations.localeOf(context)
-                                          .languageCode,
-                                    ),
-                                    style:
-                                        context.appTypography.catalogCardTitle,
-                                  ),
-                                ),
-                                handle,
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    );
-                  },
                 )
               else ...[
                 SliverToBoxAdapter(
@@ -441,6 +441,8 @@ class _WorkoutContentState extends State<WorkoutContent> {
                           ? _enterReordering
                           : null,
                       onEditNote: () => _editNote(exercise),
+                      onRemoveNote: () =>
+                          _removeNote(workoutExerciseId: exercise.id),
                       onAddSet: () => _addSet(exercise.id),
                       onEditValue: ({required set, required field}) =>
                           _editSetValue(
@@ -494,6 +496,64 @@ class _WorkoutContentState extends State<WorkoutContent> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _WorkoutReorderCard extends StatelessWidget {
+  const _WorkoutReorderCard({
+    required this.exercise,
+    required this.handle,
+    super.key,
+  });
+
+  final WorkoutSessionExercise exercise;
+  final Widget handle;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = Text(
+      exercise.displayName(Localizations.localeOf(context).languageCode),
+      style: context.appTypography.catalogCardTitle,
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.relatedItemGap),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final useStackedCard =
+                constraints.maxWidth < 320 ||
+                AppTextScaleValue.isLargeOrHigher(context);
+            final thumbnail = useStackedCard
+                ? AppExerciseThumbnail(
+                    imageRef: exercise.imageRef,
+                    availableWidth: constraints.maxWidth,
+                  )
+                : AppExerciseThumbnail.compact(
+                    imageRef: exercise.imageRef,
+                    availableWidth: constraints.maxWidth,
+                  );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.compactItemGap,
+              children: [
+                if (useStackedCard) name,
+                Row(
+                  spacing: AppSpacing.relatedItemGap,
+                  children: [
+                    thumbnail,
+                    if (useStackedCard)
+                      const Spacer()
+                    else
+                      Expanded(child: name),
+                    handle,
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }
