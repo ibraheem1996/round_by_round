@@ -57,6 +57,9 @@ abstract final class WorkoutSessionExerciseMapper {
           'durationSeconds': set.durationSeconds,
           'distanceMeters': set.distanceMeters,
           'isCompleted': set.isCompleted,
+          'manuallyEditedFields': [
+            for (final field in set.manuallyEditedFields) field.name,
+          ],
         },
     ];
     return jsonEncode(serializedSets);
@@ -69,11 +72,15 @@ abstract final class WorkoutSessionExerciseMapper {
       for (final serializedSet in setRecords)
         WorkoutSet(
           id: serializedSet['id'] as String,
-          weightKg: (serializedSet['weightKg'] as num?)?.toDouble(),
-          reps: serializedSet['reps'] as int?,
-          durationSeconds: serializedSet['durationSeconds'] as int?,
-          distanceMeters: (serializedSet['distanceMeters'] as num?)?.toDouble(),
+          weightKg: (serializedSet['weightKg'] as num).toDouble(),
+          reps: serializedSet['reps'] as int,
+          durationSeconds: serializedSet['durationSeconds'] as int,
+          distanceMeters: (serializedSet['distanceMeters'] as num).toDouble(),
           isCompleted: serializedSet['isCompleted'] as bool,
+          manuallyEditedFields: {
+            for (final field in serializedSet['manuallyEditedFields'] as List)
+              PlannedSetField.values.byName(field as String),
+          },
         ),
     ];
   }

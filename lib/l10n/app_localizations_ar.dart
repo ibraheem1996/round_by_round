@@ -557,6 +557,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get activeWorkoutAddNote => 'إضافة ملاحظة';
 
   @override
+  String get activeWorkoutCompleteSet => 'إكمال الجولة';
+
+  @override
+  String get activeWorkoutUndoCompletion => 'إلغاء إكمال الجولة';
+
+  @override
+  String get activeWorkoutInvalidSet => 'أدخل القيم المطلوبة أكبر من صفر.';
+
+  @override
+  String get activeWorkoutLosePerformance =>
+      'ستفقد الجولات المكتملة والتعديلات على هذا التمرين.';
+
+  @override
+  String get activeWorkoutSets => 'الجولات';
+
+  @override
   String get activeWorkoutPrevious => 'السابق';
 
   @override

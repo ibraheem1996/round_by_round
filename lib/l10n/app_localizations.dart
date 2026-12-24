@@ -1047,6 +1047,36 @@ abstract class AppLocalizations {
   /// **'Add note'**
   String get activeWorkoutAddNote;
 
+  /// No description provided for @activeWorkoutCompleteSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete set'**
+  String get activeWorkoutCompleteSet;
+
+  /// No description provided for @activeWorkoutUndoCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo completion'**
+  String get activeWorkoutUndoCompletion;
+
+  /// No description provided for @activeWorkoutInvalidSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter all required values above zero.'**
+  String get activeWorkoutInvalidSet;
+
+  /// No description provided for @activeWorkoutLosePerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed sets and changes to this exercise will be lost.'**
+  String get activeWorkoutLosePerformance;
+
+  /// No description provided for @activeWorkoutSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get activeWorkoutSets;
+
   /// No description provided for @activeWorkoutPrevious.
   ///
   /// In en, this message translates to:

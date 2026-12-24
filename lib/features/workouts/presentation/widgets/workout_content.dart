@@ -8,7 +8,12 @@ import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_exercise_thumbnail.dart';
 import '../../../../shared/widgets/app_reorderable_sliver_list.dart';
+import '../../../exercises/domain/exercise_definition.dart';
+import '../../../exercises/set_field_formatting.dart';
 import '../../domain/workout_session_exercise.dart';
+import '../../domain/workout_set.dart';
+import 'workout_set_value_field.dart';
+import 'workout_progress_card.dart';
 import '../cubit/active_workout_cubit.dart';
 import '../cubit/active_workout_state.dart';
 import '../discard_workout.dart';
@@ -65,10 +70,22 @@ class _WorkoutContentState extends State<WorkoutContent> {
     final workoutId = widget.ready.session!.id;
     try {
       if (!await _unfocusName()) return;
+      if (workoutExerciseId != null &&
+          !await _confirmExerciseChange(
+            workoutExerciseId: workoutExerciseId,
+            isReplacing: true,
+          )) {
+        return;
+      }
+      if (!mounted || cubit.isClosed) return;
       final selected = await widget.onPickExercise(
         isReplacing: workoutExerciseId != null,
       );
       if (!mounted || cubit.isClosed || selected == null || selected.isEmpty) {
+        return;
+      }
+
+      if (!mounted || cubit.isClosed || widget.ready.session?.id != workoutId) {
         return;
       }
       final saved = workoutExerciseId == null
@@ -93,9 +110,105 @@ class _WorkoutContentState extends State<WorkoutContent> {
     try {
       if (!await _unfocusName()) return;
       if (!mounted) return;
+      if (!await _confirmExerciseChange(
+        workoutExerciseId: workoutExerciseId,
+        isReplacing: false,
+      )) {
+        return;
+      }
+      if (!mounted) return;
       final saved = await context.read<ActiveWorkoutCubit>().removeExercise(
         workoutId: widget.ready.session!.id,
         workoutExerciseId: workoutExerciseId,
+      );
+      await _showFailureIfNeeded(saved);
+    } finally {
+      if (mounted) setState(() => _isOpeningEditor = false);
+    }
+  }
+
+  Future<bool> _confirmExerciseChange({
+    required String workoutExerciseId,
+    required bool isReplacing,
+  }) async {
+    final exercise = widget.ready.session!.exercises.firstWhere(
+      (exercise) => exercise.id == workoutExerciseId,
+    );
+    if (!exercise.sets.any((set) => set.isCompleted)) return true;
+
+    final strings = AppLocalizations.of(context)!;
+    final action = isReplacing
+        ? strings.activeWorkoutReplaceExercise
+        : strings.activeWorkoutRemoveExercise;
+    return AppDialog.confirm(
+      context: context,
+      title: action,
+      message: strings.activeWorkoutLosePerformance,
+      cancelLabel: strings.activeWorkoutCancel,
+      confirmLabel: action,
+    );
+  }
+
+  Future<void> _editSetValue({
+    required WorkoutSessionExercise exercise,
+    required WorkoutSet set,
+    required PlannedSetField field,
+  }) async {
+    if (!_canEdit) return;
+    final cubit = context.read<ActiveWorkoutCubit>();
+    final workoutId = widget.ready.session!.id;
+    setState(() => _isOpeningEditor = true);
+    try {
+      if (!await _unfocusName() || !mounted) return;
+      final value = await showWorkoutSetValueSheet(
+        context: context,
+        field: field,
+        trackingType: exercise.trackingType,
+        label: setFieldLabel(
+          strings: AppLocalizations.of(context)!,
+          trackingType: exercise.trackingType,
+          field: field,
+        ),
+        value: set.valueFor(field),
+      );
+      if (value == null ||
+          !mounted ||
+          cubit.isClosed ||
+          widget.ready.session?.id != workoutId) {
+        return;
+      }
+      final saved = await cubit.editSetValue(
+        workoutId: workoutId,
+        workoutExerciseId: exercise.id,
+        setId: set.id,
+        field: field,
+        value: value,
+      );
+      await _showFailureIfNeeded(saved);
+    } finally {
+      if (mounted) setState(() => _isOpeningEditor = false);
+    }
+  }
+
+  Future<void> _toggleSetCompletion({
+    required String workoutExerciseId,
+    required String setId,
+  }) async {
+    if (!_canEdit) return;
+    final cubit = context.read<ActiveWorkoutCubit>();
+    final workoutId = widget.ready.session!.id;
+    setState(() => _isOpeningEditor = true);
+    try {
+      if (!await _unfocusName() ||
+          !mounted ||
+          cubit.isClosed ||
+          widget.ready.session?.id != workoutId) {
+        return;
+      }
+      final saved = await cubit.toggleSetCompletion(
+        workoutId: workoutId,
+        workoutExerciseId: workoutExerciseId,
+        setId: setId,
       );
       await _showFailureIfNeeded(saved);
     } finally {
@@ -291,6 +404,9 @@ class _WorkoutContentState extends State<WorkoutContent> {
                   },
                 )
               else ...[
+                SliverToBoxAdapter(
+                  child: WorkoutProgressCard(session: session),
+                ),
                 const SliverToBoxAdapter(
                   child: SizedBox(height: AppSpacing.sectionGap),
                 ),
@@ -326,6 +442,16 @@ class _WorkoutContentState extends State<WorkoutContent> {
                           : null,
                       onEditNote: () => _editNote(exercise),
                       onAddSet: () => _addSet(exercise.id),
+                      onEditValue: ({required set, required field}) =>
+                          _editSetValue(
+                            exercise: exercise,
+                            set: set,
+                            field: field,
+                          ),
+                      onToggleCompletion: (setId) => _toggleSetCompletion(
+                        workoutExerciseId: exercise.id,
+                        setId: setId,
+                      ),
                       onRemoveSet: (setId) => _removeSet(
                         workoutExerciseId: exercise.id,
                         setId: setId,

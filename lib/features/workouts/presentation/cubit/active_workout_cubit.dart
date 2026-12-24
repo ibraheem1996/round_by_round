@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/services/crashlytics_service.dart';
+import '../../../exercises/domain/exercise_definition.dart';
 import '../../domain/workout_repository.dart';
 import '../../domain/workout_session.dart';
 import '../../domain/workout_set.dart';
@@ -311,6 +312,74 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         );
         final exercises = [...session.exercises];
         exercises[index] = exercise.copyWith(sets: sets);
+        return current.copyWith(
+          session: session.copyWith(exercises: exercises),
+        );
+      },
+    );
+  }
+
+  Future<bool> editSetValue({
+    required String workoutId,
+    required String workoutExerciseId,
+    required String setId,
+    required PlannedSetField field,
+    required num value,
+  }) {
+    return _writeExercises(
+      workoutId: workoutId,
+      update: ({required current, required session}) async {
+        final index = session.exercises.indexWhere(
+          (exercise) => exercise.id == workoutExerciseId,
+        );
+        if (index == -1) return current;
+        final exercise = session.exercises[index];
+        final updatedExercise = exercise.editSetValue(
+          setId: setId,
+          field: field,
+          value: value,
+        );
+        if (updatedExercise == exercise) return current;
+
+        await _repository.updateSets(
+          uid: uid,
+          workoutId: workoutId,
+          workoutExerciseId: workoutExerciseId,
+          sets: updatedExercise.sets,
+        );
+        final exercises = [...session.exercises];
+        exercises[index] = updatedExercise;
+        return current.copyWith(
+          session: session.copyWith(exercises: exercises),
+        );
+      },
+    );
+  }
+
+  Future<bool> toggleSetCompletion({
+    required String workoutId,
+    required String workoutExerciseId,
+    required String setId,
+  }) {
+    return _writeExercises(
+      workoutId: workoutId,
+      update: ({required current, required session}) async {
+        final index = session.exercises.indexWhere(
+          (exercise) => exercise.id == workoutExerciseId,
+        );
+        if (index == -1) return current;
+        final exercise = session.exercises[index];
+        final updatedExercise = exercise.toggleSetCompletion(setId: setId);
+        if (updatedExercise == exercise) return current;
+
+        await _repository.updateSets(
+          uid: uid,
+          workoutId: workoutId,
+          workoutExerciseId: workoutExerciseId,
+          sets: updatedExercise.sets,
+        );
+        final exercises = [...session.exercises];
+        exercises[index] = updatedExercise;
         return current.copyWith(
           session: session.copyWith(exercises: exercises),
         );

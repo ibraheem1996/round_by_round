@@ -11,6 +11,7 @@ import '../../../exercises/domain/exercise_definition.dart';
 import '../../../exercises/set_field_formatting.dart';
 import '../../domain/workout_session_exercise.dart';
 import '../../domain/workout_set.dart';
+import 'workout_set_value_field.dart';
 
 class WorkoutSetsSection extends StatelessWidget {
   const WorkoutSetsSection({
@@ -18,6 +19,8 @@ class WorkoutSetsSection extends StatelessWidget {
     required this.canEdit,
     required this.onAddSet,
     required this.onRemoveSet,
+    required this.onEditValue,
+    required this.onToggleCompletion,
     super.key,
   });
 
@@ -25,6 +28,9 @@ class WorkoutSetsSection extends StatelessWidget {
   final bool canEdit;
   final VoidCallback onAddSet;
   final ValueChanged<String> onRemoveSet;
+  final void Function({required WorkoutSet set, required PlannedSetField field})
+  onEditValue;
+  final ValueChanged<String> onToggleCompletion;
 
   static const _completionSize = 44.0;
   static const _numberWidth = 44.0;
@@ -116,7 +122,16 @@ class WorkoutSetsSection extends StatelessWidget {
                     ),
                   ),
                   child: ColoredBox(
-                    color: colors.surfaceContainer,
+                    color: set.isCompleted && set.isValidFor(trackingType)
+                        ? Color.alphaBlend(
+                            colors.tertiary.withValues(
+                              alpha: theme.brightness == Brightness.dark
+                                  ? 0.14
+                                  : 0.10,
+                            ),
+                            colors.surfaceContainer,
+                          )
+                        : colors.surfaceContainer,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         vertical: AppSpacing.compactItemGap,
@@ -129,6 +144,10 @@ class WorkoutSetsSection extends StatelessWidget {
                         reflow: reflow,
                         numberWidth: numberWidth,
                         completionSize: _completionSize,
+                        canEdit: canEdit,
+                        onEditValue: (field) =>
+                            onEditValue(set: set, field: field),
+                        onToggleCompletion: () => onToggleCompletion(set.id),
                       ),
                     ),
                   ),
@@ -146,7 +165,7 @@ class WorkoutSetsSection extends StatelessWidget {
   }
 }
 
-class _WorkoutSetRow extends StatelessWidget {
+class _WorkoutSetRow extends StatefulWidget {
   const _WorkoutSetRow({
     required this.number,
     required this.trackingType,
@@ -155,6 +174,9 @@ class _WorkoutSetRow extends StatelessWidget {
     required this.reflow,
     required this.numberWidth,
     required this.completionSize,
+    required this.canEdit,
+    required this.onEditValue,
+    required this.onToggleCompletion,
   });
 
   final String number;
@@ -165,19 +187,52 @@ class _WorkoutSetRow extends StatelessWidget {
   final double numberWidth;
   final double completionSize;
 
+  final bool canEdit;
+  final ValueChanged<PlannedSetField> onEditValue;
+  final VoidCallback onToggleCompletion;
+
+  @override
+  State<_WorkoutSetRow> createState() => _WorkoutSetRowState();
+}
+
+class _WorkoutSetRowState extends State<_WorkoutSetRow> {
+  bool _attemptedCompletion = false;
+
+  @override
+  void didUpdateWidget(covariant _WorkoutSetRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.set.isValidFor(widget.trackingType)) {
+      _attemptedCompletion = false;
+    }
+  }
+
+  void _toggleCompletion() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (!widget.set.isCompleted &&
+        !widget.set.isValidFor(widget.trackingType)) {
+      setState(() => _attemptedCompletion = true);
+      return;
+    }
+    setState(() => _attemptedCompletion = false);
+    widget.onToggleCompletion();
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final locale = Localizations.localeOf(context).toString();
+    final set = widget.set;
+    final trackingType = widget.trackingType;
+    final isValid = set.isValidFor(trackingType);
+    final showWarning = !isValid && (set.isCompleted || _attemptedCompletion);
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
       color: colors.onSurfaceVariant,
     );
     final numberCell = SizedBox(
-      width: numberWidth,
+      width: widget.numberWidth,
       child: Text(
-        number,
+        widget.number,
         textAlign: TextAlign.center,
         style: theme.textTheme.titleSmall,
       ),
@@ -187,27 +242,34 @@ class _WorkoutSetRow extends StatelessWidget {
       textAlign: TextAlign.center,
       style: labelStyle,
     );
-    final completionColor = colors.onSurfaceVariant.withValues(alpha: 0.55);
+    final completionColor = set.isCompleted
+        ? colors.tertiary
+        : colors.onSurfaceVariant.withValues(alpha: 0.55);
     final completion = SizedBox(
-      width: completionSize,
-      height: completionSize,
-      child: Center(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(color: completionColor, width: 1.5),
+      width: widget.completionSize,
+      height: widget.completionSize,
+      child: IconButton(
+        tooltip: set.isCompleted
+            ? strings.activeWorkoutUndoCompletion
+            : strings.activeWorkoutCompleteSet,
+        onPressed: widget.canEdit ? _toggleCompletion : null,
+        style: IconButton.styleFrom(
+          foregroundColor: completionColor,
+          backgroundColor: set.isCompleted
+              ? completionColor.withValues(alpha: 0.14)
+              : null,
+          side: BorderSide(color: completionColor, width: 1.5),
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.textFieldRadius),
           ),
-          child: SizedBox(
-            width: 32,
-            height: 32,
-            child: Icon(
-              Icons.check,
-              color: completionColor,
-              size: AppIconSizes.buttonAction(context),
-              applyTextScaling: false,
-            ),
-          ),
         ),
+        icon: set.isCompleted
+            ? Icon(
+                Icons.check,
+                size: AppIconSizes.buttonAction(context),
+                applyTextScaling: false,
+              )
+            : const SizedBox.shrink(),
       ),
     );
     final valueCells = [
@@ -217,41 +279,20 @@ class _WorkoutSetRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.compactItemGap,
             children: [
-              if (reflow)
+              if (widget.reflow)
                 Text(
-                  labels[index],
+                  widget.labels[index],
                   textAlign: TextAlign.center,
                   style: labelStyle,
                 ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(
-                    AppRadius.textFieldRadius,
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AppSpacing.relatedItemGap,
-                    horizontal: AppSpacing.compactItemGap,
-                  ),
-                  child: Text(
-                    formatSetValue(
-                      field: field,
-                      trackingType: trackingType,
-                      value: switch (field) {
-                        PlannedSetField.weightKg => set.weightKg,
-                        PlannedSetField.reps => set.reps,
-                        PlannedSetField.durationSeconds => set.durationSeconds,
-                        PlannedSetField.distanceMeters => set.distanceMeters,
-                      },
-                      locale: locale,
-                    ),
-                    textAlign: TextAlign.center,
-                    textDirection: TextDirection.ltr,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                ),
+              WorkoutSetValueField(
+                label: widget.labels[index],
+                field: field,
+                trackingType: trackingType,
+                value: set.valueFor(field),
+                onPressed: widget.canEdit
+                    ? () => widget.onEditValue(field)
+                    : null,
               ),
             ],
           ),
@@ -265,7 +306,7 @@ class _WorkoutSetRow extends StatelessWidget {
           children: [
             numberCell,
             Expanded(
-              child: reflow
+              child: widget.reflow
                   ? Column(
                       children: [
                         Text(
@@ -278,15 +319,26 @@ class _WorkoutSetRow extends StatelessWidget {
                     )
                   : previousCell,
             ),
-            if (!reflow) ...valueCells,
+            if (!widget.reflow) ...valueCells,
             completion,
           ],
         ),
-        if (reflow)
+        if (widget.reflow)
           Row(
             spacing: AppSpacing.compactItemGap,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: valueCells,
+          ),
+        if (showWarning)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.relatedItemGap,
+            ),
+            child: Text(
+              strings.activeWorkoutInvalidSet,
+              style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
+              textAlign: TextAlign.center,
+            ),
           ),
       ],
     );

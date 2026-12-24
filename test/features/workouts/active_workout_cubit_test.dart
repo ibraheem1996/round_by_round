@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
 import 'package:round_by_round/features/workouts/presentation/cubit/active_workout_cubit.dart';
 import 'package:round_by_round/features/workouts/presentation/cubit/active_workout_state.dart';
 import 'package:round_by_round/features/workouts/domain/workout_set.dart';
@@ -8,6 +9,92 @@ import '../../support/test_workout_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'records changed fields once, respects barriers and derives progress',
+    () async {
+      final catalog = AssetExerciseCatalogRepository();
+      final definitions = await catalog.loadAll();
+      final definition = definitions.firstWhere(
+        (definition) =>
+            definition.trackingType == ExerciseTrackingType.weightReps,
+      );
+      final repository = TestWorkoutRepository(catalog: catalog);
+      final cubit = ActiveWorkoutCubit(repository, 'a');
+      addTearDown(cubit.close);
+      await cubit.restore();
+      await cubit.start(
+        name: 'Workout',
+        startedAt: DateTime(2026),
+        bodyWeightKg: 72.5,
+      );
+      WorkoutReady ready() => cubit.state as WorkoutReady;
+      final workoutId = ready().session!.id;
+      await cubit.addExercises(
+        workoutId: workoutId,
+        exerciseIds: [definition.exerciseId, definition.exerciseId],
+      );
+      final exercise = ready().session!.exercises.first;
+      final setId = exercise.sets.single.id;
+      for (var index = 0; index < 4; index++) {
+        await cubit.addSet(
+          workoutId: workoutId,
+          workoutExerciseId: exercise.id,
+        );
+      }
+      List<WorkoutSet> sets() => ready().session!.exercises.first.sets;
+      Future<bool> edit(String id, PlannedSetField field, num value) {
+        return cubit.editSetValue(
+          workoutId: workoutId,
+          workoutExerciseId: exercise.id,
+          setId: id,
+          field: field,
+          value: value,
+        );
+      }
+
+      Future<bool> toggle(String id) {
+        return cubit.toggleSetCompletion(
+          workoutId: workoutId,
+          workoutExerciseId: exercise.id,
+          setId: id,
+        );
+      }
+
+      final writes = repository.setWrites;
+      await edit(setId, PlannedSetField.weightKg, 0);
+      await toggle(setId);
+      expect(repository.setWrites, writes);
+      expect(sets().first.manuallyEditedFields, isEmpty);
+
+      await edit(sets()[2].id, PlannedSetField.weightKg, 10);
+      await edit(sets()[2].id, PlannedSetField.weightKg, 0);
+      await edit(sets()[3].id, PlannedSetField.reps, 8);
+      await toggle(sets()[3].id);
+      final beforeFill = repository.setWrites;
+      await edit(setId, PlannedSetField.weightKg, 25);
+      expect(repository.setWrites, beforeFill + 1);
+      expect(sets().map((set) => set.weightKg), [25, 25, 0, 0, 0]);
+      expect(sets()[1].manuallyEditedFields, isEmpty);
+      await edit(sets()[1].id, PlannedSetField.reps, 12);
+      expect(sets().map((set) => set.reps), [0, 12, 12, 8, 8]);
+      expect(ready().session!.completedSetCount, 1);
+      await edit(sets()[3].id, PlannedSetField.reps, 0);
+      expect(sets()[3].isCompleted, isTrue);
+      expect(ready().session!.completedSetCount, 0);
+      await edit(sets()[3].id, PlannedSetField.reps, 6);
+      expect(ready().session!.completedSetCount, 1);
+      await toggle(sets()[3].id);
+      expect(ready().session!.completedSetCount, 0);
+      expect(ready().session!.totalSetCount, 6);
+      expect(ready().session!.exercises.last.sets.single.reps, 0);
+
+      final confirmed = cubit.state;
+      repository.failExerciseWrite = true;
+      expect(await edit(setId, PlannedSetField.reps, 5), isFalse);
+      expect(cubit.state, confirmed);
+    },
+  );
 
   test(
     'copies last set values, removes by identity and preserves confirmed state',

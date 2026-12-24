@@ -550,6 +550,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeWorkoutAddNote => 'Add note';
 
   @override
+  String get activeWorkoutCompleteSet => 'Complete set';
+
+  @override
+  String get activeWorkoutUndoCompletion => 'Undo completion';
+
+  @override
+  String get activeWorkoutInvalidSet => 'Enter all required values above zero.';
+
+  @override
+  String get activeWorkoutLosePerformance =>
+      'Completed sets and changes to this exercise will be lost.';
+
+  @override
+  String get activeWorkoutSets => 'Sets';
+
+  @override
   String get activeWorkoutPrevious => 'Previous';
 
   @override

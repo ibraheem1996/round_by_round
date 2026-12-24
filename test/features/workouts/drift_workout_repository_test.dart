@@ -275,6 +275,7 @@ void main() {
     final recordedSets = [
       const WorkoutSet(
         id: 'set-a',
+        manuallyEditedFields: {PlannedSetField.weightKg},
         weightKg: 0,
         reps: 12,
         durationSeconds: 65,

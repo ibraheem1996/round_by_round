@@ -22,6 +22,17 @@ abstract class WorkoutSession with _$WorkoutSession {
     @Default([]) List<WorkoutSessionExercise> exercises,
   }) = _WorkoutSession;
 
+  int get completedExerciseCount =>
+      exercises.where((exercise) => exercise.isCompleted).length;
+
+  int get totalSetCount =>
+      exercises.fold(0, (count, exercise) => count + exercise.sets.length);
+
+  int get completedSetCount => exercises.fold(
+    0,
+    (count, exercise) => count + exercise.completedSetCount,
+  );
+
   bool get isTimerRunning => pausedDuration == null;
 
   Duration elapsedAt(DateTime now) {

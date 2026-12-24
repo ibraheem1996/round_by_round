@@ -6,7 +6,9 @@ import '../../../../shared/design_system/app_radius.dart';
 import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../../shared/widgets/app_exercise_thumbnail.dart';
+import '../../../exercises/domain/exercise_definition.dart';
 import '../../domain/workout_session_exercise.dart';
+import '../../domain/workout_set.dart';
 import 'workout_sets_section.dart';
 
 enum _ExerciseAction { replace, remove, reorder, note }
@@ -23,6 +25,8 @@ class WorkoutExerciseCard extends StatelessWidget {
     required this.onEditNote,
     required this.onAddSet,
     required this.onRemoveSet,
+    required this.onEditValue,
+    required this.onToggleCompletion,
     super.key,
   });
 
@@ -36,6 +40,9 @@ class WorkoutExerciseCard extends StatelessWidget {
   final VoidCallback onEditNote;
   final VoidCallback onAddSet;
   final ValueChanged<String> onRemoveSet;
+  final void Function({required WorkoutSet set, required PlannedSetField field})
+  onEditValue;
+  final ValueChanged<String> onToggleCompletion;
 
   void _selectAction(_ExerciseAction action) {
     switch (action) {
@@ -67,7 +74,7 @@ class WorkoutExerciseCard extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, constraints) {
                   return Row(
-                    spacing: AppSpacing.relatedItemGap,
+                    spacing: AppSpacing.relatedItemGap - 2,
                     children: [
                       AppExerciseThumbnail.compact(
                         imageRef: exercise.imageRef,
@@ -84,6 +91,13 @@ class WorkoutExerciseCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (exercise.isCompleted)
+                        Icon(
+                          Icons.check_circle,
+                          color: colors.tertiary,
+                          size: AppIconSizes.compactControl(context),
+                          applyTextScaling: false,
+                        ),
                       IconButton(
                         style: IconButton.styleFrom(
                           padding: EdgeInsets.zero,
@@ -222,6 +236,8 @@ class WorkoutExerciseCard extends StatelessWidget {
                   canEdit: canEdit,
                   onAddSet: onAddSet,
                   onRemoveSet: onRemoveSet,
+                  onEditValue: onEditValue,
+                  onToggleCompletion: onToggleCompletion,
                 ),
               ],
             ],
