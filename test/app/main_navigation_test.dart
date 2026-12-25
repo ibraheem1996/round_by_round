@@ -16,6 +16,7 @@ import 'package:round_by_round/features/exercises/presentation/catalog/exercise_
 import 'package:round_by_round/features/history/presentation/history_page.dart';
 import 'package:round_by_round/features/profile/presentation/profile_page.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_list_cubit.dart';
+import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
 import 'package:round_by_round/features/workouts/presentation/active_workout_page.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/mini_workout_bar.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/workout_content.dart';
@@ -419,6 +420,105 @@ void main() {
       expect(workouts.reads, 1);
     },
   );
+
+  testWidgets('protects an exercise when only an invalid Drop is marked', (
+    tester,
+  ) async {
+    final auth = TestAuthGateway(userId: 'account-a');
+    addTearDown(auth.close);
+    tester.platformDispatcher.localesTestValue = const [Locale('en')];
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final workouts = TestWorkoutRepository(catalog: repository);
+    final started = await workouts.start(
+      uid: 'account-a',
+      name: 'Workout',
+      startedAt: DateTime.now(),
+      bodyWeightKg: 72.5,
+    );
+    final occurrence = (await workouts.addExercises(
+      uid: 'account-a',
+      workoutId: started.session.id,
+      exerciseIds: ['builtin:barbell_bench_press'],
+    )).single;
+    final parentSet = occurrence.sets.single;
+    await workouts.updateSets(
+      uid: 'account-a',
+      workoutId: started.session.id,
+      workoutExerciseId: occurrence.id,
+      sets: [
+        parentSet.copyWith(
+          drops: [const WorkoutDrop(id: 'marked-drop', isCompleted: true)],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      testApp(
+        TestPreferences(completed: true),
+        auth,
+        exerciseCatalog: repository,
+        workouts: workouts,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final dropRow = find.byKey(const ValueKey('marked-drop'));
+    expect(
+      find.descendant(of: dropRow, matching: find.byIcon(Icons.check)),
+      findsOneWidget,
+    );
+    final card = find.byKey(ValueKey(occurrence.id));
+    final menu = find.descendant(
+      of: card,
+      matching: find.byIcon(Icons.more_vert),
+    );
+    const warning = 'Completed sets and changes to this exercise will be lost.';
+    for (final action in ['Replace exercise', 'Remove exercise']) {
+      await tester.ensureVisible(menu);
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      expect(find.text(warning), findsOneWidget);
+      expect(
+        workouts.sessions['account-a']!.exercises.single.id,
+        occurrence.id,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text(warning), findsNothing);
+    }
+
+    final setMenu = find.byTooltip('Set 1 options');
+    await tester.ensureVisible(setMenu);
+    await tester.tap(setMenu);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Drop'));
+    await tester.pumpAndSettle();
+    final savedSet =
+        workouts.sessions['account-a']!.exercises.single.sets.single;
+    expect(savedSet.drops, hasLength(2));
+    expect(savedSet.drops.last.isCompleted, isFalse);
+    expect(workouts.setWrites, 2);
+
+    final reps = find.descendant(of: dropRow, matching: find.byTooltip('Reps'));
+    await tester.ensureVisible(reps);
+    await tester.tap(reps);
+    await tester.pumpAndSettle();
+    final wheel = tester.widget<AppWheelPicker>(find.byType(AppWheelPicker));
+    wheel.controller.jumpToItem(9);
+    await tester.pumpAndSettle();
+    expect(workouts.setWrites, 2);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    final editedSet =
+        workouts.sessions['account-a']!.exercises.single.sets.single;
+    expect(editedSet.reps, 0);
+    expect(editedSet.drops.first.reps, 8);
+    expect(editedSet.drops.first.isCompleted, isTrue);
+    expect(editedSet.drops.last.reps, 0);
+    expect(workouts.setWrites, 3);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'keeps tab state through navigation and discards it on account change',

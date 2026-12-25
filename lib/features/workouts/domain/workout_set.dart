@@ -4,6 +4,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../exercises/domain/exercise_definition.dart';
 
+import 'workout_drop.dart';
+
 part 'workout_set.freezed.dart';
 
 @freezed
@@ -18,6 +20,7 @@ abstract class WorkoutSet with _$WorkoutSet {
     @Default(0) double distanceMeters,
     @Default(false) bool isCompleted,
     @Default({}) Set<PlannedSetField> manuallyEditedFields,
+    @Default([]) List<WorkoutDrop> drops,
   }) = _WorkoutSet;
 
   factory WorkoutSet.create({WorkoutSet? copying}) {

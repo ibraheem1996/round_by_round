@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$WorkoutSet {
 
- String get id; double get weightKg; int get reps; int get durationSeconds; double get distanceMeters; bool get isCompleted; Set<PlannedSetField> get manuallyEditedFields;
+ String get id; double get weightKg; int get reps; int get durationSeconds; double get distanceMeters; bool get isCompleted; Set<PlannedSetField> get manuallyEditedFields; List<WorkoutDrop> get drops;
 /// Create a copy of WorkoutSet
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $WorkoutSetCopyWith<WorkoutSet> get copyWith => _$WorkoutSetCopyWithImpl<Workout
 @override
 bool operator ==(Object other) {
   final _this = this as WorkoutSet;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutSet&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.reps, _this.reps) || other.reps == _this.reps)&&(identical(other.durationSeconds, _this.durationSeconds) || other.durationSeconds == _this.durationSeconds)&&(identical(other.distanceMeters, _this.distanceMeters) || other.distanceMeters == _this.distanceMeters)&&(identical(other.isCompleted, _this.isCompleted) || other.isCompleted == _this.isCompleted)&&const DeepCollectionEquality().equals(other.manuallyEditedFields, _this.manuallyEditedFields));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutSet&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.reps, _this.reps) || other.reps == _this.reps)&&(identical(other.durationSeconds, _this.durationSeconds) || other.durationSeconds == _this.durationSeconds)&&(identical(other.distanceMeters, _this.distanceMeters) || other.distanceMeters == _this.distanceMeters)&&(identical(other.isCompleted, _this.isCompleted) || other.isCompleted == _this.isCompleted)&&const DeepCollectionEquality().equals(other.manuallyEditedFields, _this.manuallyEditedFields)&&const DeepCollectionEquality().equals(other.drops, _this.drops));
 }
 
 
 @override
 int get hashCode {
   final _this = this as WorkoutSet;
-  return Object.hash(runtimeType,_this.id,_this.weightKg,_this.reps,_this.durationSeconds,_this.distanceMeters,_this.isCompleted,const DeepCollectionEquality().hash(_this.manuallyEditedFields));
+  return Object.hash(runtimeType,_this.id,_this.weightKg,_this.reps,_this.durationSeconds,_this.distanceMeters,_this.isCompleted,const DeepCollectionEquality().hash(_this.manuallyEditedFields),const DeepCollectionEquality().hash(_this.drops));
 }
 
 @override
 String toString() {
   final _this = this as WorkoutSet;
-  return 'WorkoutSet(id: ${_this.id}, weightKg: ${_this.weightKg}, reps: ${_this.reps}, durationSeconds: ${_this.durationSeconds}, distanceMeters: ${_this.distanceMeters}, isCompleted: ${_this.isCompleted}, manuallyEditedFields: ${_this.manuallyEditedFields})';
+  return 'WorkoutSet(id: ${_this.id}, weightKg: ${_this.weightKg}, reps: ${_this.reps}, durationSeconds: ${_this.durationSeconds}, distanceMeters: ${_this.distanceMeters}, isCompleted: ${_this.isCompleted}, manuallyEditedFields: ${_this.manuallyEditedFields}, drops: ${_this.drops})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $WorkoutSetCopyWith<$Res>  {
   factory $WorkoutSetCopyWith(WorkoutSet value, $Res Function(WorkoutSet) _then) = _$WorkoutSetCopyWithImpl;
 @useResult
 $Res call({
- String id, double weightKg, int reps, int durationSeconds, double distanceMeters, bool isCompleted, Set<PlannedSetField> manuallyEditedFields
+ String id, double weightKg, int reps, int durationSeconds, double distanceMeters, bool isCompleted, Set<PlannedSetField> manuallyEditedFields, List<WorkoutDrop> drops
 });
 
 
@@ -68,7 +68,7 @@ class _$WorkoutSetCopyWithImpl<$Res>
 
 /// Create a copy of WorkoutSet
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? weightKg = null,Object? reps = null,Object? durationSeconds = null,Object? distanceMeters = null,Object? isCompleted = null,Object? manuallyEditedFields = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? weightKg = null,Object? reps = null,Object? durationSeconds = null,Object? distanceMeters = null,Object? isCompleted = null,Object? manuallyEditedFields = null,Object? drops = null,}) {
   return _then(WorkoutSet(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,weightKg: null == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
@@ -77,7 +77,8 @@ as int,durationSeconds: null == durationSeconds ? _self.durationSeconds : durati
 as int,distanceMeters: null == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
 as double,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
 as bool,manuallyEditedFields: null == manuallyEditedFields ? _self.manuallyEditedFields : manuallyEditedFields // ignore: cast_nullable_to_non_nullable
-as Set<PlannedSetField>,
+as Set<PlannedSetField>,drops: null == drops ? _self.drops : drops // ignore: cast_nullable_to_non_nullable
+as List<WorkoutDrop>,
   ));
 }
 
@@ -162,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  double weightKg,  int reps,  int durationSeconds,  double distanceMeters,  bool isCompleted,  Set<PlannedSetField> manuallyEditedFields)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  double weightKg,  int reps,  int durationSeconds,  double distanceMeters,  bool isCompleted,  Set<PlannedSetField> manuallyEditedFields,  List<WorkoutDrop> drops)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WorkoutSet() when $default != null:
-return $default(_that.id,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters,_that.isCompleted,_that.manuallyEditedFields);case _:
+return $default(_that.id,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters,_that.isCompleted,_that.manuallyEditedFields,_that.drops);case _:
   return orElse();
 
 }
@@ -183,10 +184,10 @@ return $default(_that.id,_that.weightKg,_that.reps,_that.durationSeconds,_that.d
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  double weightKg,  int reps,  int durationSeconds,  double distanceMeters,  bool isCompleted,  Set<PlannedSetField> manuallyEditedFields)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  double weightKg,  int reps,  int durationSeconds,  double distanceMeters,  bool isCompleted,  Set<PlannedSetField> manuallyEditedFields,  List<WorkoutDrop> drops)  $default,) {final _that = this;
 switch (_that) {
 case _WorkoutSet():
-return $default(_that.id,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters,_that.isCompleted,_that.manuallyEditedFields);case _:
+return $default(_that.id,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters,_that.isCompleted,_that.manuallyEditedFields,_that.drops);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +204,10 @@ return $default(_that.id,_that.weightKg,_that.reps,_that.durationSeconds,_that.d
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  double weightKg,  int reps,  int durationSeconds,  double distanceMeters,  bool isCompleted,  Set<PlannedSetField> manuallyEditedFields)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  double weightKg,  int reps,  int durationSeconds,  double distanceMeters,  bool isCompleted,  Set<PlannedSetField> manuallyEditedFields,  List<WorkoutDrop> drops)?  $default,) {final _that = this;
 switch (_that) {
 case _WorkoutSet() when $default != null:
-return $default(_that.id,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters,_that.isCompleted,_that.manuallyEditedFields);case _:
+return $default(_that.id,_that.weightKg,_that.reps,_that.durationSeconds,_that.distanceMeters,_that.isCompleted,_that.manuallyEditedFields,_that.drops);case _:
   return null;
 
 }
@@ -218,7 +219,7 @@ return $default(_that.id,_that.weightKg,_that.reps,_that.durationSeconds,_that.d
 
 
 class _WorkoutSet extends WorkoutSet {
-  const _WorkoutSet({required this.id, this.weightKg = 0, this.reps = 0, this.durationSeconds = 0, this.distanceMeters = 0, this.isCompleted = false,  Set<PlannedSetField> manuallyEditedFields = const {}}): _manuallyEditedFields = manuallyEditedFields,super._();
+  const _WorkoutSet({required this.id, this.weightKg = 0, this.reps = 0, this.durationSeconds = 0, this.distanceMeters = 0, this.isCompleted = false,  Set<PlannedSetField> manuallyEditedFields = const {},  List<WorkoutDrop> drops = const []}): _manuallyEditedFields = manuallyEditedFields,_drops = drops,super._();
   
 
 @override final  String id;
@@ -234,6 +235,13 @@ class _WorkoutSet extends WorkoutSet {
   return EqualUnmodifiableSetView(_manuallyEditedFields);
 }
 
+ final  List<WorkoutDrop> _drops;
+@override@JsonKey() List<WorkoutDrop> get drops {
+  if (_drops is EqualUnmodifiableListView) return _drops;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_drops);
+}
+
 
 /// Create a copy of WorkoutSet
 /// with the given fields replaced by the non-null parameter values.
@@ -245,18 +253,18 @@ _$WorkoutSetCopyWith<_WorkoutSet> get copyWith => __$WorkoutSetCopyWithImpl<_Wor
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkoutSet&&(identical(other.id, id) || other.id == id)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.reps, reps) || other.reps == reps)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&(identical(other.distanceMeters, distanceMeters) || other.distanceMeters == distanceMeters)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&const DeepCollectionEquality().equals(other.manuallyEditedFields, _manuallyEditedFields));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkoutSet&&(identical(other.id, id) || other.id == id)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.reps, reps) || other.reps == reps)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&(identical(other.distanceMeters, distanceMeters) || other.distanceMeters == distanceMeters)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&const DeepCollectionEquality().equals(other.manuallyEditedFields, _manuallyEditedFields)&&const DeepCollectionEquality().equals(other.drops, _drops));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,weightKg,reps,durationSeconds,distanceMeters,isCompleted,const DeepCollectionEquality().hash(_manuallyEditedFields));
+    return Object.hash(runtimeType,id,weightKg,reps,durationSeconds,distanceMeters,isCompleted,const DeepCollectionEquality().hash(_manuallyEditedFields),const DeepCollectionEquality().hash(_drops));
 }
 
 @override
 String toString() {
-    return 'WorkoutSet(id: $id, weightKg: $weightKg, reps: $reps, durationSeconds: $durationSeconds, distanceMeters: $distanceMeters, isCompleted: $isCompleted, manuallyEditedFields: $manuallyEditedFields)';
+    return 'WorkoutSet(id: $id, weightKg: $weightKg, reps: $reps, durationSeconds: $durationSeconds, distanceMeters: $distanceMeters, isCompleted: $isCompleted, manuallyEditedFields: $manuallyEditedFields, drops: $drops)';
 }
 
 
@@ -267,7 +275,7 @@ abstract mixin class _$WorkoutSetCopyWith<$Res> implements $WorkoutSetCopyWith<$
   factory _$WorkoutSetCopyWith(_WorkoutSet value, $Res Function(_WorkoutSet) _then) = __$WorkoutSetCopyWithImpl;
 @override @useResult
 $Res call({
- String id, double weightKg, int reps, int durationSeconds, double distanceMeters, bool isCompleted, Set<PlannedSetField> manuallyEditedFields
+ String id, double weightKg, int reps, int durationSeconds, double distanceMeters, bool isCompleted, Set<PlannedSetField> manuallyEditedFields, List<WorkoutDrop> drops
 });
 
 
@@ -284,7 +292,7 @@ class __$WorkoutSetCopyWithImpl<$Res>
 
 /// Create a copy of WorkoutSet
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? weightKg = null,Object? reps = null,Object? durationSeconds = null,Object? distanceMeters = null,Object? isCompleted = null,Object? manuallyEditedFields = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? weightKg = null,Object? reps = null,Object? durationSeconds = null,Object? distanceMeters = null,Object? isCompleted = null,Object? manuallyEditedFields = null,Object? drops = null,}) {
   return _then(_WorkoutSet(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,weightKg: null == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
@@ -293,7 +301,8 @@ as int,durationSeconds: null == durationSeconds ? _self.durationSeconds : durati
 as int,distanceMeters: null == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
 as double,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
 as bool,manuallyEditedFields: null == manuallyEditedFields ? _self._manuallyEditedFields : manuallyEditedFields // ignore: cast_nullable_to_non_nullable
-as Set<PlannedSetField>,
+as Set<PlannedSetField>,drops: null == drops ? _self._drops : drops // ignore: cast_nullable_to_non_nullable
+as List<WorkoutDrop>,
   ));
 }
 

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/core/storage/training_database.dart';
 import 'package:round_by_round/features/workouts/data/drift_workout_repository.dart';
 import 'package:round_by_round/features/workouts/data/workout_local_data_source.dart';
+import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
 import 'package:round_by_round/features/workouts/domain/workout_set.dart';
 
 import '../../support/test_auth_gateway.dart';
@@ -275,6 +276,17 @@ void main() {
     final recordedSets = [
       const WorkoutSet(
         id: 'set-a',
+        drops: [
+          WorkoutDrop(
+            id: 'drop-b',
+            weightKg: 12.875,
+            reps: 7,
+            durationSeconds: 31,
+            distanceMeters: 99.125,
+            isCompleted: true,
+          ),
+          WorkoutDrop(id: 'drop-a', weightKg: 8.125, distanceMeters: 42.375),
+        ],
         manuallyEditedFields: {PlannedSetField.weightKg},
         weightKg: 0,
         reps: 12,
@@ -383,6 +395,16 @@ void main() {
           .insert(stored.first.copyWith(uid: 'missing', id: 'orphan')),
       throwsA(isA<SqliteException>()),
     );
+    await repository.updateSets(
+      uid: 'a',
+      workoutId: workoutId,
+      workoutExerciseId: repeated.id,
+      sets: [recordedSets.last],
+    );
+    expect((await repository.findActive('a'))!.exercises, [
+      expected.first.copyWith(sets: [recordedSets.last]),
+      ...expected.skip(1),
+    ]);
     auth.userId = 'b';
     final other = await repository.start(
       uid: 'b',

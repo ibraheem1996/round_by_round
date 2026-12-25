@@ -3,6 +3,7 @@ import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_re
 import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
 import 'package:round_by_round/features/workouts/presentation/cubit/active_workout_cubit.dart';
 import 'package:round_by_round/features/workouts/presentation/cubit/active_workout_state.dart';
+import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
 import 'package:round_by_round/features/workouts/domain/workout_set.dart';
 
 import '../../support/test_workout_repository.dart';
@@ -95,6 +96,176 @@ void main() {
       expect(cubit.state, confirmed);
     },
   );
+
+  test('saves Drop changes once and derives independent completion', () async {
+    final catalog = AssetExerciseCatalogRepository();
+    final definitions = await catalog.loadAll();
+    final definition = definitions.firstWhere(
+      (definition) =>
+          definition.trackingType == ExerciseTrackingType.weightReps,
+    );
+    final repository = TestWorkoutRepository(catalog: catalog);
+    final cubit = ActiveWorkoutCubit(repository, 'a');
+    addTearDown(cubit.close);
+    await cubit.restore();
+    await cubit.start(
+      name: 'Workout',
+      startedAt: DateTime(2026),
+      bodyWeightKg: 72.5,
+    );
+    final workoutId = (cubit.state as WorkoutReady).session!.id;
+    await cubit.addExercises(
+      workoutId: workoutId,
+      exerciseIds: [definition.exerciseId],
+    );
+    final occurrence = (cubit.state as WorkoutReady).session!.exercises.single;
+    final setId = occurrence.sets.single.id;
+    final exerciseId = occurrence.id;
+
+    List<WorkoutSet> sets() =>
+        (cubit.state as WorkoutReady).session!.exercises.single.sets;
+    List<WorkoutDrop> drops() => sets().first.drops;
+
+    Future<bool> addDrop(String parentId) {
+      return cubit.addDrop(
+        workoutId: workoutId,
+        workoutExerciseId: exerciseId,
+        setId: parentId,
+      );
+    }
+
+    Future<bool> editDrop({required String dropId, required int reps}) {
+      return cubit.editDropValue(
+        workoutId: workoutId,
+        workoutExerciseId: exerciseId,
+        setId: setId,
+        dropId: dropId,
+        field: PlannedSetField.reps,
+        value: reps,
+      );
+    }
+
+    Future<bool> toggleDrop({
+      required String parentId,
+      required String dropId,
+    }) {
+      return cubit.toggleDropCompletion(
+        workoutId: workoutId,
+        workoutExerciseId: exerciseId,
+        setId: parentId,
+        dropId: dropId,
+      );
+    }
+
+    await cubit.editSetValue(
+      workoutId: workoutId,
+      workoutExerciseId: exerciseId,
+      setId: setId,
+      field: PlannedSetField.weightKg,
+      value: 27.375,
+    );
+    var writes = repository.setWrites;
+    expect(await addDrop(setId), isTrue);
+    writes++;
+    expect(repository.setWrites, writes);
+    final firstDropId = drops().single.id;
+    expect(drops().single, WorkoutDrop(id: firstDropId, weightKg: 27.375));
+    await toggleDrop(parentId: setId, dropId: firstDropId);
+    await editDrop(dropId: firstDropId, reps: 0);
+    expect(repository.setWrites, writes);
+
+    expect(await editDrop(dropId: firstDropId, reps: 7), isTrue);
+    writes++;
+    expect(repository.setWrites, writes);
+    expect(await toggleDrop(parentId: setId, dropId: firstDropId), isTrue);
+    writes++;
+    expect(repository.setWrites, writes);
+    expect(await addDrop(setId), isTrue);
+    writes++;
+    expect(repository.setWrites, writes);
+    final secondDropId = drops().last.id;
+    expect(secondDropId, isNot(firstDropId));
+    expect(
+      drops().last,
+      WorkoutDrop(id: secondDropId, weightKg: 27.375, reps: 7),
+    );
+    expect(sets().first.reps, 0);
+    expect(sets().first.isCompleted, isFalse);
+    final partial = (cubit.state as WorkoutReady).session!;
+    expect(partial.totalSetCount, 3);
+    expect(partial.completedSetCount, 1);
+    expect(partial.completedExerciseCount, 0);
+
+    await editDrop(dropId: firstDropId, reps: 0);
+    expect(drops().first.isCompleted, isTrue);
+    final invalid = (cubit.state as WorkoutReady).session!;
+    expect(invalid.completedSetCount, 0);
+    expect(invalid.exercises.single.hasCompletionMarks, isTrue);
+    await editDrop(dropId: firstDropId, reps: 6);
+    await toggleDrop(parentId: setId, dropId: secondDropId);
+    await cubit.editSetValue(
+      workoutId: workoutId,
+      workoutExerciseId: exerciseId,
+      setId: setId,
+      field: PlannedSetField.reps,
+      value: 12,
+    );
+    await cubit.toggleSetCompletion(
+      workoutId: workoutId,
+      workoutExerciseId: exerciseId,
+      setId: setId,
+    );
+    final complete = (cubit.state as WorkoutReady).session!;
+    expect(complete.completedSetCount, 3);
+    expect(complete.completedExerciseCount, 1);
+
+    await toggleDrop(parentId: setId, dropId: firstDropId);
+    expect(drops().first.reps, 6);
+    expect(drops().last.isCompleted, isTrue);
+    expect(sets().first.isCompleted, isTrue);
+
+    await cubit.addSet(workoutId: workoutId, workoutExerciseId: exerciseId);
+    final next = sets().last;
+    expect(next, WorkoutSet(id: next.id, weightKg: 27.375, reps: 12));
+    await addDrop(next.id);
+    await toggleDrop(parentId: next.id, dropId: sets().last.drops.single.id);
+    await cubit.editSetValue(
+      workoutId: workoutId,
+      workoutExerciseId: exerciseId,
+      setId: setId,
+      field: PlannedSetField.reps,
+      value: 9,
+    );
+    expect(sets().last.reps, 9);
+    expect(sets().last.drops.single.reps, 12);
+    expect(drops().map((drop) => drop.reps), [6, 7]);
+
+    final confirmed = cubit.state;
+    repository.failExerciseWrite = true;
+    expect(await editDrop(dropId: secondDropId, reps: 4), isFalse);
+    expect(cubit.state, confirmed);
+    repository.failExerciseWrite = false;
+
+    writes = repository.setWrites;
+    await cubit.removeDrop(
+      workoutId: workoutId,
+      workoutExerciseId: exerciseId,
+      setId: setId,
+      dropId: firstDropId,
+    );
+    writes++;
+    expect(repository.setWrites, writes);
+    expect(drops().single.id, secondDropId);
+    final survivingSet = sets().last;
+    await cubit.removeSet(
+      workoutId: workoutId,
+      workoutExerciseId: exerciseId,
+      setId: setId,
+    );
+    writes++;
+    expect(repository.setWrites, writes);
+    expect(sets().single, survivingSet);
+  });
 
   test(
     'copies last set values, removes by identity and preserves confirmed state',

@@ -26,7 +26,7 @@ abstract class WorkoutSession with _$WorkoutSession {
       exercises.where((exercise) => exercise.isCompleted).length;
 
   int get totalSetCount =>
-      exercises.fold(0, (count, exercise) => count + exercise.sets.length);
+      exercises.fold(0, (count, exercise) => count + exercise.totalSetCount);
 
   int get completedSetCount => exercises.fold(
     0,

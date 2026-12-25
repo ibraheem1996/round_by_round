@@ -9,6 +9,7 @@ import '../../../../shared/design_system/app_text_scale_value.dart';
 import '../../../../shared/widgets/app_exercise_thumbnail.dart';
 import '../../../../shared/widgets/app_swipe_action_row.dart';
 import '../../../exercises/domain/exercise_definition.dart';
+import '../../domain/workout_drop.dart';
 import '../../domain/workout_session_exercise.dart';
 import '../../domain/workout_set.dart';
 import 'workout_sets_section.dart';
@@ -30,6 +31,10 @@ class WorkoutExerciseCard extends StatelessWidget {
     required this.onRemoveSet,
     required this.onEditValue,
     required this.onToggleCompletion,
+    required this.onAddDrop,
+    required this.onEditDropValue,
+    required this.onToggleDropCompletion,
+    required this.onRemoveDrop,
     super.key,
   });
 
@@ -47,6 +52,17 @@ class WorkoutExerciseCard extends StatelessWidget {
   final void Function({required WorkoutSet set, required PlannedSetField field})
   onEditValue;
   final ValueChanged<String> onToggleCompletion;
+  final ValueChanged<String> onAddDrop;
+  final void Function({
+    required String setId,
+    required WorkoutDrop drop,
+    required PlannedSetField field,
+  })
+  onEditDropValue;
+  final void Function({required String setId, required String dropId})
+  onToggleDropCompletion;
+  final void Function({required String setId, required String dropId})
+  onRemoveDrop;
 
   void _selectAction(_ExerciseAction action) {
     switch (action) {
@@ -291,6 +307,10 @@ class WorkoutExerciseCard extends StatelessWidget {
                   onRemoveSet: onRemoveSet,
                   onEditValue: onEditValue,
                   onToggleCompletion: onToggleCompletion,
+                  onAddDrop: onAddDrop,
+                  onEditDropValue: onEditDropValue,
+                  onToggleDropCompletion: onToggleDropCompletion,
+                  onRemoveDrop: onRemoveDrop,
                 ),
               ],
             ],

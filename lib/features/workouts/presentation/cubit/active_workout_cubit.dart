@@ -7,6 +7,7 @@ import '../../../../core/services/crashlytics_service.dart';
 import '../../../exercises/domain/exercise_definition.dart';
 import '../../domain/workout_repository.dart';
 import '../../domain/workout_session.dart';
+import '../../domain/workout_session_exercise.dart';
 import '../../domain/workout_set.dart';
 import 'active_workout_state.dart';
 
@@ -370,6 +371,99 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         if (index == -1) return current;
         final exercise = session.exercises[index];
         final updatedExercise = exercise.toggleSetCompletion(setId: setId);
+        if (updatedExercise == exercise) return current;
+
+        await _repository.updateSets(
+          uid: uid,
+          workoutId: workoutId,
+          workoutExerciseId: workoutExerciseId,
+          sets: updatedExercise.sets,
+        );
+        final exercises = [...session.exercises];
+        exercises[index] = updatedExercise;
+        return current.copyWith(
+          session: session.copyWith(exercises: exercises),
+        );
+      },
+    );
+  }
+
+  Future<bool> addDrop({
+    required String workoutId,
+    required String workoutExerciseId,
+    required String setId,
+  }) {
+    return _writeDropChange(
+      workoutId: workoutId,
+      workoutExerciseId: workoutExerciseId,
+      changeExercise: (exercise) => exercise.addDrop(setId: setId),
+    );
+  }
+
+  Future<bool> removeDrop({
+    required String workoutId,
+    required String workoutExerciseId,
+    required String setId,
+    required String dropId,
+  }) {
+    return _writeDropChange(
+      workoutId: workoutId,
+      workoutExerciseId: workoutExerciseId,
+      changeExercise: (exercise) =>
+          exercise.removeDrop(setId: setId, dropId: dropId),
+    );
+  }
+
+  Future<bool> editDropValue({
+    required String workoutId,
+    required String workoutExerciseId,
+    required String setId,
+    required String dropId,
+    required PlannedSetField field,
+    required num value,
+  }) {
+    return _writeDropChange(
+      workoutId: workoutId,
+      workoutExerciseId: workoutExerciseId,
+      changeExercise: (exercise) => exercise.editDropValue(
+        setId: setId,
+        dropId: dropId,
+        field: field,
+        value: value,
+      ),
+    );
+  }
+
+  Future<bool> toggleDropCompletion({
+    required String workoutId,
+    required String workoutExerciseId,
+    required String setId,
+    required String dropId,
+  }) {
+    return _writeDropChange(
+      workoutId: workoutId,
+      workoutExerciseId: workoutExerciseId,
+      changeExercise: (exercise) =>
+          exercise.toggleDropCompletion(setId: setId, dropId: dropId),
+    );
+  }
+
+  Future<bool> _writeDropChange({
+    required String workoutId,
+    required String workoutExerciseId,
+    required WorkoutSessionExercise Function(WorkoutSessionExercise exercise)
+    changeExercise,
+  }) {
+    return _writeExercises(
+      workoutId: workoutId,
+      update: ({required current, required session}) async {
+        final index = session.exercises.indexWhere(
+          (exercise) => exercise.id == workoutExerciseId,
+        );
+        if (index == -1) return current;
+
+        final exercise = session.exercises[index];
+        final updatedExercise = changeExercise(exercise);
         if (updatedExercise == exercise) return current;
 
         await _repository.updateSets(

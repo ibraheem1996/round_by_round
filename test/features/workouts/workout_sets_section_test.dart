@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:round_by_round/app/theme/app_theme.dart';
 import 'package:round_by_round/app/app.dart';
 import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
 import 'package:round_by_round/features/exercises/set_field_formatting.dart';
+import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
 import 'package:round_by_round/features/workouts/domain/workout_session_exercise.dart';
 import 'package:round_by_round/features/workouts/domain/workout_set.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/workout_exercise_card.dart';
@@ -20,6 +22,7 @@ void main() {
     addTearDown(tester.view.reset);
     var added = 0;
     final removed = <String>[];
+    final removedDrops = <String>[];
     for (final language in ['en', 'ar']) {
       for (final trackingType in ExerciseTrackingType.values) {
         final exercise = WorkoutSessionExercise(
@@ -32,6 +35,7 @@ void main() {
           sets: [
             const WorkoutSet(
               id: 'set',
+              drops: [WorkoutDrop(id: 'drop')],
               weightKg: 0,
               reps: 0,
               durationSeconds: 0,
@@ -52,33 +56,56 @@ void main() {
           const Size(840, 400),
         ]) {
           tester.view.physicalSize = size;
+          var currentExercise = exercise;
           await tester.pumpWidget(
             MaterialApp(
               locale: Locale(language),
               localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               theme: language == 'ar' ? darkTheme : lightTheme,
-              builder: (context, child) => MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 2.3,
-                child: MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(size.width == 840 ? 1 : 2.3),
-                  ),
-                  child: child!,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(size.width == 840 ? 1 : 3.2),
                 ),
+                child: child!,
               ),
               home: Scaffold(
                 body: SingleChildScrollView(
                   child: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: WorkoutSetsSection(
+                    child: StatefulBuilder(
                       key: ValueKey((language, trackingType, size)),
-                      exercise: exercise,
-                      canEdit: true,
-                      onAddSet: () => added++,
-                      onRemoveSet: removed.add,
-                      onEditValue: ({required set, required field}) {},
-                      onToggleCompletion: (_) {},
+                      builder: (context, setState) => WorkoutSetsSection(
+                        exercise: currentExercise,
+                        canEdit: true,
+                        onAddSet: () => added++,
+                        onRemoveSet: removed.add,
+                        onEditValue: ({required set, required field}) {},
+                        onToggleCompletion: (_) {},
+                        onAddDrop: (setId) => setState(() {
+                          currentExercise = currentExercise.addDrop(
+                            setId: setId,
+                          );
+                        }),
+                        onEditDropValue: ({
+                          required setId,
+                          required drop,
+                          required field,
+                        }) {},
+                        onToggleDropCompletion: ({
+                          required setId,
+                          required dropId,
+                        }) {},
+                        onRemoveDrop: ({required setId, required dropId}) {
+                          removedDrops.add(dropId);
+                          setState(() {
+                            currentExercise = currentExercise.removeDrop(
+                              setId: setId,
+                              dropId: dropId,
+                            );
+                          });
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -104,10 +131,10 @@ void main() {
             expect(find.text(zero), findsWidgets);
           }
           expect(find.text(strings.activeWorkoutPrevious), findsWidgets);
-          expect(find.text('—'), findsNWidgets(2));
+          expect(find.text('—'), findsNWidgets(3));
           expect(
             find.byTooltip(strings.activeWorkoutCompleteSet),
-            findsNWidgets(2),
+            findsNWidgets(3),
           );
           expect(tester.takeException(), isNull);
           final add = find.text(strings.routineAddSet);
@@ -117,12 +144,77 @@ void main() {
               trackingType == ExerciseTrackingType.weightReps) {
             await tester.tap(add);
             await tester.pumpAndSettle();
+            final menu = find.byTooltip(strings.routineSetActions(1));
+            await tester.ensureVisible(menu);
+            await tester.tap(menu);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(strings.routineAddDrop));
+            await tester.pumpAndSettle();
+            final drops = currentExercise.sets.first.drops;
+            expect(drops, hasLength(2));
+            final dropRow = find.byKey(const ValueKey('drop'));
+            final nextDropRow = find.byKey(ValueKey(drops.last.id));
+            final numbers = NumberFormat.decimalPattern(language);
+            final secondBadge = find.text('D${numbers.format(2)}');
+            expect(
+              find.descendant(of: nextDropRow, matching: secondBadge),
+              findsOneWidget,
+            );
+            final dropBounds = tester.getRect(dropRow);
+            final setBounds = tester.getRect(find.byKey(const ValueKey('set')));
+            if (language == 'ar') {
+              expect(dropBounds.right, lessThan(setBounds.right));
+              expect(dropBounds.left, setBounds.left);
+            } else {
+              expect(dropBounds.left, greaterThan(setBounds.left));
+              expect(dropBounds.right, setBounds.right);
+            }
+            await tester.ensureVisible(dropRow);
+            await tester.tap(
+              find.descendant(
+                of: dropRow,
+                matching: find.byTooltip(strings.activeWorkoutCompleteSet),
+              ),
+            );
+            await tester.pumpAndSettle();
+            final warning = find.text(strings.activeWorkoutInvalidSet);
+            expect(
+              find.descendant(of: dropRow, matching: warning),
+              findsOneWidget,
+            );
+            final originalDropSize = tester.getSize(dropRow);
+            await tester.drag(
+              dropRow,
+              Offset(language == 'ar' ? 200 : -200, 0),
+            );
+            await tester.pumpAndSettle();
+            expect(tester.getSize(dropRow), originalDropSize);
+            await tester.tap(
+              find.descendant(
+                of: dropRow,
+                matching: find.byTooltip(strings.routineRemoveDrop),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(dropRow, findsNothing);
+            expect(warning, findsNothing);
+            expect(nextDropRow, findsOneWidget);
+            expect(
+              find.descendant(
+                of: nextDropRow,
+                matching: find.text('D${numbers.format(1)}'),
+              ),
+              findsOneWidget,
+            );
+
             final row = find.byKey(const ValueKey('set'));
             await tester.ensureVisible(row);
-            final completion = find.descendant(
-              of: row,
-              matching: find.byTooltip(strings.activeWorkoutCompleteSet),
-            );
+            final completion = find
+                .descendant(
+                  of: row,
+                  matching: find.byTooltip(strings.activeWorkoutCompleteSet),
+                )
+                .first;
             await tester.tap(completion);
             await tester.pumpAndSettle();
             expect(find.text(strings.activeWorkoutInvalidSet), findsOneWidget);
@@ -142,6 +234,7 @@ void main() {
     }
     expect(added, 2);
     expect(removed, ['set', 'set']);
+    expect(removedDrops, ['drop', 'drop']);
   });
 
   testWidgets(
@@ -192,6 +285,17 @@ void main() {
                   onRemoveSet: (_) {},
                   onEditValue: ({required set, required field}) {},
                   onToggleCompletion: (_) {},
+                  onAddDrop: (_) {},
+                  onEditDropValue: ({
+                    required setId,
+                    required drop,
+                    required field,
+                  }) {},
+                  onToggleDropCompletion: ({
+                    required setId,
+                    required dropId,
+                  }) {},
+                  onRemoveDrop: ({required setId, required dropId}) {},
                 ),
               ),
             ),

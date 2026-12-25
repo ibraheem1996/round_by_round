@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/storage/training_database.dart';
 import '../../exercises/domain/exercise_definition.dart';
+import '../domain/workout_drop.dart';
 import '../domain/workout_session_exercise.dart';
 import '../domain/workout_set.dart';
 
@@ -57,6 +58,17 @@ abstract final class WorkoutSessionExerciseMapper {
           'durationSeconds': set.durationSeconds,
           'distanceMeters': set.distanceMeters,
           'isCompleted': set.isCompleted,
+          'drops': [
+            for (final drop in set.drops)
+              {
+                'id': drop.id,
+                'weightKg': drop.weightKg,
+                'reps': drop.reps,
+                'durationSeconds': drop.durationSeconds,
+                'distanceMeters': drop.distanceMeters,
+                'isCompleted': drop.isCompleted,
+              },
+          ],
           'manuallyEditedFields': [
             for (final field in set.manuallyEditedFields) field.name,
           ],
@@ -77,10 +89,26 @@ abstract final class WorkoutSessionExerciseMapper {
           durationSeconds: serializedSet['durationSeconds'] as int,
           distanceMeters: (serializedSet['distanceMeters'] as num).toDouble(),
           isCompleted: serializedSet['isCompleted'] as bool,
+          drops: _decodeDrops(serializedSet['drops'] as List<Object?>),
           manuallyEditedFields: {
             for (final field in serializedSet['manuallyEditedFields'] as List)
               PlannedSetField.values.byName(field as String),
           },
+        ),
+    ];
+  }
+
+  static List<WorkoutDrop> _decodeDrops(List<Object?> serializedDrops) {
+    final dropRecords = serializedDrops.cast<Map<String, Object?>>();
+    return [
+      for (final drop in dropRecords)
+        WorkoutDrop(
+          id: drop['id'] as String,
+          weightKg: (drop['weightKg'] as num).toDouble(),
+          reps: drop['reps'] as int,
+          durationSeconds: drop['durationSeconds'] as int,
+          distanceMeters: (drop['distanceMeters'] as num).toDouble(),
+          isCompleted: drop['isCompleted'] as bool,
         ),
     ];
   }

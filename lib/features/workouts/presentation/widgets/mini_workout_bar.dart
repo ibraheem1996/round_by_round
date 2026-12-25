@@ -105,42 +105,45 @@ class MiniWorkoutBar extends StatelessWidget {
     return MediaQuery.removePadding(
       context: context,
       removeBottom: true,
-      child: AppSafeArea(
-        top: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final insets = AppScreenInsets.resolve(constraints);
-            return Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: insets.horizontal - 6,
-                vertical: AppSpacing.relatedItemGap,
-              ),
-              child: Align(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
-                  child: PlatformInfo.isIOS
-                      ? AdaptiveBlurView(
-                          borderRadius: _radius,
-                          blurStyle: BlurStyle.systemMaterial,
-                          child: content,
-                        )
-                      : Material(
-                          color: colors.surfaceContainerHigh,
-                          elevation: 3,
-                          shadowColor: colors.shadow,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: _radius,
-                            side: BorderSide(
-                              color: colors.primary.withValues(alpha: 0.45),
-                            ),
-                          ),
-                          child: content,
-                        ),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.6,
+        child: AppSafeArea(
+          top: false,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final insets = AppScreenInsets.resolve(constraints);
+              return Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: insets.horizontal - 6,
+                  vertical: AppSpacing.relatedItemGap,
                 ),
-              ),
-            );
-          },
+                child: Align(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 600),
+                    child: PlatformInfo.isIOS
+                        ? AdaptiveBlurView(
+                            borderRadius: _radius,
+                            blurStyle: BlurStyle.systemMaterial,
+                            child: content,
+                          )
+                        : Material(
+                            color: colors.surfaceContainerHigh,
+                            elevation: 3,
+                            shadowColor: colors.shadow,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: _radius,
+                              side: BorderSide(
+                                color: colors.primary.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: content,
+                          ),
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -154,16 +157,19 @@ class MiniWorkoutBar extends StatelessWidget {
   }) {
     return Tooltip(
       message: tooltip,
-      child: AdaptiveButton.icon(
-        onPressed: onPressed,
-        icon: icon,
-        iconColor: color,
-        color: color,
-        style: AdaptiveButtonStyle.glass,
-        size: AdaptiveButtonSize.large,
-        padding: EdgeInsets.all(8),
-        borderRadius: BorderRadius.all(Radius.circular(90)),
-        useSmoothRectangleBorder: false,
+      child: SizedBox(
+        height: 44,
+        width: 50,
+        child: AdaptiveButton.icon(
+          onPressed: onPressed,
+          icon: icon,
+          iconColor: color,
+          color: color,
+          style: AdaptiveButtonStyle.glass,
+          size: AdaptiveButtonSize.large,
+          padding: EdgeInsets.zero,
+          // useSmoothRectangleBorder: false,
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../exercises/domain/exercise_definition.dart';
+import 'workout_drop.dart';
 import 'workout_set.dart';
 
 part 'workout_session_exercise.freezed.dart';
@@ -25,13 +26,25 @@ abstract class WorkoutSessionExercise with _$WorkoutSessionExercise {
 
   ExerciseActivity get activity => exerciseGroup.activity;
 
+  int get totalSetCount =>
+      sets.fold(0, (count, set) => count + 1 + set.drops.length);
+
   int get completedSetCount {
-    return sets
-        .where((set) => set.isCompleted && set.isValidFor(trackingType))
-        .length;
+    var count = 0;
+    for (final set in sets) {
+      if (set.isCompleted && set.isValidFor(trackingType)) count++;
+      count += set.drops
+          .where((drop) => drop.isCompleted && drop.isValidFor(trackingType))
+          .length;
+    }
+    return count;
   }
 
-  bool get isCompleted => sets.isNotEmpty && completedSetCount == sets.length;
+  bool get isCompleted => sets.isNotEmpty && completedSetCount == totalSetCount;
+
+  bool get hasCompletionMarks => sets.any(
+    (set) => set.isCompleted || set.drops.any((drop) => drop.isCompleted),
+  );
 
   WorkoutSessionExercise editSetValue({
     required String setId,
@@ -64,6 +77,76 @@ abstract class WorkoutSessionExercise with _$WorkoutSessionExercise {
 
     final updatedSets = [...sets];
     updatedSets[index] = set.copyWith(isCompleted: !set.isCompleted);
+    return copyWith(sets: updatedSets);
+  }
+
+  WorkoutSessionExercise addDrop({required String setId}) {
+    final setIndex = sets.indexWhere((set) => set.id == setId);
+    if (setIndex == -1) return this;
+
+    final set = sets[setIndex];
+    final drop = WorkoutDrop.create(parentSet: set);
+    return _replaceDrops(setIndex: setIndex, drops: [...set.drops, drop]);
+  }
+
+  WorkoutSessionExercise removeDrop({
+    required String setId,
+    required String dropId,
+  }) {
+    final setIndex = sets.indexWhere((set) => set.id == setId);
+    if (setIndex == -1) return this;
+
+    final drops = sets[setIndex].drops;
+    final remaining = drops.where((drop) => drop.id != dropId).toList();
+    if (remaining.length == drops.length) return this;
+
+    return _replaceDrops(setIndex: setIndex, drops: remaining);
+  }
+
+  WorkoutSessionExercise editDropValue({
+    required String setId,
+    required String dropId,
+    required PlannedSetField field,
+    required num value,
+  }) {
+    final setIndex = sets.indexWhere((set) => set.id == setId);
+    if (setIndex == -1) return this;
+
+    final drops = sets[setIndex].drops;
+    final dropIndex = drops.indexWhere((drop) => drop.id == dropId);
+    if (dropIndex == -1) return this;
+    final drop = drops[dropIndex];
+    if (drop.valueFor(field) == value) return this;
+
+    final updatedDrops = [...drops];
+    updatedDrops[dropIndex] = drop.withValue(field: field, value: value);
+    return _replaceDrops(setIndex: setIndex, drops: updatedDrops);
+  }
+
+  WorkoutSessionExercise toggleDropCompletion({
+    required String setId,
+    required String dropId,
+  }) {
+    final setIndex = sets.indexWhere((set) => set.id == setId);
+    if (setIndex == -1) return this;
+
+    final drops = sets[setIndex].drops;
+    final dropIndex = drops.indexWhere((drop) => drop.id == dropId);
+    if (dropIndex == -1) return this;
+    final drop = drops[dropIndex];
+    if (!drop.isCompleted && !drop.isValidFor(trackingType)) return this;
+
+    final updatedDrops = [...drops];
+    updatedDrops[dropIndex] = drop.copyWith(isCompleted: !drop.isCompleted);
+    return _replaceDrops(setIndex: setIndex, drops: updatedDrops);
+  }
+
+  WorkoutSessionExercise _replaceDrops({
+    required int setIndex,
+    required List<WorkoutDrop> drops,
+  }) {
+    final updatedSets = [...sets];
+    updatedSets[setIndex] = sets[setIndex].copyWith(drops: drops);
     return copyWith(sets: updatedSets);
   }
 

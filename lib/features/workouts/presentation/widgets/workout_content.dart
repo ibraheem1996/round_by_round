@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_exercise_thumbnail.dart';
 import '../../../../shared/widgets/app_reorderable_sliver_list.dart';
 import '../../../exercises/domain/exercise_definition.dart';
 import '../../../exercises/set_field_formatting.dart';
+import '../../domain/workout_drop.dart';
 import '../../domain/workout_session_exercise.dart';
 import '../../domain/workout_set.dart';
 import 'workout_set_value_field.dart';
@@ -135,7 +136,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
     final exercise = widget.ready.session!.exercises.firstWhere(
       (exercise) => exercise.id == workoutExerciseId,
     );
-    if (!exercise.sets.any((set) => set.isCompleted)) return true;
+    if (!exercise.hasCompletionMarks) return true;
 
     final strings = AppLocalizations.of(context)!;
     final action = isReplacing
@@ -154,6 +155,54 @@ class _WorkoutContentState extends State<WorkoutContent> {
     required WorkoutSessionExercise exercise,
     required WorkoutSet set,
     required PlannedSetField field,
+  }) {
+    return _editPerformanceValue(
+      trackingType: exercise.trackingType,
+      field: field,
+      currentValue: set.valueFor(field),
+      saveValue: ({required cubit, required workoutId, required value}) =>
+          cubit.editSetValue(
+            workoutId: workoutId,
+            workoutExerciseId: exercise.id,
+            setId: set.id,
+            field: field,
+            value: value,
+          ),
+    );
+  }
+
+  Future<void> _editDropValue({
+    required WorkoutSessionExercise exercise,
+    required String setId,
+    required WorkoutDrop drop,
+    required PlannedSetField field,
+  }) {
+    return _editPerformanceValue(
+      trackingType: exercise.trackingType,
+      field: field,
+      currentValue: drop.valueFor(field),
+      saveValue: ({required cubit, required workoutId, required value}) =>
+          cubit.editDropValue(
+            workoutId: workoutId,
+            workoutExerciseId: exercise.id,
+            setId: setId,
+            dropId: drop.id,
+            field: field,
+            value: value,
+          ),
+    );
+  }
+
+  Future<void> _editPerformanceValue({
+    required ExerciseTrackingType trackingType,
+    required PlannedSetField field,
+    required num currentValue,
+    required Future<bool> Function({
+      required ActiveWorkoutCubit cubit,
+      required String workoutId,
+      required num value,
+    })
+    saveValue,
   }) async {
     if (!_canEdit) return;
     final cubit = context.read<ActiveWorkoutCubit>();
@@ -164,13 +213,13 @@ class _WorkoutContentState extends State<WorkoutContent> {
       final value = await showWorkoutSetValueSheet(
         context: context,
         field: field,
-        trackingType: exercise.trackingType,
+        trackingType: trackingType,
         label: setFieldLabel(
           strings: AppLocalizations.of(context)!,
-          trackingType: exercise.trackingType,
+          trackingType: trackingType,
           field: field,
         ),
-        value: set.valueFor(field),
+        value: currentValue,
       );
       if (value == null ||
           !mounted ||
@@ -178,11 +227,9 @@ class _WorkoutContentState extends State<WorkoutContent> {
           widget.ready.session?.id != workoutId) {
         return;
       }
-      final saved = await cubit.editSetValue(
+      final saved = await saveValue(
+        cubit: cubit,
         workoutId: workoutId,
-        workoutExerciseId: exercise.id,
-        setId: set.id,
-        field: field,
         value: value,
       );
       await _showFailureIfNeeded(saved);
@@ -259,6 +306,31 @@ class _WorkoutContentState extends State<WorkoutContent> {
         workoutExerciseId: workoutExerciseId,
         setId: setId,
       );
+      await _showFailureIfNeeded(saved);
+    } finally {
+      if (mounted) setState(() => _isOpeningEditor = false);
+    }
+  }
+
+  Future<void> _saveDropChange(
+    Future<bool> Function({
+      required ActiveWorkoutCubit cubit,
+      required String workoutId,
+    })
+    save,
+  ) async {
+    if (!_canEdit) return;
+    final cubit = context.read<ActiveWorkoutCubit>();
+    final workoutId = widget.ready.session!.id;
+    setState(() => _isOpeningEditor = true);
+    try {
+      if (!await _unfocusName() ||
+          !mounted ||
+          cubit.isClosed ||
+          widget.ready.session?.id != workoutId) {
+        return;
+      }
+      final saved = await save(cubit: cubit, workoutId: workoutId);
       await _showFailureIfNeeded(saved);
     } finally {
       if (mounted) setState(() => _isOpeningEditor = false);
@@ -458,6 +530,42 @@ class _WorkoutContentState extends State<WorkoutContent> {
                         workoutExerciseId: exercise.id,
                         setId: setId,
                       ),
+                      onAddDrop: (setId) => _saveDropChange(
+                        ({required cubit, required workoutId}) => cubit.addDrop(
+                          workoutId: workoutId,
+                          workoutExerciseId: exercise.id,
+                          setId: setId,
+                        ),
+                      ),
+                      onEditDropValue:
+                          ({required setId, required drop, required field}) =>
+                              _editDropValue(
+                                exercise: exercise,
+                                setId: setId,
+                                drop: drop,
+                                field: field,
+                              ),
+                      onToggleDropCompletion:
+                          ({required setId, required dropId}) =>
+                              _saveDropChange(
+                                ({required cubit, required workoutId}) =>
+                                    cubit.toggleDropCompletion(
+                                      workoutId: workoutId,
+                                      workoutExerciseId: exercise.id,
+                                      setId: setId,
+                                      dropId: dropId,
+                                    ),
+                              ),
+                      onRemoveDrop: ({required setId, required dropId}) =>
+                          _saveDropChange(
+                            ({required cubit, required workoutId}) =>
+                                cubit.removeDrop(
+                                  workoutId: workoutId,
+                                  workoutExerciseId: exercise.id,
+                                  setId: setId,
+                                  dropId: dropId,
+                                ),
+                          ),
                     );
                   },
                 ),
