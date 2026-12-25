@@ -134,11 +134,13 @@ class DriftWorkoutRepository implements WorkoutRepository {
     required String uid,
     required String workoutId,
     required String workoutExerciseId,
+    String? remainingSupersetMemberId,
   }) {
     return _local.removeExercise(
       uid: uid,
       workoutId: workoutId,
       workoutExerciseId: workoutExerciseId,
+      remainingSupersetMemberId: remainingSupersetMemberId,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }
@@ -149,6 +151,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
     required String workoutId,
     required String workoutExerciseId,
     required String exerciseId,
+    required int? supersetId,
   }) async {
     _requireActiveUser(uid);
     final definitions = await _definitions.watchById(uid: uid).first;
@@ -158,6 +161,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
       definition: definition,
       workoutExerciseId: workoutExerciseId,
       sets: [WorkoutSet.create()],
+      supersetId: supersetId,
     );
     await _local.replaceExercise(
       uid: uid,
@@ -197,6 +201,20 @@ class DriftWorkoutRepository implements WorkoutRepository {
       workoutId: workoutId,
       workoutExerciseId: workoutExerciseId,
       sets: sets,
+      requireActiveUser: () => _requireActiveUser(uid),
+    );
+  }
+
+  @override
+  Future<void> updateSupersetMemberships({
+    required String uid,
+    required String workoutId,
+    required Map<String, int?> memberships,
+  }) {
+    return _local.updateSupersetMemberships(
+      uid: uid,
+      workoutId: workoutId,
+      memberships: memberships,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }

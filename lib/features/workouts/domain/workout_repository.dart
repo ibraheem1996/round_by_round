@@ -34,6 +34,7 @@ abstract interface class WorkoutRepository {
     required String uid,
     required String workoutId,
     required String workoutExerciseId,
+    String? remainingSupersetMemberId,
   });
 
   Future<WorkoutSessionExercise> replaceExercise({
@@ -41,6 +42,7 @@ abstract interface class WorkoutRepository {
     required String workoutId,
     required String workoutExerciseId,
     required String exerciseId,
+    required int? supersetId,
   });
 
   Future<String?> updatePerformanceNote({
@@ -55,6 +57,12 @@ abstract interface class WorkoutRepository {
     required String workoutId,
     required String workoutExerciseId,
     required List<WorkoutSet> sets,
+  });
+
+  Future<void> updateSupersetMemberships({
+    required String uid,
+    required String workoutId,
+    required Map<String, int?> memberships,
   });
 
   Future<void> reorderExercises({

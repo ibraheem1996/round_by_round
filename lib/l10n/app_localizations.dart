@@ -1029,6 +1029,12 @@ abstract class AppLocalizations {
   /// **'Reorder exercises'**
   String get activeWorkoutReorder;
 
+  /// No description provided for @activeWorkoutExercisePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position {position} in workout'**
+  String activeWorkoutExercisePosition(int position);
+
   /// No description provided for @activeWorkoutDone.
   ///
   /// In en, this message translates to:

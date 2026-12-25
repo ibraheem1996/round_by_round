@@ -2782,6 +2782,17 @@ class $WorkoutSessionExercisesTable extends WorkoutSessionExercises
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _supersetIdMeta = const VerificationMeta(
+    'supersetId',
+  );
+  @override
+  late final GeneratedColumn<int> supersetId = GeneratedColumn<int>(
+    'superset_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     uid,
@@ -2798,6 +2809,7 @@ class $WorkoutSessionExercisesTable extends WorkoutSessionExercises
     note,
     setsJson,
     performanceNote,
+    supersetId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2924,6 +2936,12 @@ class $WorkoutSessionExercisesTable extends WorkoutSessionExercises
         ),
       );
     }
+    if (data.containsKey('superset_id')) {
+      context.handle(
+        _supersetIdMeta,
+        supersetId.isAcceptableOrUnknown(data['superset_id']!, _supersetIdMeta),
+      );
+    }
     return context;
   }
 
@@ -2992,6 +3010,10 @@ class $WorkoutSessionExercisesTable extends WorkoutSessionExercises
         DriftSqlType.string,
         data['${effectivePrefix}performance_note'],
       ),
+      supersetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}superset_id'],
+      ),
     );
   }
 
@@ -3017,6 +3039,7 @@ class StoredWorkoutSessionExercise extends DataClass
   final String? note;
   final String setsJson;
   final String? performanceNote;
+  final int? supersetId;
   const StoredWorkoutSessionExercise({
     required this.uid,
     required this.id,
@@ -3032,6 +3055,7 @@ class StoredWorkoutSessionExercise extends DataClass
     this.note,
     required this.setsJson,
     this.performanceNote,
+    this.supersetId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3058,6 +3082,9 @@ class StoredWorkoutSessionExercise extends DataClass
     if (!nullToAbsent || performanceNote != null) {
       map['performance_note'] = Variable<String>(performanceNote);
     }
+    if (!nullToAbsent || supersetId != null) {
+      map['superset_id'] = Variable<int>(supersetId);
+    }
     return map;
   }
 
@@ -3083,6 +3110,9 @@ class StoredWorkoutSessionExercise extends DataClass
       performanceNote: performanceNote == null && nullToAbsent
           ? const Value.absent()
           : Value(performanceNote),
+      supersetId: supersetId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supersetId),
     );
   }
 
@@ -3106,6 +3136,7 @@ class StoredWorkoutSessionExercise extends DataClass
       note: serializer.fromJson<String?>(json['note']),
       setsJson: serializer.fromJson<String>(json['setsJson']),
       performanceNote: serializer.fromJson<String?>(json['performanceNote']),
+      supersetId: serializer.fromJson<int?>(json['supersetId']),
     );
   }
   @override
@@ -3126,6 +3157,7 @@ class StoredWorkoutSessionExercise extends DataClass
       'note': serializer.toJson<String?>(note),
       'setsJson': serializer.toJson<String>(setsJson),
       'performanceNote': serializer.toJson<String?>(performanceNote),
+      'supersetId': serializer.toJson<int?>(supersetId),
     };
   }
 
@@ -3144,6 +3176,7 @@ class StoredWorkoutSessionExercise extends DataClass
     Value<String?> note = const Value.absent(),
     String? setsJson,
     Value<String?> performanceNote = const Value.absent(),
+    Value<int?> supersetId = const Value.absent(),
   }) => StoredWorkoutSessionExercise(
     uid: uid ?? this.uid,
     id: id ?? this.id,
@@ -3163,6 +3196,7 @@ class StoredWorkoutSessionExercise extends DataClass
     performanceNote: performanceNote.present
         ? performanceNote.value
         : this.performanceNote,
+    supersetId: supersetId.present ? supersetId.value : this.supersetId,
   );
   StoredWorkoutSessionExercise copyWithCompanion(
     WorkoutSessionExercisesCompanion data,
@@ -3192,6 +3226,9 @@ class StoredWorkoutSessionExercise extends DataClass
       performanceNote: data.performanceNote.present
           ? data.performanceNote.value
           : this.performanceNote,
+      supersetId: data.supersetId.present
+          ? data.supersetId.value
+          : this.supersetId,
     );
   }
 
@@ -3211,7 +3248,8 @@ class StoredWorkoutSessionExercise extends DataClass
           ..write('imageRef: $imageRef, ')
           ..write('note: $note, ')
           ..write('setsJson: $setsJson, ')
-          ..write('performanceNote: $performanceNote')
+          ..write('performanceNote: $performanceNote, ')
+          ..write('supersetId: $supersetId')
           ..write(')'))
         .toString();
   }
@@ -3232,6 +3270,7 @@ class StoredWorkoutSessionExercise extends DataClass
     note,
     setsJson,
     performanceNote,
+    supersetId,
   );
   @override
   bool operator ==(Object other) =>
@@ -3250,7 +3289,8 @@ class StoredWorkoutSessionExercise extends DataClass
           other.imageRef == this.imageRef &&
           other.note == this.note &&
           other.setsJson == this.setsJson &&
-          other.performanceNote == this.performanceNote);
+          other.performanceNote == this.performanceNote &&
+          other.supersetId == this.supersetId);
 }
 
 class WorkoutSessionExercisesCompanion
@@ -3269,6 +3309,7 @@ class WorkoutSessionExercisesCompanion
   final Value<String?> note;
   final Value<String> setsJson;
   final Value<String?> performanceNote;
+  final Value<int?> supersetId;
   final Value<int> rowid;
   const WorkoutSessionExercisesCompanion({
     this.uid = const Value.absent(),
@@ -3285,6 +3326,7 @@ class WorkoutSessionExercisesCompanion
     this.note = const Value.absent(),
     this.setsJson = const Value.absent(),
     this.performanceNote = const Value.absent(),
+    this.supersetId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   WorkoutSessionExercisesCompanion.insert({
@@ -3302,6 +3344,7 @@ class WorkoutSessionExercisesCompanion
     this.note = const Value.absent(),
     required String setsJson,
     this.performanceNote = const Value.absent(),
+    this.supersetId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : uid = Value(uid),
        id = Value(id),
@@ -3328,6 +3371,7 @@ class WorkoutSessionExercisesCompanion
     Expression<String>? note,
     Expression<String>? setsJson,
     Expression<String>? performanceNote,
+    Expression<int>? supersetId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3345,6 +3389,7 @@ class WorkoutSessionExercisesCompanion
       if (note != null) 'note': note,
       if (setsJson != null) 'sets_json': setsJson,
       if (performanceNote != null) 'performance_note': performanceNote,
+      if (supersetId != null) 'superset_id': supersetId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3364,6 +3409,7 @@ class WorkoutSessionExercisesCompanion
     Value<String?>? note,
     Value<String>? setsJson,
     Value<String?>? performanceNote,
+    Value<int?>? supersetId,
     Value<int>? rowid,
   }) {
     return WorkoutSessionExercisesCompanion(
@@ -3381,6 +3427,7 @@ class WorkoutSessionExercisesCompanion
       note: note ?? this.note,
       setsJson: setsJson ?? this.setsJson,
       performanceNote: performanceNote ?? this.performanceNote,
+      supersetId: supersetId ?? this.supersetId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3430,6 +3477,9 @@ class WorkoutSessionExercisesCompanion
     if (performanceNote.present) {
       map['performance_note'] = Variable<String>(performanceNote.value);
     }
+    if (supersetId.present) {
+      map['superset_id'] = Variable<int>(supersetId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3453,6 +3503,7 @@ class WorkoutSessionExercisesCompanion
           ..write('note: $note, ')
           ..write('setsJson: $setsJson, ')
           ..write('performanceNote: $performanceNote, ')
+          ..write('supersetId: $supersetId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5008,6 +5059,7 @@ typedef $$WorkoutSessionExercisesTableCreateCompanionBuilder =
       Value<String?> note,
       required String setsJson,
       Value<String?> performanceNote,
+      Value<int?> supersetId,
       Value<int> rowid,
     });
 typedef $$WorkoutSessionExercisesTableUpdateCompanionBuilder =
@@ -5026,6 +5078,7 @@ typedef $$WorkoutSessionExercisesTableUpdateCompanionBuilder =
       Value<String?> note,
       Value<String> setsJson,
       Value<String?> performanceNote,
+      Value<int?> supersetId,
       Value<int> rowid,
     });
 
@@ -5105,6 +5158,11 @@ class $$WorkoutSessionExercisesTableFilterComposer
 
   ColumnFilters<String> get performanceNote => $composableBuilder(
     column: $table.performanceNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get supersetId => $composableBuilder(
+    column: $table.supersetId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5187,6 +5245,11 @@ class $$WorkoutSessionExercisesTableOrderingComposer
     column: $table.performanceNote,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get supersetId => $composableBuilder(
+    column: $table.supersetId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$WorkoutSessionExercisesTableAnnotationComposer
@@ -5247,6 +5310,11 @@ class $$WorkoutSessionExercisesTableAnnotationComposer
 
   GeneratedColumn<String> get performanceNote => $composableBuilder(
     column: $table.performanceNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get supersetId => $composableBuilder(
+    column: $table.supersetId,
     builder: (column) => column,
   );
 }
@@ -5311,6 +5379,7 @@ class $$WorkoutSessionExercisesTableTableManager
                 Value<String?> note = const Value.absent(),
                 Value<String> setsJson = const Value.absent(),
                 Value<String?> performanceNote = const Value.absent(),
+                Value<int?> supersetId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkoutSessionExercisesCompanion(
                 uid: uid,
@@ -5327,6 +5396,7 @@ class $$WorkoutSessionExercisesTableTableManager
                 note: note,
                 setsJson: setsJson,
                 performanceNote: performanceNote,
+                supersetId: supersetId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5345,6 +5415,7 @@ class $$WorkoutSessionExercisesTableTableManager
                 Value<String?> note = const Value.absent(),
                 required String setsJson,
                 Value<String?> performanceNote = const Value.absent(),
+                Value<int?> supersetId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkoutSessionExercisesCompanion.insert(
                 uid: uid,
@@ -5361,6 +5432,7 @@ class $$WorkoutSessionExercisesTableTableManager
                 note: note,
                 setsJson: setsJson,
                 performanceNote: performanceNote,
+                supersetId: supersetId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

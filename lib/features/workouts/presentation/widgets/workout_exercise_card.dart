@@ -7,6 +7,7 @@ import '../../../../shared/design_system/app_spacing.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../../shared/design_system/app_text_scale_value.dart';
 import '../../../../shared/widgets/app_exercise_thumbnail.dart';
+import '../../../../shared/widgets/app_superset_badge.dart';
 import '../../../../shared/widgets/app_swipe_action_row.dart';
 import '../../../exercises/domain/exercise_definition.dart';
 import '../../domain/workout_drop.dart';
@@ -14,7 +15,7 @@ import '../../domain/workout_session_exercise.dart';
 import '../../domain/workout_set.dart';
 import 'workout_sets_section.dart';
 
-enum _ExerciseAction { replace, remove, reorder, note }
+enum _ExerciseAction { replace, remove, reorder, note, superset }
 
 class WorkoutExerciseCard extends StatelessWidget {
   const WorkoutExerciseCard({
@@ -35,10 +36,14 @@ class WorkoutExerciseCard extends StatelessWidget {
     required this.onEditDropValue,
     required this.onToggleDropCompletion,
     required this.onRemoveDrop,
+    this.supersetColor,
+    this.onSupersetAction,
     super.key,
   });
 
   final WorkoutSessionExercise exercise;
+  final Color? supersetColor;
+  final VoidCallback? onSupersetAction;
   final bool isCollapsed;
   final bool canEdit;
   final VoidCallback onToggle;
@@ -74,6 +79,8 @@ class WorkoutExerciseCard extends StatelessWidget {
         onReorder?.call();
       case _ExerciseAction.note:
         onEditNote();
+      case _ExerciseAction.superset:
+        onSupersetAction?.call();
     }
   }
 
@@ -88,12 +95,20 @@ class WorkoutExerciseCard extends StatelessWidget {
         constraints.maxWidth < 320 ||
         AppTextScaleValue.isLargeOrHigher(context);
 
-    final name = InkWell(
-      onLongPress: canEdit ? onReorder : null,
-      child: Text(
-        exercise.displayName(Localizations.localeOf(context).languageCode),
-        style: theme.textTheme.titleSmall,
-      ),
+    final supersetColor = this.supersetColor;
+    final name = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.compactItemGap,
+      children: [
+        InkWell(
+          onLongPress: canEdit ? onReorder : null,
+          child: Text(
+            exercise.displayName(Localizations.localeOf(context).languageCode),
+            style: theme.textTheme.titleSmall,
+          ),
+        ),
+        if (supersetColor != null) AppSupersetBadge(color: supersetColor),
+      ],
     );
 
     final thumbnail = useStackedHeader
@@ -177,6 +192,15 @@ class WorkoutExerciseCard extends StatelessWidget {
           PopupMenuItem(
             value: _ExerciseAction.reorder,
             child: Text(strings.activeWorkoutReorder),
+          ),
+        if (onSupersetAction != null)
+          PopupMenuItem(
+            value: _ExerciseAction.superset,
+            child: Text(
+              exercise.supersetId == null
+                  ? strings.routineAddToSuperset
+                  : strings.routineRemoveFromSuperset,
+            ),
           ),
         PopupMenuItem(
           value: _ExerciseAction.note,

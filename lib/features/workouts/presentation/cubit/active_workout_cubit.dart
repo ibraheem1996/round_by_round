@@ -187,10 +187,15 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     return _writeExercises(
       workoutId: workoutId,
       update: ({required current, required session}) async {
+        final memberships = session.membershipsForRemovingFromSuperset(
+          workoutExerciseId: workoutExerciseId,
+        );
+        memberships.remove(workoutExerciseId);
         await _repository.removeExercise(
           uid: uid,
           workoutId: workoutId,
           workoutExerciseId: workoutExerciseId,
+          remainingSupersetMemberId: memberships.keys.singleOrNull,
         );
         final remaining = session.exercises
             .where((exercise) => exercise.id != workoutExerciseId)
@@ -198,7 +203,9 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         final collapsed = {...current.collapsedExerciseIds}
           ..remove(workoutExerciseId);
         return current.copyWith(
-          session: session.copyWith(exercises: remaining),
+          session: session
+              .copyWith(exercises: remaining)
+              .withSupersetMemberships(memberships: memberships),
           collapsedExerciseIds: collapsed,
         );
       },
@@ -213,11 +220,15 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     return _writeExercises(
       workoutId: workoutId,
       update: ({required current, required session}) async {
+        final exercise = session.exercises.firstWhere(
+          (exercise) => exercise.id == workoutExerciseId,
+        );
         final replacement = await _repository.replaceExercise(
           uid: uid,
           workoutId: workoutId,
           workoutExerciseId: workoutExerciseId,
           exerciseId: exerciseId,
+          supersetId: exercise.supersetId,
         );
         final exercises = [
           for (final exercise in session.exercises)
@@ -476,6 +487,55 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         exercises[index] = updatedExercise;
         return current.copyWith(
           session: session.copyWith(exercises: exercises),
+        );
+      },
+    );
+  }
+
+  Future<bool> addToSuperset({
+    required String workoutId,
+    required String workoutExerciseId,
+    required String targetWorkoutExerciseId,
+  }) {
+    return _saveSupersetMemberships(
+      workoutId: workoutId,
+      calculateMemberships: (session) => session.membershipsForAddingToSuperset(
+        workoutExerciseId: workoutExerciseId,
+        targetWorkoutExerciseId: targetWorkoutExerciseId,
+      ),
+    );
+  }
+
+  Future<bool> removeFromSuperset({
+    required String workoutId,
+    required String workoutExerciseId,
+  }) {
+    return _saveSupersetMemberships(
+      workoutId: workoutId,
+      calculateMemberships: (session) =>
+          session.membershipsForRemovingFromSuperset(
+            workoutExerciseId: workoutExerciseId,
+          ),
+    );
+  }
+
+  Future<bool> _saveSupersetMemberships({
+    required String workoutId,
+    required Map<String, int?> Function(WorkoutSession) calculateMemberships,
+  }) {
+    return _writeExercises(
+      workoutId: workoutId,
+      update: ({required current, required session}) async {
+        final memberships = calculateMemberships(session);
+        if (memberships.isEmpty) return current;
+
+        await _repository.updateSupersetMemberships(
+          uid: uid,
+          workoutId: workoutId,
+          memberships: memberships,
+        );
+        return current.copyWith(
+          session: session.withSupersetMemberships(memberships: memberships),
         );
       },
     );

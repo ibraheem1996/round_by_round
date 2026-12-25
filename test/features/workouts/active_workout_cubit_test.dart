@@ -12,6 +12,148 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
+    'links repeated occurrences and cleans up only the affected superset',
+    () async {
+      final catalog = AssetExerciseCatalogRepository();
+      final definitions = await catalog.loadAll();
+      final strength = definitions.firstWhere(
+        (definition) =>
+            definition.trackingType == ExerciseTrackingType.repsOnly,
+      );
+      final cardio = definitions.firstWhere(
+        (definition) => definition.group.activity == ExerciseActivity.cardio,
+      );
+      final repository = TestWorkoutRepository(catalog: catalog);
+      final cubit = ActiveWorkoutCubit(repository, 'a');
+      addTearDown(cubit.close);
+      await cubit.restore();
+      await cubit.start(
+        name: 'Workout',
+        startedAt: DateTime(2026),
+        bodyWeightKg: 72.5,
+      );
+
+      WorkoutReady ready() => cubit.state as WorkoutReady;
+      final workoutId = ready().session!.id;
+      await cubit.addExercises(
+        workoutId: workoutId,
+        exerciseIds: [
+          strength.exerciseId,
+          strength.exerciseId,
+          cardio.exerciseId,
+          strength.exerciseId,
+          strength.exerciseId,
+        ],
+      );
+      final [first, repeated, cardioOccurrence, other, otherPartner] =
+          ready().session!.exercises;
+      final setId = first.sets.single.id;
+      await cubit.editSetValue(
+        workoutId: workoutId,
+        workoutExerciseId: first.id,
+        setId: setId,
+        field: PlannedSetField.reps,
+        value: 8,
+      );
+      await cubit.toggleSetCompletion(
+        workoutId: workoutId,
+        workoutExerciseId: first.id,
+        setId: setId,
+      );
+      await cubit.updatePerformanceNote(
+        workoutId: workoutId,
+        workoutExerciseId: first.id,
+        note: 'Keep performance',
+      );
+      cubit.toggleCollapsed(workoutId: workoutId, workoutExerciseId: first.id);
+      final beforeLinking = ready();
+
+      Future<bool> link({required String sourceId, required String targetId}) {
+        return cubit.addToSuperset(
+          workoutId: workoutId,
+          workoutExerciseId: sourceId,
+          targetWorkoutExerciseId: targetId,
+        );
+      }
+
+      Future<bool> unlink({required String exerciseId}) {
+        return cubit.removeFromSuperset(
+          workoutId: workoutId,
+          workoutExerciseId: exerciseId,
+        );
+      }
+
+      Iterable<int?> memberships() {
+        return ready().session!.exercises.map(
+          (exercise) => exercise.supersetId,
+        );
+      }
+
+      await link(sourceId: first.id, targetId: first.id);
+      await link(sourceId: first.id, targetId: 'missing');
+      await link(sourceId: 'missing', targetId: first.id);
+      await unlink(exerciseId: first.id);
+      expect(repository.supersetWrites, 0);
+
+      expect(await link(sourceId: first.id, targetId: repeated.id), isTrue);
+      expect(repository.supersetWrites, 1);
+      await link(sourceId: other.id, targetId: otherPartner.id);
+      await link(sourceId: cardioOccurrence.id, targetId: repeated.id);
+      expect(memberships(), [1, 1, 1, 2, 2]);
+      await link(sourceId: first.id, targetId: other.id);
+      expect(repository.supersetWrites, 3);
+
+      await unlink(exerciseId: cardioOccurrence.id);
+      expect(memberships(), [1, 1, null, 2, 2]);
+      final beforeFailure = ready();
+      repository.failExerciseWrite = true;
+      expect(await unlink(exerciseId: repeated.id), isFalse);
+      expect(ready(), beforeFailure);
+      expect(repository.sessions['a'], beforeFailure.session);
+      repository.failExerciseWrite = false;
+
+      await unlink(exerciseId: repeated.id);
+      expect(memberships(), [null, null, null, 2, 2]);
+      expect(ready().session!.completedSetCount, 1);
+      expect(
+        ready().session!.timerStartedAt,
+        beforeLinking.session!.timerStartedAt,
+      );
+      expect(ready().collapsedExerciseIds, beforeLinking.collapsedExerciseIds);
+      expect(
+        ready().session!.exercises.first,
+        beforeLinking.session!.exercises.first,
+      );
+      await link(sourceId: first.id, targetId: cardioOccurrence.id);
+      expect(memberships(), [1, null, 1, 2, 2]);
+
+      expect(
+        await cubit.replaceExercise(
+          workoutId: workoutId,
+          workoutExerciseId: first.id,
+          exerciseId: cardio.exerciseId,
+        ),
+        isTrue,
+      );
+      final replacement = ready().session!.exercises.first;
+      expect(replacement.id, first.id);
+      expect(replacement.activity, ExerciseActivity.cardio);
+      expect(replacement.supersetId, 1);
+      expect(replacement.performanceNote, isNull);
+      expect(replacement.sets.single.isCompleted, isFalse);
+      expect(ready().collapsedExerciseIds, contains(first.id));
+
+      await cubit.removeExercise(
+        workoutId: workoutId,
+        workoutExerciseId: first.id,
+      );
+      expect(memberships(), [null, null, 2, 2]);
+      expect(ready().collapsedExerciseIds, isEmpty);
+      expect(repository.sessions['a'], ready().session);
+    },
+  );
+
+  test(
     'records changed fields once, respects barriers and derives progress',
     () async {
       final catalog = AssetExerciseCatalogRepository();

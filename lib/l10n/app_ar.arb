@@ -156,6 +156,7 @@
   "activeWorkoutReplaceExercise": "استبدال التمرين",
   "activeWorkoutRemoveExercise": "حذف التمرين",
   "activeWorkoutReorder": "إعادة ترتيب التمارين",
+  "activeWorkoutExercisePosition": "الموضع {position} في الحصة",
   "activeWorkoutDone": "تم",
   "activeWorkoutPerformanceNote": "ملاحظة الأداء",
   "activeWorkoutRemoveNote": "حذف الملاحظة",

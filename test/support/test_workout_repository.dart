@@ -17,6 +17,7 @@ class TestWorkoutRepository implements WorkoutRepository {
   bool failRename = false;
   bool failExerciseWrite = false;
   int reorderCalls = 0;
+  int supersetWrites = 0;
   int noteCalls = 0;
   int _nextWorkoutExerciseId = 0;
 
@@ -101,13 +102,18 @@ class TestWorkoutRepository implements WorkoutRepository {
     required String uid,
     required String workoutId,
     required String workoutExerciseId,
+    String? remainingSupersetMemberId,
   }) async {
     if (failExerciseWrite) throw StateError('Exercise write failed');
     final session = sessions[uid]!;
     sessions[uid] = session.copyWith(
-      exercises: session.exercises
-          .where((exercise) => exercise.id != workoutExerciseId)
-          .toList(),
+      exercises: [
+        for (final exercise in session.exercises)
+          if (exercise.id != workoutExerciseId)
+            exercise.id == remainingSupersetMemberId
+                ? exercise.copyWith(supersetId: null)
+                : exercise,
+      ],
     );
   }
 
@@ -117,6 +123,7 @@ class TestWorkoutRepository implements WorkoutRepository {
     required String workoutId,
     required String workoutExerciseId,
     required String exerciseId,
+    required int? supersetId,
   }) async {
     if (failExerciseWrite) throw StateError('Exercise write failed');
     final catalog = await _catalog.loadAll();
@@ -127,6 +134,7 @@ class TestWorkoutRepository implements WorkoutRepository {
       definition: definition,
       workoutExerciseId: workoutExerciseId,
       sets: [WorkoutSet.create()],
+      supersetId: supersetId,
     );
     final session = sessions[uid]!;
     sessions[uid] = session.copyWith(
@@ -189,6 +197,18 @@ class TestWorkoutRepository implements WorkoutRepository {
             exercise,
       ],
     );
+  }
+
+  @override
+  Future<void> updateSupersetMemberships({
+    required String uid,
+    required String workoutId,
+    required Map<String, int?> memberships,
+  }) async {
+    supersetWrites++;
+    if (failExerciseWrite) throw StateError('Exercise write failed');
+    final session = sessions[uid]!;
+    sessions[uid] = session.withSupersetMemberships(memberships: memberships);
   }
 
   @override

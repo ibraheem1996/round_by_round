@@ -250,6 +250,42 @@ void main() {
       workoutExerciseId: added.first.id,
       note: 'Separate',
     );
+    final beforeLinking = await repository.findActive('a');
+    await expectLater(
+      repository.updateSupersetMemberships(
+        uid: 'a',
+        workoutId: workoutId,
+        memberships: {repeated.id: 1, 'missing': 1},
+      ),
+      throwsStateError,
+    );
+    expect(await repository.findActive('a'), beforeLinking);
+    await expectLater(
+      repository.updateSupersetMemberships(
+        uid: 'a',
+        workoutId: 'another-workout',
+        memberships: {repeated.id: 1},
+      ),
+      throwsStateError,
+    );
+    await expectLater(
+      repository.updateSupersetMemberships(
+        uid: 'b',
+        workoutId: workoutId,
+        memberships: {repeated.id: 1},
+      ),
+      throwsStateError,
+    );
+    expect(await repository.findActive('a'), beforeLinking);
+    final memberships = beforeLinking!.membershipsForAddingToSuperset(
+      workoutExerciseId: repeated.id,
+      targetWorkoutExerciseId: added.first.id,
+    );
+    await repository.updateSupersetMemberships(
+      uid: 'a',
+      workoutId: workoutId,
+      memberships: memberships,
+    );
     await repository.reorderExercises(
       uid: 'a',
       workoutId: workoutId,
@@ -268,8 +304,9 @@ void main() {
       workoutId: workoutId,
       workoutExerciseId: repeated.id,
       exerciseId: definition.exerciseId,
+      supersetId: memberships[repeated.id],
     );
-    expect(replaced, repeated.copyWith(sets: replaced.sets));
+    expect(replaced, repeated.copyWith(sets: replaced.sets, supersetId: 1));
     expect(replaced.sets.single.id, isNot(repeated.sets.single.id));
     expect(replaced.sets.single, WorkoutSet(id: replaced.sets.single.id));
     expect(added.first.sets.single.id, isNot(added.last.sets.single.id));
@@ -363,7 +400,11 @@ void main() {
     );
     final expected = [
       replaced.copyWith(sets: recordedSets),
-      added.first.copyWith(performanceNote: 'Separate', sets: []),
+      added.first.copyWith(
+        performanceNote: 'Separate',
+        sets: [],
+        supersetId: 1,
+      ),
       newCustom,
     ];
     expect((await repository.findActive('a'))!.exercises, expected);
@@ -404,6 +445,27 @@ void main() {
     expect((await repository.findActive('a'))!.exercises, [
       expected.first.copyWith(sets: [recordedSets.last]),
       ...expected.skip(1),
+    ]);
+    final beforeDeletion = await repository.findActive('a');
+    await expectLater(
+      repository.removeExercise(
+        uid: 'a',
+        workoutId: workoutId,
+        workoutExerciseId: repeated.id,
+        remainingSupersetMemberId: 'missing',
+      ),
+      throwsStateError,
+    );
+    expect(await repository.findActive('a'), beforeDeletion);
+    await repository.removeExercise(
+      uid: 'a',
+      workoutId: workoutId,
+      workoutExerciseId: repeated.id,
+      remainingSupersetMemberId: added.first.id,
+    );
+    expect((await repository.findActive('a'))!.exercises, [
+      expected[1].copyWith(supersetId: null),
+      newCustom,
     ]);
     auth.userId = 'b';
     final other = await repository.start(

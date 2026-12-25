@@ -21,6 +21,7 @@ import 'package:round_by_round/features/workouts/presentation/active_workout_pag
 import 'package:round_by_round/features/workouts/presentation/widgets/mini_workout_bar.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/workout_content.dart';
 import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
+import 'package:round_by_round/shared/widgets/app_superset_badge.dart';
 import 'package:round_by_round/shared/widgets/app_reorderable_sliver_list.dart';
 import 'package:round_by_round/shared/design_system/app_radius.dart';
 
@@ -223,6 +224,43 @@ void main() {
       expect(exercises.first.id, isNot(exercises.last.id));
       final firstCard = find.byKey(ValueKey(exercises.first.id));
       final secondCard = find.byKey(ValueKey(exercises.last.id));
+      Finder menuFor(Finder card) {
+        return find.descendant(
+          of: card,
+          matching: find.byIcon(Icons.more_vert),
+        );
+      }
+
+      Finder badgeFor(Finder card) {
+        return find.descendant(
+          of: card,
+          matching: find.byType(AppSupersetBadge),
+        );
+      }
+
+      await tap(menuFor(firstCard));
+      expect(find.text('Remove from Superset'), findsNothing);
+      await tap(find.text('Add to Superset'));
+      expect(find.text('Position 1 in workout'), findsNothing);
+      expect(find.text('Position 2 in workout'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(workouts.supersetWrites, 0);
+
+      await tap(menuFor(firstCard));
+      await tap(find.text('Add to Superset'));
+      await tap(find.text('Position 2 in workout'));
+      expect(workouts.supersetWrites, 1);
+      expect(badgeFor(firstCard), findsOneWidget);
+
+      final workoutScroll = find
+          .descendant(
+            of: find.byType(WorkoutContent),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      tester.state<ScrollableState>(workoutScroll).position.jumpTo(0);
+      await tester.pumpAndSettle();
       final name = find.byType(TextField).first;
       await tester.ensureVisible(name);
       await tester.enterText(name, 'Workout test');
@@ -247,12 +285,6 @@ void main() {
       );
       expect(workouts.setWrites, 2);
       expect(workouts.sessions['account-a']!.name, 'Workout test');
-      final workoutScroll = find
-          .descendant(
-            of: find.byType(WorkoutContent),
-            matching: find.byType(Scrollable),
-          )
-          .first;
       tester.state<ScrollableState>(workoutScroll).position.jumpTo(0);
       await tester.pumpAndSettle();
       await tap(
@@ -261,6 +293,7 @@ void main() {
           matching: find.byTooltip('Collapse exercise'),
         ),
       );
+      expect(badgeFor(firstCard), findsOneWidget);
       await tap(
         find.descendant(of: secondCard, matching: find.text('Add note')),
       );
@@ -344,6 +377,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AppReorderableSliverList), findsOneWidget);
       expect(workouts.reorderCalls, 0);
+      expect(badgeFor(firstCard), findsOneWidget);
+      expect(badgeFor(secondCard), findsOneWidget);
+      expect(
+        tester.widget<AppSupersetBadge>(badgeFor(firstCard)).color,
+        tester.widget<AppSupersetBadge>(badgeFor(secondCard)).color,
+      );
       final secondHandle = find.descendant(
         of: secondCard,
         matching: find.byIcon(Icons.drag_handle),
@@ -417,6 +456,28 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
+      tester.view.physicalSize = const Size(320, 680);
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      await tester.pumpAndSettle();
+      Future<void> openScaledExerciseMenu() async {
+        final menu = menuFor(secondCard);
+        await Scrollable.ensureVisible(tester.element(menu), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+      }
+
+      await openScaledExerciseMenu();
+      expect(find.text('إضافة إلى Superset'), findsNothing);
+      await tap(find.text('إزالة من Superset'));
+      expect(workouts.supersetWrites, 2);
+      expect(badgeFor(secondCard), findsNothing);
+      await openScaledExerciseMenu();
+      await tap(find.text('إضافة إلى Superset'));
+      await tap(find.textContaining('في الحصة'));
+      expect(workouts.supersetWrites, 3);
+      expect(badgeFor(secondCard), findsOneWidget);
+      expect(tester.takeException(), isNull);
       expect(workouts.reads, 1);
     },
   );
@@ -476,6 +537,7 @@ void main() {
       await tester.ensureVisible(menu);
       await tester.tap(menu);
       await tester.pumpAndSettle();
+      expect(find.text('Add to Superset'), findsNothing);
       await tester.tap(find.text(action));
       await tester.pumpAndSettle();
       expect(find.text(warning), findsOneWidget);

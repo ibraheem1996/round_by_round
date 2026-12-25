@@ -28,6 +28,7 @@ class WorkoutSessionExercises extends Table {
   TextColumn get note => text().nullable()();
   TextColumn get setsJson => text()();
   TextColumn get performanceNote => text().nullable()();
+  IntColumn get supersetId => integer().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {uid, id};

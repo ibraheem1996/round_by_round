@@ -213,6 +213,12 @@
   "activeWorkoutReplaceExercise": "Replace exercise",
   "activeWorkoutRemoveExercise": "Remove exercise",
   "activeWorkoutReorder": "Reorder exercises",
+  "activeWorkoutExercisePosition": "Position {position} in workout",
+  "@activeWorkoutExercisePosition": {
+    "placeholders": {
+      "position": {"type": "int", "format": "decimalPattern"}
+    }
+  },
   "activeWorkoutDone": "Done",
   "activeWorkoutPerformanceNote": "Performance note",
   "activeWorkoutRemoveNote": "Remove note",

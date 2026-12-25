@@ -198,6 +198,7 @@ class WorkoutLocalDataSource {
     required String uid,
     required String workoutId,
     required String workoutExerciseId,
+    String? remainingSupersetMemberId,
     required void Function() requireActiveUser,
   }) {
     return _database.transaction(() async {
@@ -221,6 +222,14 @@ class WorkoutLocalDataSource {
         ],
         updates: {_database.workoutSessionExercises},
       );
+      if (remainingSupersetMemberId != null) {
+        await _writeSupersetMembership(
+          uid: uid,
+          workoutId: workoutId,
+          workoutExerciseId: remainingSupersetMemberId,
+          supersetId: null,
+        );
+      }
       requireActiveUser();
     });
   }
@@ -308,6 +317,46 @@ class WorkoutLocalDataSource {
       if (updated != 1) throw StateError('Workout exercise changed');
       requireActiveUser();
     });
+  }
+
+  Future<void> updateSupersetMemberships({
+    required String uid,
+    required String workoutId,
+    required Map<String, int?> memberships,
+    required void Function() requireActiveUser,
+  }) {
+    return _database.transaction(() async {
+      requireActiveUser();
+      await _requireActiveWorkout(uid: uid, workoutId: workoutId);
+      for (final membership in memberships.entries) {
+        await _writeSupersetMembership(
+          uid: uid,
+          workoutId: workoutId,
+          workoutExerciseId: membership.key,
+          supersetId: membership.value,
+        );
+      }
+      requireActiveUser();
+    });
+  }
+
+  Future<void> _writeSupersetMembership({
+    required String uid,
+    required String workoutId,
+    required String workoutExerciseId,
+    required int? supersetId,
+  }) async {
+    final update = _database.update(_database.workoutSessionExercises)
+      ..where(
+        (table) =>
+            table.uid.equals(uid) &
+            table.workoutId.equals(workoutId) &
+            table.id.equals(workoutExerciseId),
+      );
+    final updated = await update.write(
+      WorkoutSessionExercisesCompanion(supersetId: Value(supersetId)),
+    );
+    if (updated != 1) throw StateError('Workout exercise changed');
   }
 
   Future<void> reorderExercises({

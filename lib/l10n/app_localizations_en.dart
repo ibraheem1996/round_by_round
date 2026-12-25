@@ -541,6 +541,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeWorkoutReorder => 'Reorder exercises';
 
   @override
+  String activeWorkoutExercisePosition(int position) {
+    final intl.NumberFormat positionNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String positionString = positionNumberFormat.format(position);
+
+    return 'Position $positionString in workout';
+  }
+
+  @override
   String get activeWorkoutDone => 'Done';
 
   @override

@@ -13,6 +13,7 @@ abstract final class WorkoutSessionExerciseMapper {
     required ExerciseDefinition definition,
     required String workoutExerciseId,
     required List<WorkoutSet> sets,
+    int? supersetId,
   }) {
     return WorkoutSessionExercise(
       id: workoutExerciseId,
@@ -24,6 +25,7 @@ abstract final class WorkoutSessionExerciseMapper {
       primaryMuscle: definition.primaryMuscle,
       imageRef: definition.imageRef,
       note: definition.note,
+      supersetId: supersetId,
       sets: sets,
     );
   }
@@ -44,6 +46,7 @@ abstract final class WorkoutSessionExerciseMapper {
       imageRef: storedExercise.imageRef,
       note: storedExercise.note,
       performanceNote: storedExercise.performanceNote,
+      supersetId: storedExercise.supersetId,
       sets: _decodeSets(storedExercise.setsJson),
     );
   }
@@ -127,6 +130,7 @@ abstract final class WorkoutSessionExerciseMapper {
       imageRef: Value(exercise.imageRef),
       note: Value(exercise.note),
       performanceNote: Value(exercise.performanceNote),
+      supersetId: Value(exercise.supersetId),
       setsJson: Value(encodeSets(exercise.sets)),
     );
   }

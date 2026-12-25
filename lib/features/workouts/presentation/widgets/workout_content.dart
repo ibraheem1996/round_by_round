@@ -9,6 +9,7 @@ import '../../../../shared/design_system/app_text_scale_value.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_exercise_thumbnail.dart';
 import '../../../../shared/widgets/app_reorderable_sliver_list.dart';
+import '../../../../shared/widgets/app_superset_badge.dart';
 import '../../../exercises/domain/exercise_definition.dart';
 import '../../../exercises/set_field_formatting.dart';
 import '../../domain/workout_drop.dart';
@@ -22,6 +23,7 @@ import '../discard_workout.dart';
 import 'workout_exercise_card.dart';
 import 'workout_name_field.dart';
 import 'workout_performance_note_sheet.dart';
+import 'workout_superset_target_sheet.dart';
 
 class WorkoutContent extends StatefulWidget {
   const WorkoutContent({
@@ -312,7 +314,52 @@ class _WorkoutContentState extends State<WorkoutContent> {
     }
   }
 
-  Future<void> _saveDropChange(
+  Future<bool> _editSuperset({
+    required ActiveWorkoutCubit cubit,
+    required String workoutId,
+    required WorkoutSessionExercise exercise,
+    required Map<int, Color> supersetColors,
+  }) async {
+    if (exercise.supersetId != null) {
+      return cubit.removeFromSuperset(
+        workoutId: workoutId,
+        workoutExerciseId: exercise.id,
+      );
+    }
+
+    final targetId = await showWorkoutSupersetTarget(
+      context: context,
+      exercises: widget.ready.session!.exercises,
+      sourceWorkoutExerciseId: exercise.id,
+      supersetColors: supersetColors,
+    );
+    if (targetId == null ||
+        !_isCurrentWorkout(cubit: cubit, workoutId: workoutId)) {
+      return true;
+    }
+
+    return cubit.addToSuperset(
+      workoutId: workoutId,
+      workoutExerciseId: exercise.id,
+      targetWorkoutExerciseId: targetId,
+    );
+  }
+
+  bool _isCurrentWorkout({
+    required ActiveWorkoutCubit cubit,
+    required String workoutId,
+  }) {
+    if (!mounted ||
+        cubit.isClosed ||
+        !identical(context.read<ActiveWorkoutCubit>(), cubit)) {
+      return false;
+    }
+
+    final ready = cubit.state;
+    return ready is WorkoutReady && ready.session?.id == workoutId;
+  }
+
+  Future<void> _saveExerciseEdit(
     Future<bool> Function({
       required ActiveWorkoutCubit cubit,
       required String workoutId,
@@ -325,9 +372,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
     setState(() => _isOpeningEditor = true);
     try {
       if (!await _unfocusName() ||
-          !mounted ||
-          cubit.isClosed ||
-          widget.ready.session?.id != workoutId) {
+          !_isCurrentWorkout(cubit: cubit, workoutId: workoutId)) {
         return;
       }
       final saved = await save(cubit: cubit, workoutId: workoutId);
@@ -426,6 +471,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
   Widget _buildReorderList({
     required List<WorkoutSessionExercise> exercises,
     required String handleLabel,
+    required Map<int, Color> supersetColors,
   }) {
     return AppReorderableSliverList(
       itemCount: exercises.length,
@@ -437,6 +483,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
           key: ValueKey(exercise.id),
           exercise: exercise,
           handle: handle,
+          supersetColor: supersetColors[exercise.supersetId],
         );
       },
     );
@@ -447,6 +494,14 @@ class _WorkoutContentState extends State<WorkoutContent> {
     final strings = AppLocalizations.of(context)!;
     final session = widget.ready.session!;
     final draft = _reorderDraft;
+    final supersetIds = session.exercises.map(
+      (exercise) => exercise.supersetId,
+    );
+    final supersetColors = AppSupersetBadge.colorsFor(
+      supersetIds: supersetIds.nonNulls,
+      brightness: Theme.of(context).brightness,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -474,6 +529,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
                 _buildReorderList(
                   exercises: draft,
                   handleLabel: strings.activeWorkoutReorder,
+                  supersetColors: supersetColors,
                 )
               else ...[
                 SliverToBoxAdapter(
@@ -494,6 +550,9 @@ class _WorkoutContentState extends State<WorkoutContent> {
                   itemCount: session.exercises.length,
                   itemBuilder: (context, index) {
                     final exercise = session.exercises[index];
+                    final canChangeSuperset =
+                        exercise.supersetId != null ||
+                        session.exercises.length > 1;
                     return WorkoutExerciseCard(
                       key: ValueKey(exercise.id),
                       exercise: exercise,
@@ -511,6 +570,18 @@ class _WorkoutContentState extends State<WorkoutContent> {
                       onRemove: () => _removeExercise(exercise.id),
                       onReorder: session.exercises.length > 1
                           ? _enterReordering
+                          : null,
+                      supersetColor: supersetColors[exercise.supersetId],
+                      onSupersetAction: canChangeSuperset
+                          ? () => _saveExerciseEdit(
+                              ({required cubit, required workoutId}) =>
+                                  _editSuperset(
+                                    cubit: cubit,
+                                    workoutId: workoutId,
+                                    exercise: exercise,
+                                    supersetColors: supersetColors,
+                                  ),
+                            )
                           : null,
                       onEditNote: () => _editNote(exercise),
                       onRemoveNote: () =>
@@ -530,7 +601,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
                         workoutExerciseId: exercise.id,
                         setId: setId,
                       ),
-                      onAddDrop: (setId) => _saveDropChange(
+                      onAddDrop: (setId) => _saveExerciseEdit(
                         ({required cubit, required workoutId}) => cubit.addDrop(
                           workoutId: workoutId,
                           workoutExerciseId: exercise.id,
@@ -547,7 +618,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
                               ),
                       onToggleDropCompletion:
                           ({required setId, required dropId}) =>
-                              _saveDropChange(
+                              _saveExerciseEdit(
                                 ({required cubit, required workoutId}) =>
                                     cubit.toggleDropCompletion(
                                       workoutId: workoutId,
@@ -557,7 +628,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
                                     ),
                               ),
                       onRemoveDrop: ({required setId, required dropId}) =>
-                          _saveDropChange(
+                          _saveExerciseEdit(
                             ({required cubit, required workoutId}) =>
                                 cubit.removeDrop(
                                   workoutId: workoutId,
@@ -612,17 +683,27 @@ class _WorkoutReorderCard extends StatelessWidget {
   const _WorkoutReorderCard({
     required this.exercise,
     required this.handle,
+    required this.supersetColor,
     super.key,
   });
 
   final WorkoutSessionExercise exercise;
   final Widget handle;
+  final Color? supersetColor;
 
   @override
   Widget build(BuildContext context) {
-    final name = Text(
-      exercise.displayName(Localizations.localeOf(context).languageCode),
-      style: context.appTypography.catalogCardTitle,
+    final supersetColor = this.supersetColor;
+    final name = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.compactItemGap,
+      children: [
+        Text(
+          exercise.displayName(Localizations.localeOf(context).languageCode),
+          style: context.appTypography.catalogCardTitle,
+        ),
+        if (supersetColor != null) AppSupersetBadge(color: supersetColor),
+      ],
     );
     return Card(
       child: Padding(

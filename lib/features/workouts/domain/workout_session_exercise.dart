@@ -21,6 +21,7 @@ abstract class WorkoutSessionExercise with _$WorkoutSessionExercise {
     String? imageRef,
     String? note,
     String? performanceNote,
+    int? supersetId,
     @Default([]) List<WorkoutSet> sets,
   }) = _WorkoutSessionExercise;
 
