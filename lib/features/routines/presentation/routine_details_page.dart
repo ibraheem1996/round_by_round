@@ -23,6 +23,7 @@ class RoutineDetailsPage extends StatelessWidget {
     required this.onEdit,
     required this.onCopy,
     required this.onReturnToList,
+    required this.onStart,
     super.key,
   });
 
@@ -30,6 +31,7 @@ class RoutineDetailsPage extends StatelessWidget {
   final VoidCallback onEdit;
   final ValueChanged<RoutineDraft> onCopy;
   final VoidCallback onReturnToList;
+  final ValueChanged<Routine> onStart;
 
   Future<void> _delete({
     required BuildContext context,
@@ -141,6 +143,11 @@ class RoutineDetailsPage extends StatelessWidget {
                                 style: context.appTypography.supportingBody,
                               ),
                             ],
+                          ),
+                          FilledButton.icon(
+                            onPressed: () => onStart(routine),
+                            icon: const Icon(Icons.play_arrow),
+                            label: Text(strings.workoutStartRoutine),
                           ),
                         ],
                       ),

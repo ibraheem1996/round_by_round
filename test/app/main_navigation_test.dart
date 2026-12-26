@@ -15,6 +15,10 @@ import 'package:round_by_round/features/exercises/presentation/catalog/exercise_
 import 'package:round_by_round/features/exercises/presentation/catalog/exercise_catalog_page.dart';
 import 'package:round_by_round/features/history/presentation/history_page.dart';
 import 'package:round_by_round/features/profile/presentation/profile_page.dart';
+import 'package:round_by_round/features/routines/domain/routine.dart';
+import 'package:round_by_round/features/routines/presentation/routine_details_page.dart';
+import 'package:round_by_round/features/routines/presentation/widgets/routine_card.dart';
+import 'package:round_by_round/features/workouts/domain/workout_session.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_list_cubit.dart';
 import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
 import 'package:round_by_round/features/workouts/presentation/active_workout_page.dart';
@@ -28,12 +32,121 @@ import 'package:round_by_round/shared/design_system/app_radius.dart';
 import '../support/mock_device_orientation.dart';
 import '../support/test_auth_gateway.dart';
 import '../support/test_preferences.dart';
+import '../support/test_routine_repository.dart';
 import '../support/test_workout_repository.dart';
 
 void main() {
   final repository = AssetExerciseCatalogRepository();
   setUpAll(repository.loadAll);
   setUp(() => mockDeviceOrientation('PortraitUp'));
+
+  testWidgets(
+    'starts from the routine card and details and keeps the originating page',
+    (tester) async {
+      final auth = TestAuthGateway(userId: 'account-a');
+      addTearDown(auth.close);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      tester.platformDispatcher.localesTestValue = const [Locale('en')];
+      const routine = Routine(routineId: 'saved', name: 'Saved routine');
+      final workouts = TestWorkoutRepository();
+      await tester.pumpWidget(
+        testApp(
+          TestPreferences(completed: true),
+          auth,
+          routines: const TestRoutineRepository(routine: routine),
+          workouts: workouts,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final router = GoRouter.of(tester.element(find.byType(WorkoutStartPage)));
+      final startButton = find.widgetWithText(FilledButton, 'Start workout');
+      final cardTitle = find.descendant(
+        of: find.byType(RoutineCard),
+        matching: find.text(routine.name),
+      );
+
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(startButton);
+      expect(find.byType(ActiveWorkoutPage), findsOneWidget);
+      final started = workouts.sessions['account-a']!;
+      expect(started.source, WorkoutSource.routine);
+      expect(started.sourceId, routine.routineId);
+      expect(started.name, routine.name);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkoutStartPage), findsOneWidget);
+
+      await tap(cardTitle);
+      expect(find.byType(RoutineDetailsPage), findsOneWidget);
+      expect(tester.widget<FilledButton>(startButton).onPressed, isNotNull);
+      await tap(startButton);
+      expect(
+        find.text('You have an active workout. Finish or discard it first.'),
+        findsOneWidget,
+      );
+      expect(workouts.startCalls, 1);
+      expect(workouts.reads, 1);
+      expect(workouts.sessions['account-a'], started);
+      await tap(find.text('Close'));
+
+      router.pop();
+      await tester.pumpAndSettle();
+      await tap(find.byTooltip('Discard workout'));
+      await tap(find.text('Discard workout').last);
+      await tap(cardTitle);
+      await tap(startButton);
+      expect(find.byType(ActiveWorkoutPage), findsOneWidget);
+      expect(workouts.startCalls, 2);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(RoutineDetailsPage), findsOneWidget);
+    },
+  );
+
+  testWidgets('shows the unavailable exercise alert in narrow Arabic layout', (
+    tester,
+  ) async {
+    final auth = TestAuthGateway(userId: 'account-a');
+    addTearDown(auth.close);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+    tester.platformDispatcher.textScaleFactorTestValue = 3.2;
+    const routine = Routine(
+      routineId: 'missing',
+      name: 'روتين محفوظ',
+      exercises: [PlannedExercise(exerciseId: 'missing')],
+    );
+    final workouts = TestWorkoutRepository(catalog: repository);
+    await tester.pumpWidget(
+      testApp(
+        TestPreferences(completed: true),
+        auth,
+        exerciseCatalog: repository,
+        routines: const TestRoutineRepository(routine: routine),
+        workouts: workouts,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final startButton = find.widgetWithText(FilledButton, 'بدء الحصة');
+    await tester.scrollUntilVisible(startButton.hitTestable(), 150);
+    await tester.tap(startButton);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('تعذّر بدء الحصة لأن أحد التمارين غير متاح.'),
+      findsOneWidget,
+    );
+    expect(find.byType(ActiveWorkoutPage), findsNothing);
+    expect(workouts.sessions, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('restores and minimizes a workout, then discards it', (
     tester,
@@ -511,6 +624,7 @@ void main() {
           drops: [const WorkoutDrop(id: 'marked-drop', isCompleted: true)],
         ),
       ],
+      autoFillEnabled: true,
     );
 
     await tester.pumpWidget(

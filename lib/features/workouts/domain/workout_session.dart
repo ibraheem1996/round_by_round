@@ -6,6 +6,8 @@ part 'workout_session.freezed.dart';
 
 enum WorkoutStatus { active, completed }
 
+enum WorkoutSource { empty, routine }
+
 @freezed
 abstract class WorkoutSession with _$WorkoutSession {
   const WorkoutSession._();
@@ -14,6 +16,8 @@ abstract class WorkoutSession with _$WorkoutSession {
     required String id,
     required String name,
     required WorkoutStatus status,
+    required WorkoutSource source,
+    String? sourceId,
     required DateTime startedAt,
     required double bodyWeightKg,
     DateTime? finishedAt,

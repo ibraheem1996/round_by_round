@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/exercises/exercise_definition_reader.dart';
+import '../../features/routines/domain/routine.dart';
 import '../../features/routines/presentation/cubit/routine_details_cubit.dart';
 import '../../features/routines/presentation/cubit/routine_editor_cubit.dart';
 import '../../features/routines/presentation/cubit/routine_editor_state.dart';
@@ -93,6 +94,7 @@ Widget buildRoutineDetailsPage({
   required VoidCallback onEdit,
   required ValueChanged<RoutineDraft> onCopy,
   required VoidCallback onReturnToList,
+  required ValueChanged<Routine> onStart,
 }) {
   return ReadyAccountScope(
     builder: (uid) => BlocProvider(
@@ -112,6 +114,7 @@ Widget buildRoutineDetailsPage({
           onEdit: onEdit,
           onCopy: onCopy,
           onReturnToList: onReturnToList,
+          onStart: onStart,
         ),
       ),
     ),

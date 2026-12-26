@@ -7,7 +7,7 @@ final class TestRoutineRepository implements RoutineRepository {
   final Routine? routine;
 
   @override
-  Stream<List<Routine>> watchAll(String uid) => Stream.value([]);
+  Stream<List<Routine>> watchAll(String uid) => Stream.value([?routine]);
 
   @override
   Stream<Routine?> watch({required String uid, required String routineId}) {

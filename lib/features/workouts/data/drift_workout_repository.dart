@@ -4,6 +4,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../authentication/auth_gateway.dart';
 import '../../exercises/exercise_definition_reader.dart';
+import '../../routines/domain/routine.dart';
 import '../domain/workout_repository.dart';
 import '../domain/workout_session.dart';
 import '../domain/workout_session_exercise.dart';
@@ -40,16 +41,36 @@ class DriftWorkoutRepository implements WorkoutRepository {
     required String name,
     required DateTime startedAt,
     required double bodyWeightKg,
+    Routine? routine,
   }) async {
     _requireActiveUser(uid);
     final trimmedName = _requireName(name);
+    final exercises = <WorkoutSessionExercise>[];
+    if (routine != null && routine.exercises.isNotEmpty) {
+      final definitions = await _definitions.watchById(uid: uid).first;
+      for (final plannedExercise in routine.exercises) {
+        final definition = definitions[plannedExercise.exerciseId];
+        if (definition == null) throw const WorkoutRoutineExerciseUnavailable();
+        exercises.add(
+          WorkoutSessionExerciseMapper.fromPlannedExercise(
+            plannedExercise: plannedExercise,
+            definition: definition,
+            workoutExerciseId: _newId('workout_exercise'),
+          ),
+        );
+      }
+    }
+
     final session = WorkoutSession(
       id: _newId('workout'),
       name: trimmedName,
       status: WorkoutStatus.active,
+      source: routine == null ? WorkoutSource.empty : WorkoutSource.routine,
+      sourceId: routine?.routineId,
       startedAt: startedAt,
       bodyWeightKg: bodyWeightKg,
       timerStartedAt: startedAt,
+      exercises: exercises,
     );
     return _local.start(
       uid: uid,
@@ -195,12 +216,14 @@ class DriftWorkoutRepository implements WorkoutRepository {
     required String workoutId,
     required String workoutExerciseId,
     required List<WorkoutSet> sets,
+    required bool autoFillEnabled,
   }) {
     return _local.updateSets(
       uid: uid,
       workoutId: workoutId,
       workoutExerciseId: workoutExerciseId,
       sets: sets,
+      autoFillEnabled: autoFillEnabled,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }

@@ -14,6 +14,7 @@ class RoutineCard extends StatelessWidget {
     required this.routine,
     required this.exerciseDefinitions,
     required this.onOpen,
+    required this.onStart,
     required this.onEdit,
     required this.onCopy,
     required this.onDelete,
@@ -24,6 +25,7 @@ class RoutineCard extends StatelessWidget {
   final Routine routine;
   final Map<String, ExerciseDefinition> exerciseDefinitions;
   final VoidCallback onOpen;
+  final VoidCallback onStart;
   final VoidCallback onEdit;
   final VoidCallback onCopy;
   final VoidCallback? onDelete;
@@ -87,6 +89,11 @@ class RoutineCard extends StatelessWidget {
                             previewNames.join(' · '),
                             style: context.appTypography.supportingBody,
                           ),
+                        FilledButton.icon(
+                          onPressed: onStart,
+                          icon: const Icon(Icons.play_arrow),
+                          label: Text(strings.workoutStartRoutine),
+                        ),
                       ],
                     ),
                   ),

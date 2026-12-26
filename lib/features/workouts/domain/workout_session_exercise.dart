@@ -23,6 +23,7 @@ abstract class WorkoutSessionExercise with _$WorkoutSessionExercise {
     String? performanceNote,
     int? supersetId,
     @Default([]) List<WorkoutSet> sets,
+    @Default(true) bool autoFillEnabled,
   }) = _WorkoutSessionExercise;
 
   ExerciseActivity get activity => exerciseGroup.activity;
@@ -62,10 +63,14 @@ abstract class WorkoutSessionExercise with _$WorkoutSessionExercise {
         .copyWith(
           manuallyEditedFields: {...source.manuallyEditedFields, field},
         );
-    for (var nextIndex = index + 1; nextIndex < sets.length; nextIndex++) {
-      final next = sets[nextIndex];
-      if (next.isCompleted || next.manuallyEditedFields.contains(field)) break;
-      updatedSets[nextIndex] = next.withValue(field: field, value: value);
+    if (autoFillEnabled) {
+      for (var nextIndex = index + 1; nextIndex < sets.length; nextIndex++) {
+        final next = sets[nextIndex];
+        if (next.isCompleted || next.manuallyEditedFields.contains(field)) {
+          break;
+        }
+        updatedSets[nextIndex] = next.withValue(field: field, value: value);
+      }
     }
     return copyWith(sets: updatedSets);
   }

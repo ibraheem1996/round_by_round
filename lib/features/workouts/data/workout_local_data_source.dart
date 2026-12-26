@@ -64,6 +64,8 @@ class WorkoutLocalDataSource {
                 id: session.id,
                 name: session.name,
                 status: session.status.name,
+                source: session.source.name,
+                sourceId: Value(session.sourceId),
                 startedAt: startedAt,
                 bodyWeightKg: session.bodyWeightKg,
                 createdAt: startedAt,
@@ -76,6 +78,14 @@ class WorkoutLocalDataSource {
         if (conflictingWorkout == null) rethrow;
         requireActiveUser();
         return (session: conflictingWorkout, created: false);
+      }
+      if (session.exercises.isNotEmpty) {
+        await _insertExercises(
+          uid: uid,
+          workoutId: session.id,
+          exercises: session.exercises,
+          startPosition: 0,
+        );
       }
       requireActiveUser();
       return (session: session, created: true);
@@ -175,22 +185,36 @@ class WorkoutLocalDataSource {
         ..addColumns([count])
         ..where(table.uid.equals(uid) & table.workoutId.equals(workoutId));
       final exerciseCount = await query.getSingle();
-      var position = exerciseCount.read(count)!;
-      final companions = <WorkoutSessionExercisesCompanion>[];
-      for (final exercise in exercises) {
-        final companion = WorkoutSessionExerciseMapper.toCompanion(exercise);
-        companions.add(
-          companion.copyWith(
-            uid: Value(uid),
-            workoutId: Value(workoutId),
-            position: Value(position++),
-          ),
-        );
-      }
-      await _database.batch((batch) {
-        batch.insertAll(_database.workoutSessionExercises, companions);
-      });
+      await _insertExercises(
+        uid: uid,
+        workoutId: workoutId,
+        exercises: exercises,
+        startPosition: exerciseCount.read(count)!,
+      );
       requireActiveUser();
+    });
+  }
+
+  Future<void> _insertExercises({
+    required String uid,
+    required String workoutId,
+    required List<WorkoutSessionExercise> exercises,
+    required int startPosition,
+  }) async {
+    var position = startPosition;
+    final companions = <WorkoutSessionExercisesCompanion>[];
+    for (final exercise in exercises) {
+      final companion = WorkoutSessionExerciseMapper.toCompanion(exercise);
+      companions.add(
+        companion.copyWith(
+          uid: Value(uid),
+          workoutId: Value(workoutId),
+          position: Value(position++),
+        ),
+      );
+    }
+    await _database.batch((batch) {
+      batch.insertAll(_database.workoutSessionExercises, companions);
     });
   }
 
@@ -298,6 +322,7 @@ class WorkoutLocalDataSource {
     required String workoutId,
     required String workoutExerciseId,
     required List<WorkoutSet> sets,
+    required bool autoFillEnabled,
     required void Function() requireActiveUser,
   }) {
     return _database.transaction(() async {
@@ -312,7 +337,10 @@ class WorkoutLocalDataSource {
               table.id.equals(workoutExerciseId),
         );
       final updated = await update.write(
-        WorkoutSessionExercisesCompanion(setsJson: Value(setsJson)),
+        WorkoutSessionExercisesCompanion(
+          setsJson: Value(setsJson),
+          autoFillEnabled: Value(autoFillEnabled),
+        ),
       );
       if (updated != 1) throw StateError('Workout exercise changed');
       requireActiveUser();
@@ -413,6 +441,8 @@ class WorkoutLocalDataSource {
       name: storedWorkout.name,
       bodyWeightKg: storedWorkout.bodyWeightKg,
       status: WorkoutStatus.values.byName(storedWorkout.status),
+      source: WorkoutSource.values.byName(storedWorkout.source),
+      sourceId: storedWorkout.sourceId,
       startedAt: DateTime.fromMicrosecondsSinceEpoch(storedWorkout.startedAt),
       timerStartedAt: DateTime.fromMicrosecondsSinceEpoch(
         storedWorkout.timerStartedAt,

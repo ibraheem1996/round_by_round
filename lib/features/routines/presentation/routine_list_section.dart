@@ -19,6 +19,7 @@ class RoutineListSection extends StatelessWidget {
     required this.exerciseDefinitions,
     required this.onCreate,
     required this.onOpen,
+    required this.onStart,
     required this.onEdit,
     required this.onCopy,
     super.key,
@@ -27,6 +28,7 @@ class RoutineListSection extends StatelessWidget {
   final Map<String, ExerciseDefinition> exerciseDefinitions;
   final VoidCallback onCreate;
   final ValueChanged<String> onOpen;
+  final ValueChanged<Routine> onStart;
   final ValueChanged<String> onEdit;
   final ValueChanged<RoutineDraft> onCopy;
 
@@ -134,6 +136,7 @@ class RoutineListSection extends StatelessWidget {
                       routine: routine,
                       exerciseDefinitions: exerciseDefinitions,
                       onOpen: () => onOpen(routine.routineId),
+                      onStart: () => onStart(routine),
                       onCopy: () => onCopy(routineCopyDraft(context, routine)),
                       onEdit: () => onEdit(routine.routineId),
                       onDelete: deletingId == null

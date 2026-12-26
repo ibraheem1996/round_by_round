@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/storage/training_database.dart';
 import '../../exercises/domain/exercise_definition.dart';
+import '../../routines/domain/routine.dart';
 import '../domain/workout_drop.dart';
 import '../domain/workout_session_exercise.dart';
 import '../domain/workout_set.dart';
@@ -30,6 +31,44 @@ abstract final class WorkoutSessionExerciseMapper {
     );
   }
 
+  static WorkoutSessionExercise fromPlannedExercise({
+    required PlannedExercise plannedExercise,
+    required ExerciseDefinition definition,
+    required String workoutExerciseId,
+  }) {
+    final sets = [
+      if (plannedExercise.sets.isEmpty) WorkoutSet.create(),
+      for (final plannedSet in plannedExercise.sets)
+        WorkoutSet(
+          id: plannedSet.setId,
+          weightKg: plannedSet.weightKg ?? 0,
+          reps: plannedSet.reps ?? 0,
+          durationSeconds: plannedSet.durationSeconds ?? 0,
+          distanceMeters: plannedSet.distanceMeters ?? 0,
+          drops: [
+            for (final plannedDrop in plannedSet.drops)
+              WorkoutDrop(
+                id: plannedDrop.dropId,
+                weightKg: plannedDrop.weightKg ?? 0,
+                reps: plannedDrop.reps ?? 0,
+                durationSeconds: plannedDrop.durationSeconds ?? 0,
+                distanceMeters: plannedDrop.distanceMeters ?? 0,
+              ),
+          ],
+        ),
+    ];
+    final hasValidMainSet = sets.any(
+      (set) => set.isValidFor(definition.trackingType),
+    );
+    final exercise = fromDefinition(
+      definition: definition,
+      workoutExerciseId: workoutExerciseId,
+      sets: sets,
+      supersetId: plannedExercise.supersetId,
+    );
+    return exercise.copyWith(autoFillEnabled: !hasValidMainSet);
+  }
+
   static WorkoutSessionExercise fromStored(
     StoredWorkoutSessionExercise storedExercise,
   ) {
@@ -48,6 +87,7 @@ abstract final class WorkoutSessionExerciseMapper {
       performanceNote: storedExercise.performanceNote,
       supersetId: storedExercise.supersetId,
       sets: _decodeSets(storedExercise.setsJson),
+      autoFillEnabled: storedExercise.autoFillEnabled,
     );
   }
 
@@ -132,6 +172,7 @@ abstract final class WorkoutSessionExerciseMapper {
       performanceNote: Value(exercise.performanceNote),
       supersetId: Value(exercise.supersetId),
       setsJson: Value(encodeSets(exercise.sets)),
+      autoFillEnabled: Value(exercise.autoFillEnabled),
     );
   }
 }

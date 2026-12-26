@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/routines/presentation/cubit/routine_editor_state.dart';
 import '../../features/workouts/presentation/active_workout_page.dart';
+import '../start_workout.dart';
 import 'app_route_guard.dart';
 import 'training_route_pages.dart';
 
@@ -86,6 +87,11 @@ GoRoute buildTrainingRoute({
             onEdit: () => context.push(AppRoutes.routineEdit(routineId)),
             onCopy: (draft) =>
                 context.push(AppRoutes.routineCreate, extra: draft),
+            onStart: (routine) => startWorkout(
+              context: context,
+              onOpenWorkout: () => openActiveWorkout(GoRouter.of(context)),
+              routine: routine,
+            ),
             onReturnToList: () {
               if (context.canPop()) {
                 context.pop();

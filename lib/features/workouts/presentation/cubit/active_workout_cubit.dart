@@ -5,13 +5,20 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/services/crashlytics_service.dart';
 import '../../../exercises/domain/exercise_definition.dart';
+import '../../../routines/domain/routine.dart';
 import '../../domain/workout_repository.dart';
 import '../../domain/workout_session.dart';
 import '../../domain/workout_session_exercise.dart';
 import '../../domain/workout_set.dart';
 import 'active_workout_state.dart';
 
-enum WorkoutStartResult { started, alreadyActive, failed, ignored }
+enum WorkoutStartResult {
+  started,
+  alreadyActive,
+  exerciseUnavailable,
+  failed,
+  ignored,
+}
 
 @injectable
 class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
@@ -36,12 +43,12 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     required String name,
     required DateTime startedAt,
     required double bodyWeightKg,
+    Routine? routine,
   }) async {
     final current = state;
-    if (current is! WorkoutReady || current.writing != null) {
-      return WorkoutStartResult.ignored;
-    }
+    if (current is! WorkoutReady) return WorkoutStartResult.ignored;
     if (current.session != null) return WorkoutStartResult.alreadyActive;
+    if (current.writing != null) return WorkoutStartResult.ignored;
 
     emit(current.copyWith(writing: WorkoutWrite.start));
     try {
@@ -50,12 +57,16 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         name: name,
         startedAt: startedAt,
         bodyWeightKg: bodyWeightKg,
+        routine: routine,
       );
       if (isClosed) return WorkoutStartResult.ignored;
       emit(ActiveWorkoutState.ready(session: started.session));
       return started.created
           ? WorkoutStartResult.started
           : WorkoutStartResult.alreadyActive;
+    } on WorkoutRoutineExerciseUnavailable {
+      if (!isClosed) emit(current);
+      return WorkoutStartResult.exerciseUnavailable;
     } catch (error, stack) {
       _report(error, stack, 'active_workout_start');
       if (!isClosed) emit(current);
@@ -273,30 +284,13 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     required String workoutId,
     required String workoutExerciseId,
   }) {
-    return _writeExercises(
+    return _writeSetChange(
       workoutId: workoutId,
-      update: ({required current, required session}) async {
-        final index = session.exercises.indexWhere(
-          (exercise) => exercise.id == workoutExerciseId,
-        );
-        if (index == -1) return current;
-        final exercise = session.exercises[index];
-        final previousSet = exercise.sets.isEmpty ? null : exercise.sets.last;
-        final sets = [
-          ...exercise.sets,
-          WorkoutSet.create(copying: previousSet),
-        ];
-        await _repository.updateSets(
-          uid: uid,
-          workoutId: workoutId,
-          workoutExerciseId: workoutExerciseId,
-          sets: sets,
-        );
-        final exercises = [...session.exercises];
-        exercises[index] = exercise.copyWith(sets: sets);
-        return current.copyWith(
-          session: session.copyWith(exercises: exercises),
-        );
+      workoutExerciseId: workoutExerciseId,
+      changeExercise: (exercise) {
+        final previousSet = exercise.sets.lastOrNull;
+        final newSet = WorkoutSet.create(copying: previousSet);
+        return exercise.copyWith(sets: [...exercise.sets, newSet]);
       },
     );
   }
@@ -306,26 +300,15 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     required String workoutExerciseId,
     required String setId,
   }) {
-    return _writeExercises(
+    return _writeSetChange(
       workoutId: workoutId,
-      update: ({required current, required session}) async {
-        final index = session.exercises.indexWhere(
-          (exercise) => exercise.id == workoutExerciseId,
-        );
-        if (index == -1) return current;
-        final exercise = session.exercises[index];
+      workoutExerciseId: workoutExerciseId,
+      changeExercise: (exercise) {
         final sets = exercise.sets.where((set) => set.id != setId).toList();
-        if (sets.length == exercise.sets.length) return current;
-        await _repository.updateSets(
-          uid: uid,
-          workoutId: workoutId,
-          workoutExerciseId: workoutExerciseId,
+        if (sets.length == exercise.sets.length) return exercise;
+        return exercise.copyWith(
           sets: sets,
-        );
-        final exercises = [...session.exercises];
-        exercises[index] = exercise.copyWith(sets: sets);
-        return current.copyWith(
-          session: session.copyWith(exercises: exercises),
+          autoFillEnabled: sets.isEmpty || exercise.autoFillEnabled,
         );
       },
     );
@@ -338,33 +321,11 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     required PlannedSetField field,
     required num value,
   }) {
-    return _writeExercises(
+    return _writeSetChange(
       workoutId: workoutId,
-      update: ({required current, required session}) async {
-        final index = session.exercises.indexWhere(
-          (exercise) => exercise.id == workoutExerciseId,
-        );
-        if (index == -1) return current;
-        final exercise = session.exercises[index];
-        final updatedExercise = exercise.editSetValue(
-          setId: setId,
-          field: field,
-          value: value,
-        );
-        if (updatedExercise == exercise) return current;
-
-        await _repository.updateSets(
-          uid: uid,
-          workoutId: workoutId,
-          workoutExerciseId: workoutExerciseId,
-          sets: updatedExercise.sets,
-        );
-        final exercises = [...session.exercises];
-        exercises[index] = updatedExercise;
-        return current.copyWith(
-          session: session.copyWith(exercises: exercises),
-        );
-      },
+      workoutExerciseId: workoutExerciseId,
+      changeExercise: (exercise) =>
+          exercise.editSetValue(setId: setId, field: field, value: value),
     );
   }
 
@@ -373,29 +334,10 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     required String workoutExerciseId,
     required String setId,
   }) {
-    return _writeExercises(
+    return _writeSetChange(
       workoutId: workoutId,
-      update: ({required current, required session}) async {
-        final index = session.exercises.indexWhere(
-          (exercise) => exercise.id == workoutExerciseId,
-        );
-        if (index == -1) return current;
-        final exercise = session.exercises[index];
-        final updatedExercise = exercise.toggleSetCompletion(setId: setId);
-        if (updatedExercise == exercise) return current;
-
-        await _repository.updateSets(
-          uid: uid,
-          workoutId: workoutId,
-          workoutExerciseId: workoutExerciseId,
-          sets: updatedExercise.sets,
-        );
-        final exercises = [...session.exercises];
-        exercises[index] = updatedExercise;
-        return current.copyWith(
-          session: session.copyWith(exercises: exercises),
-        );
-      },
+      workoutExerciseId: workoutExerciseId,
+      changeExercise: (exercise) => exercise.toggleSetCompletion(setId: setId),
     );
   }
 
@@ -404,7 +346,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     required String workoutExerciseId,
     required String setId,
   }) {
-    return _writeDropChange(
+    return _writeSetChange(
       workoutId: workoutId,
       workoutExerciseId: workoutExerciseId,
       changeExercise: (exercise) => exercise.addDrop(setId: setId),
@@ -417,7 +359,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     required String setId,
     required String dropId,
   }) {
-    return _writeDropChange(
+    return _writeSetChange(
       workoutId: workoutId,
       workoutExerciseId: workoutExerciseId,
       changeExercise: (exercise) =>
@@ -433,7 +375,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     required PlannedSetField field,
     required num value,
   }) {
-    return _writeDropChange(
+    return _writeSetChange(
       workoutId: workoutId,
       workoutExerciseId: workoutExerciseId,
       changeExercise: (exercise) => exercise.editDropValue(
@@ -451,7 +393,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     required String setId,
     required String dropId,
   }) {
-    return _writeDropChange(
+    return _writeSetChange(
       workoutId: workoutId,
       workoutExerciseId: workoutExerciseId,
       changeExercise: (exercise) =>
@@ -459,7 +401,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     );
   }
 
-  Future<bool> _writeDropChange({
+  Future<bool> _writeSetChange({
     required String workoutId,
     required String workoutExerciseId,
     required WorkoutSessionExercise Function(WorkoutSessionExercise exercise)
@@ -482,6 +424,7 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
           workoutId: workoutId,
           workoutExerciseId: workoutExerciseId,
           sets: updatedExercise.sets,
+          autoFillEnabled: updatedExercise.autoFillEnabled,
         );
         final exercises = [...session.exercises];
         exercises[index] = updatedExercise;

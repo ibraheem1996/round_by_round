@@ -5,6 +5,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/core/storage/training_database.dart';
+import 'package:round_by_round/features/routines/domain/routine.dart';
+import 'package:round_by_round/features/workouts/domain/workout_repository.dart';
+import 'package:round_by_round/features/workouts/domain/workout_session.dart';
 import 'package:round_by_round/features/workouts/data/drift_workout_repository.dart';
 import 'package:round_by_round/features/workouts/data/workout_local_data_source.dart';
 import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
@@ -21,6 +24,206 @@ import 'package:round_by_round/features/workouts/presentation/cubit/active_worko
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'starts from the displayed routine and restores its full snapshot',
+    () async {
+      final folder = await Directory.systemTemp.createTemp('workout-routine');
+      addTearDown(() => folder.delete(recursive: true));
+      final file = File('${folder.path}/training.sqlite');
+      var database = TrainingDatabase(NativeDatabase(file));
+      addTearDown(() => database.close());
+      final auth = TestAuthGateway(userId: 'a');
+      addTearDown(auth.close);
+      final catalog = AssetExerciseCatalogRepository();
+      final reader = ExerciseDefinitionReader(
+        catalog: catalog,
+        customExercises: TestCustomExerciseRepository(),
+      );
+      final definitions = await catalog.loadAll();
+      final strength = definitions.firstWhere(
+        (exercise) => exercise.trackingType == ExerciseTrackingType.repsOnly,
+      );
+      final cardio = definitions.firstWhere(
+        (exercise) => exercise.group.activity == ExerciseActivity.cardio,
+      );
+      final routine = Routine(
+        routineId: 'routine-a',
+        name: 'Mixed routine',
+        exercises: [
+          PlannedExercise(
+            exerciseId: strength.exerciseId,
+            supersetId: 7,
+            sets: const [
+              PlannedSet(
+                setId: 'main',
+                weightKg: 9.875,
+                reps: 6,
+                drops: [
+                  PlannedDrop(dropId: 'light', weightKg: 4.125, reps: 3),
+                  PlannedDrop(
+                    dropId: 'timed',
+                    durationSeconds: 12,
+                    distanceMeters: 8.125,
+                  ),
+                ],
+              ),
+              PlannedSet(setId: 'incomplete'),
+            ],
+          ),
+          PlannedExercise(exerciseId: cardio.exerciseId, supersetId: 7),
+        ],
+      );
+      final repository = DriftWorkoutRepository(
+        local: WorkoutLocalDataSource(database),
+        auth: auth,
+        definitions: reader,
+      );
+      final startedAt = DateTime(2026, 12, 26);
+      final started = await repository.start(
+        uid: 'a',
+        name: routine.name,
+        startedAt: startedAt,
+        bodyWeightKg: 76.5,
+        routine: routine,
+      );
+      final session = started.session;
+      expect(started.created, isTrue);
+      expect(session.source, WorkoutSource.routine);
+      expect(session.sourceId, routine.routineId);
+      expect(session.name, routine.name);
+      expect(session.bodyWeightKg, 76.5);
+      expect(session.timerStartedAt, startedAt);
+      final [first, second] = session.exercises;
+      expect(
+        [first.exerciseId, second.exerciseId],
+        [strength.exerciseId, cardio.exerciseId],
+      );
+      expect(first.id, isNot(strength.exerciseId));
+      expect(first.id, isNot(second.id));
+      expect(first.nameEn, strength.displayName('en'));
+      expect(first.trackingType, strength.trackingType);
+      expect(first.imageRef, strength.imageRef);
+      expect([first.supersetId, second.supersetId], [7, 7]);
+      expect(first.autoFillEnabled, isFalse);
+      expect(first.sets, const [
+        WorkoutSet(
+          id: 'main',
+          weightKg: 9.875,
+          reps: 6,
+          drops: [
+            WorkoutDrop(id: 'light', weightKg: 4.125, reps: 3),
+            WorkoutDrop(
+              id: 'timed',
+              durationSeconds: 12,
+              distanceMeters: 8.125,
+            ),
+          ],
+        ),
+        WorkoutSet(id: 'incomplete'),
+      ]);
+      expect(second.autoFillEnabled, isTrue);
+      expect(second.sets.single, WorkoutSet(id: second.sets.single.id));
+
+      final duplicate = await repository.start(
+        uid: 'a',
+        name: 'Other',
+        startedAt: startedAt,
+        bodyWeightKg: 80,
+        routine: routine,
+      );
+      expect(duplicate, (session: session, created: false));
+      expect(await database.select(database.pendingChanges).get(), isEmpty);
+
+      await database.close();
+      database = TrainingDatabase(NativeDatabase(file));
+      final reopened = DriftWorkoutRepository(
+        local: WorkoutLocalDataSource(database),
+        auth: auth,
+        definitions: reader,
+      );
+      expect(await reopened.findActive('a'), session);
+
+      final replacement = await reopened.replaceExercise(
+        uid: 'a',
+        workoutId: session.id,
+        workoutExerciseId: first.id,
+        exerciseId: first.exerciseId,
+        supersetId: first.supersetId,
+      );
+      expect(replacement.id, first.id);
+      expect(replacement.supersetId, first.supersetId);
+      expect(replacement.autoFillEnabled, isTrue);
+      expect(
+        replacement.sets.single,
+        WorkoutSet(id: replacement.sets.single.id),
+      );
+      expect((await reopened.findActive('a'))!.exercises, [
+        replacement,
+        second,
+      ]);
+    },
+  );
+
+  test(
+    'missing definitions and failed exercise inserts leave no partial workout',
+    () async {
+      final database = TrainingDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final auth = TestAuthGateway(userId: 'a');
+      addTearDown(auth.close);
+      final reader = ExerciseDefinitionReader(
+        catalog: AssetExerciseCatalogRepository(),
+        customExercises: TestCustomExerciseRepository(),
+      );
+      final repository = DriftWorkoutRepository(
+        local: WorkoutLocalDataSource(database),
+        auth: auth,
+        definitions: reader,
+      );
+      const routine = Routine(
+        routineId: 'routine-a',
+        name: 'Routine',
+        exercises: [
+          PlannedExercise(exerciseId: 'builtin:barbell_bench_press'),
+          PlannedExercise(exerciseId: 'missing'),
+        ],
+      );
+
+      Future<({WorkoutSession session, bool created})> start(Routine routine) {
+        return repository.start(
+          uid: 'a',
+          name: routine.name,
+          startedAt: DateTime(2026),
+          bodyWeightKg: 80,
+          routine: routine,
+        );
+      }
+
+      await expectLater(
+        start(routine),
+        throwsA(isA<WorkoutRoutineExerciseUnavailable>()),
+      );
+      expect(await repository.findActive('a'), isNull);
+
+      await database.customStatement('''
+      CREATE TRIGGER reject_workout_exercise
+      BEFORE INSERT ON workout_session_exercises
+      BEGIN SELECT RAISE(ABORT, 'Exercise insert failed'); END
+    ''');
+      await expectLater(
+        start(routine.copyWith(exercises: [routine.exercises.first])),
+        throwsA(isA<SqliteException>()),
+      );
+      expect(await repository.findActive('a'), isNull);
+
+      final started = await start(routine.copyWith(exercises: []));
+      expect(started.created, isTrue);
+      expect(started.session.source, WorkoutSource.routine);
+      expect(started.session.sourceId, routine.routineId);
+      expect(started.session.exercises, isEmpty);
+    },
+  );
+
   test(
     'persists one active workout per account without outbox entries',
     () async {
@@ -64,6 +267,7 @@ void main() {
         id: 'second',
         name: 'Second',
         status: 'active',
+        source: 'empty',
         startedAt: 1,
         bodyWeightKg: 72.5,
         timerStartedAt: 1,
@@ -89,6 +293,7 @@ void main() {
               id: 'completed',
               name: 'Completed',
               status: 'completed',
+              source: 'empty',
               startedAt: 1,
               bodyWeightKg: 72.5,
               timerStartedAt: 1,
@@ -338,12 +543,14 @@ void main() {
       workoutId: workoutId,
       workoutExerciseId: repeated.id,
       sets: recordedSets,
+      autoFillEnabled: true,
     );
     await repository.updateSets(
       uid: 'a',
       workoutId: workoutId,
       workoutExerciseId: added.first.id,
       sets: [],
+      autoFillEnabled: true,
     );
     await expectLater(
       repository.updateSets(
@@ -351,6 +558,7 @@ void main() {
         workoutId: workoutId,
         workoutExerciseId: 'missing',
         sets: recordedSets,
+        autoFillEnabled: true,
       ),
       throwsStateError,
     );
@@ -360,6 +568,7 @@ void main() {
         workoutId: workoutId,
         workoutExerciseId: repeated.id,
         sets: [],
+        autoFillEnabled: true,
       ),
       throwsStateError,
     );
@@ -372,6 +581,7 @@ void main() {
         workoutId: workoutId,
         workoutExerciseId: repeated.id,
         sets: [],
+        autoFillEnabled: true,
         requireActiveUser: () {
           accountChecks++;
           if (accountChecks == 2) throw StateError('Account changed');
@@ -441,6 +651,7 @@ void main() {
       workoutId: workoutId,
       workoutExerciseId: repeated.id,
       sets: [recordedSets.last],
+      autoFillEnabled: true,
     );
     expect((await repository.findActive('a'))!.exercises, [
       expected.first.copyWith(sets: [recordedSets.last]),

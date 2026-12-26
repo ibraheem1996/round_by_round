@@ -9,6 +9,7 @@ import '../features/workouts/presentation/widgets/workout_start_card.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/widgets/app_page_frame.dart';
 import '../shared/widgets/app_toolbar_title.dart';
+import 'start_workout.dart';
 import 'startup/app_entry_cubit.dart';
 import 'startup/app_entry_state.dart';
 
@@ -49,14 +50,21 @@ class WorkoutStartPage extends StatelessWidget {
                 entry.uid == context.read<ActiveWorkoutCubit>().uid)
               SliverToBoxAdapter(
                 child: WorkoutStartCard(
-                  bodyWeightKg: entry.bodyWeightKg,
-                  onOpen: onOpenWorkout,
+                  onStart: () => startWorkout(
+                    context: context,
+                    onOpenWorkout: onOpenWorkout,
+                  ),
                 ),
               ),
             RoutineListSection(
               exerciseDefinitions: exerciseDefinitions,
               onCreate: onCreate,
               onOpen: onOpen,
+              onStart: (routine) => startWorkout(
+                context: context,
+                onOpenWorkout: onOpenWorkout,
+                routine: routine,
+              ),
               onEdit: onEdit,
               onCopy: onCopy,
             ),

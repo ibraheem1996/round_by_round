@@ -207,6 +207,8 @@
   "routineSetCount": "{count, plural, =0{No planned sets} =1{1 planned set} other{{count} planned sets}}",
   "@routineSetCount": {"placeholders": {"count": {"type": "int"}}},
   "workoutEmptyStart": "Start an empty workout",
+  "workoutStartRoutine": "Start workout",
+  "workoutRoutineExerciseUnavailable": "Could not start the workout because an exercise is unavailable.",
   "workoutStartNow": "Start now",
   "workoutEmptyDescription": "Track your exercises freely.",
   "activeWorkoutAddExercise": "Add exercise",

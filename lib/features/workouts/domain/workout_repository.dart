@@ -1,6 +1,11 @@
+import '../../routines/domain/routine.dart';
 import 'workout_session.dart';
 import 'workout_session_exercise.dart';
 import 'workout_set.dart';
+
+class WorkoutRoutineExerciseUnavailable implements Exception {
+  const WorkoutRoutineExerciseUnavailable();
+}
 
 abstract interface class WorkoutRepository {
   Future<WorkoutSession?> findActive(String uid);
@@ -10,6 +15,7 @@ abstract interface class WorkoutRepository {
     required String name,
     required DateTime startedAt,
     required double bodyWeightKg,
+    Routine? routine,
   });
 
   Future<String> rename({
@@ -57,6 +63,7 @@ abstract interface class WorkoutRepository {
     required String workoutId,
     required String workoutExerciseId,
     required List<WorkoutSet> sets,
+    required bool autoFillEnabled,
   });
 
   Future<void> updateSupersetMemberships({

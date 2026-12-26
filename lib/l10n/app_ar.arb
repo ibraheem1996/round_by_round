@@ -150,6 +150,8 @@
   "routineSetCount": "{count, plural, =0{بلا جولات مجهزة} =1{جولة مجهزة واحدة} =2{جولتان مجهزتان} few{{count} جولات مجهزة} other{{count} جولة مجهزة}}",
   "@routineSetCount": {"placeholders": {"count": {"type": "int"}}},
   "workoutEmptyStart": "بدء حصة فارغة",
+  "workoutStartRoutine": "بدء الحصة",
+  "workoutRoutineExerciseUnavailable": "تعذّر بدء الحصة لأن أحد التمارين غير متاح.",
   "workoutStartNow": "ابدأ الآن",
   "workoutEmptyDescription": "سجّل تمارينك بحرية دون روتين مسبق.",
   "activeWorkoutAddExercise": "إضافة تمرين",

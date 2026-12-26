@@ -1,15 +1,120 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
 import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
+import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/features/workouts/presentation/cubit/active_workout_cubit.dart';
 import 'package:round_by_round/features/workouts/presentation/cubit/active_workout_state.dart';
 import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
 import 'package:round_by_round/features/workouts/domain/workout_set.dart';
+import 'package:round_by_round/features/workouts/domain/workout_session_exercise.dart';
 
 import '../../support/test_workout_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'planned main sets govern autofill until the last main set is removed',
+    () async {
+      const benchId = 'builtin:barbell_bench_press';
+      final catalog = AssetExerciseCatalogRepository();
+      final definitions = await catalog.loadAll();
+      final repsOnly = definitions.firstWhere(
+        (exercise) => exercise.trackingType == ExerciseTrackingType.repsOnly,
+      );
+      final repository = TestWorkoutRepository(catalog: catalog);
+      final cubit = ActiveWorkoutCubit(repository, 'a');
+      addTearDown(cubit.close);
+      await cubit.restore();
+      final routine = Routine(
+        routineId: 'routine-a',
+        name: 'Routine',
+        exercises: [
+          const PlannedExercise(
+            exerciseId: benchId,
+            supersetId: 1,
+            sets: [
+              PlannedSet(
+                setId: 'valid',
+                weightKg: 10,
+                reps: 5,
+                drops: [PlannedDrop(dropId: 'drop', reps: 3)],
+              ),
+              PlannedSet(setId: 'incomplete', weightKg: 7),
+            ],
+          ),
+          PlannedExercise(
+            exerciseId: repsOnly.exerciseId,
+            supersetId: 1,
+            sets: const [
+              PlannedSet(
+                setId: 'drop-only',
+                drops: [PlannedDrop(dropId: 'drop', reps: 3)],
+              ),
+              PlannedSet(setId: 'empty'),
+            ],
+          ),
+        ],
+      );
+      expect(
+        await cubit.start(
+          name: routine.name,
+          startedAt: DateTime(2026),
+          bodyWeightKg: 80,
+          routine: routine,
+        ),
+        WorkoutStartResult.started,
+      );
+
+      final workoutId = (cubit.state as WorkoutReady).session!.id;
+      final [first, second] = (cubit.state as WorkoutReady).session!.exercises;
+      WorkoutSessionExercise occurrence(String id) {
+        final session = (cubit.state as WorkoutReady).session!;
+        return session.exercises.firstWhere((exercise) => exercise.id == id);
+      }
+
+      expect(first.autoFillEnabled, isFalse);
+      expect(second.autoFillEnabled, isTrue);
+      await cubit.editSetValue(
+        workoutId: workoutId,
+        workoutExerciseId: first.id,
+        setId: 'valid',
+        field: PlannedSetField.weightKg,
+        value: 14,
+      );
+      expect(occurrence(first.id).sets.last.weightKg, 7);
+      await cubit.editSetValue(
+        workoutId: workoutId,
+        workoutExerciseId: second.id,
+        setId: 'drop-only',
+        field: PlannedSetField.reps,
+        value: 9,
+      );
+      expect(occurrence(second.id).sets.last.reps, 9);
+      expect(occurrence(second.id).sets.first.drops.single.reps, 3);
+
+      await cubit.addSet(workoutId: workoutId, workoutExerciseId: first.id);
+      final copiedSet = occurrence(first.id).sets.last;
+      expect(copiedSet, WorkoutSet(id: copiedSet.id, weightKg: 7));
+      await cubit.removeSet(
+        workoutId: workoutId,
+        workoutExerciseId: first.id,
+        setId: 'valid',
+      );
+      await cubit.restore();
+      expect(occurrence(first.id).autoFillEnabled, isFalse);
+      for (final set in occurrence(first.id).sets) {
+        await cubit.removeSet(
+          workoutId: workoutId,
+          workoutExerciseId: first.id,
+          setId: set.id,
+        );
+      }
+      await cubit.restore();
+      expect(occurrence(first.id).sets, isEmpty);
+      expect(occurrence(first.id).autoFillEnabled, isTrue);
+    },
+  );
 
   test(
     'links repeated occurrences and cleans up only the affected superset',
@@ -435,6 +540,7 @@ void main() {
         workoutId: workoutId,
         workoutExerciseId: exercise.id,
         sets: [first, middle, last],
+        autoFillEnabled: true,
       );
       final cubit = ActiveWorkoutCubit(repository, 'a');
       addTearDown(cubit.close);

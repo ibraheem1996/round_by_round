@@ -530,6 +530,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workoutEmptyStart => 'بدء حصة فارغة';
 
   @override
+  String get workoutStartRoutine => 'بدء الحصة';
+
+  @override
+  String get workoutRoutineExerciseUnavailable =>
+      'تعذّر بدء الحصة لأن أحد التمارين غير متاح.';
+
+  @override
   String get workoutStartNow => 'ابدأ الآن';
 
   @override

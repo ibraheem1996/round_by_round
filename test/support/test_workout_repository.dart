@@ -1,3 +1,4 @@
+import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
 import 'package:round_by_round/features/exercises/domain/exercise_catalog_repository.dart';
 import 'package:round_by_round/features/workouts/data/workout_session_exercise_mapper.dart';
@@ -13,6 +14,7 @@ class TestWorkoutRepository implements WorkoutRepository {
   final ExerciseCatalogRepository _catalog;
   final sessions = <String, WorkoutSession>{};
   int reads = 0;
+  int startCalls = 0;
   int renameCalls = 0;
   bool failRename = false;
   bool failExerciseWrite = false;
@@ -33,9 +35,29 @@ class TestWorkoutRepository implements WorkoutRepository {
     required String name,
     required DateTime startedAt,
     required double bodyWeightKg,
+    Routine? routine,
   }) async {
+    startCalls++;
     final existing = sessions[uid];
     if (existing != null) return (session: existing, created: false);
+    final exercises = <WorkoutSessionExercise>[];
+    if (routine != null && routine.exercises.isNotEmpty) {
+      final catalog = await _catalog.loadAll();
+      final definitions = {
+        for (final exercise in catalog) exercise.exerciseId: exercise,
+      };
+      for (final plannedExercise in routine.exercises) {
+        final definition = definitions[plannedExercise.exerciseId];
+        if (definition == null) throw const WorkoutRoutineExerciseUnavailable();
+        exercises.add(
+          WorkoutSessionExerciseMapper.fromPlannedExercise(
+            plannedExercise: plannedExercise,
+            definition: definition,
+            workoutExerciseId: 'occurrence_${_nextWorkoutExerciseId++}',
+          ),
+        );
+      }
+    }
     final session = WorkoutSession(
       id: 'workout_test',
       name: name,
@@ -43,6 +65,9 @@ class TestWorkoutRepository implements WorkoutRepository {
       bodyWeightKg: bodyWeightKg,
       timerStartedAt: startedAt,
       status: WorkoutStatus.active,
+      source: routine == null ? WorkoutSource.empty : WorkoutSource.routine,
+      sourceId: routine?.routineId,
+      exercises: exercises,
     );
     sessions[uid] = session;
     return (session: session, created: true);
@@ -178,6 +203,7 @@ class TestWorkoutRepository implements WorkoutRepository {
     required String workoutId,
     required String workoutExerciseId,
     required List<WorkoutSet> sets,
+    required bool autoFillEnabled,
   }) async {
     setWrites++;
     if (failExerciseWrite) throw StateError('Exercise write failed');
@@ -192,7 +218,7 @@ class TestWorkoutRepository implements WorkoutRepository {
       exercises: [
         for (final exercise in session.exercises)
           if (exercise.id == workoutExerciseId)
-            exercise.copyWith(sets: sets)
+            exercise.copyWith(sets: sets, autoFillEnabled: autoFillEnabled)
           else
             exercise,
       ],

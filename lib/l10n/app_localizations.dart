@@ -993,6 +993,18 @@ abstract class AppLocalizations {
   /// **'Start an empty workout'**
   String get workoutEmptyStart;
 
+  /// No description provided for @workoutStartRoutine.
+  ///
+  /// In en, this message translates to:
+  /// **'Start workout'**
+  String get workoutStartRoutine;
+
+  /// No description provided for @workoutRoutineExerciseUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the workout because an exercise is unavailable.'**
+  String get workoutRoutineExerciseUnavailable;
+
   /// No description provided for @workoutStartNow.
   ///
   /// In en, this message translates to:

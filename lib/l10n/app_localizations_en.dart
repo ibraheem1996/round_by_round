@@ -523,6 +523,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workoutEmptyStart => 'Start an empty workout';
 
   @override
+  String get workoutStartRoutine => 'Start workout';
+
+  @override
+  String get workoutRoutineExerciseUnavailable =>
+      'Could not start the workout because an exercise is unavailable.';
+
+  @override
   String get workoutStartNow => 'Start now';
 
   @override

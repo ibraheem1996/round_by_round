@@ -27,6 +27,7 @@ class WorkoutSessionExercises extends Table {
   TextColumn get imageRef => text().nullable()();
   TextColumn get note => text().nullable()();
   TextColumn get setsJson => text()();
+  BoolColumn get autoFillEnabled => boolean()();
   TextColumn get performanceNote => text().nullable()();
   IntColumn get supersetId => integer().nullable()();
 
