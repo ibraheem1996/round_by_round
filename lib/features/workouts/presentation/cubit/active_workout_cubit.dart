@@ -177,6 +177,13 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
       workoutId: workoutId,
       update: ({required current, required session}) async {
         if (exerciseIds.isEmpty) return current;
+        final usedExerciseIds = {
+          for (final exercise in session.exercises) exercise.exerciseId,
+        };
+        for (final exerciseId in exerciseIds) {
+          if (!usedExerciseIds.add(exerciseId)) return current;
+        }
+
         final added = await _repository.addExercises(
           uid: uid,
           workoutId: workoutId,
@@ -231,6 +238,12 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     return _writeExercises(
       workoutId: workoutId,
       update: ({required current, required session}) async {
+        final isUsedByAnotherExercise = session.exercises.any((exercise) {
+          return exercise.id != workoutExerciseId &&
+              exercise.exerciseId == exerciseId;
+        });
+        if (isUsedByAnotherExercise) return current;
+
         final exercise = session.exercises.firstWhere(
           (exercise) => exercise.id == workoutExerciseId,
         );

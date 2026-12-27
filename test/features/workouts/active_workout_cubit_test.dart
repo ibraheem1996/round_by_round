@@ -13,6 +13,55 @@ import '../../support/test_workout_repository.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('ignores duplicate additions and replacements before writing', () async {
+    const benchId = 'builtin:barbell_bench_press';
+    const deadliftId = 'builtin:deadlift';
+    const inclineBenchId = 'builtin:incline_bench_press';
+    final repository = TestWorkoutRepository();
+    final cubit = ActiveWorkoutCubit(repository, 'a');
+    addTearDown(cubit.close);
+    await cubit.restore();
+    await cubit.start(
+      name: 'Workout',
+      startedAt: DateTime(2026),
+      bodyWeightKg: 72.5,
+    );
+    final workoutId = (cubit.state as WorkoutReady).session!.id;
+    expect(
+      await cubit.addExercises(
+        workoutId: workoutId,
+        exerciseIds: [benchId, deadliftId],
+      ),
+      isTrue,
+    );
+    final beforeDuplicates = cubit.state as WorkoutReady;
+    final bench = beforeDuplicates.session!.exercises.first;
+    repository.failExerciseWrite = true;
+
+    for (final exerciseIds in [
+      [inclineBenchId, benchId],
+      [inclineBenchId, inclineBenchId],
+    ]) {
+      expect(
+        await cubit.addExercises(
+          workoutId: workoutId,
+          exerciseIds: exerciseIds,
+        ),
+        isTrue,
+      );
+    }
+    expect(
+      await cubit.replaceExercise(
+        workoutId: workoutId,
+        workoutExerciseId: bench.id,
+        exerciseId: deadliftId,
+      ),
+      isTrue,
+    );
+    expect(cubit.state, beforeDuplicates);
+    expect(repository.sessions['a'], beforeDuplicates.session);
+  });
+
   test(
     'planned main sets govern autofill until the last main set is removed',
     () async {
@@ -117,7 +166,7 @@ void main() {
   );
 
   test(
-    'links repeated occurrences and cleans up only the affected superset',
+    'links previously stored repeated occurrences and cleans up their superset',
     () async {
       final catalog = AssetExerciseCatalogRepository();
       final definitions = await catalog.loadAll();
@@ -128,19 +177,25 @@ void main() {
       final cardio = definitions.firstWhere(
         (definition) => definition.group.activity == ExerciseActivity.cardio,
       );
+      final replacementCardio = definitions.firstWhere(
+        (definition) =>
+            definition.group.activity == ExerciseActivity.cardio &&
+            definition.exerciseId != cardio.exerciseId,
+      );
       final repository = TestWorkoutRepository(catalog: catalog);
       final cubit = ActiveWorkoutCubit(repository, 'a');
       addTearDown(cubit.close);
-      await cubit.restore();
-      await cubit.start(
+      final started = await repository.start(
+        uid: 'a',
         name: 'Workout',
         startedAt: DateTime(2026),
         bodyWeightKg: 72.5,
       );
 
       WorkoutReady ready() => cubit.state as WorkoutReady;
-      final workoutId = ready().session!.id;
-      await cubit.addExercises(
+      final workoutId = started.session.id;
+      await repository.addExercises(
+        uid: 'a',
         workoutId: workoutId,
         exerciseIds: [
           strength.exerciseId,
@@ -150,6 +205,7 @@ void main() {
           strength.exerciseId,
         ],
       );
+      await cubit.restore();
       final [first, repeated, cardioOccurrence, other, otherPartner] =
           ready().session!.exercises;
       final setId = first.sets.single.id;
@@ -236,7 +292,7 @@ void main() {
         await cubit.replaceExercise(
           workoutId: workoutId,
           workoutExerciseId: first.id,
-          exerciseId: cardio.exerciseId,
+          exerciseId: replacementCardio.exerciseId,
         ),
         isTrue,
       );
@@ -263,7 +319,7 @@ void main() {
     () async {
       final catalog = AssetExerciseCatalogRepository();
       final definitions = await catalog.loadAll();
-      final definition = definitions.firstWhere(
+      final weightRepsExercises = definitions.where(
         (definition) =>
             definition.trackingType == ExerciseTrackingType.weightReps,
       );
@@ -280,7 +336,10 @@ void main() {
       final workoutId = ready().session!.id;
       await cubit.addExercises(
         workoutId: workoutId,
-        exerciseIds: [definition.exerciseId, definition.exerciseId],
+        exerciseIds: [
+          weightRepsExercises.first.exerciseId,
+          weightRepsExercises.last.exerciseId,
+        ],
       );
       final exercise = ready().session!.exercises.first;
       final setId = exercise.sets.single.id;

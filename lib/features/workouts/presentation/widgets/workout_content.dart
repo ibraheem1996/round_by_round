@@ -33,7 +33,10 @@ class WorkoutContent extends StatefulWidget {
   });
 
   final WorkoutReady ready;
-  final Future<List<String>?> Function({required bool isReplacing})
+  final Future<List<String>?> Function({
+    required Set<String> excludedExerciseIds,
+    required bool isReplacing,
+  })
   onPickExercise;
 
   @override
@@ -82,7 +85,16 @@ class _WorkoutContentState extends State<WorkoutContent> {
         return;
       }
       if (!mounted || cubit.isClosed) return;
+      final ready = cubit.state;
+      if (ready is! WorkoutReady || ready.writing != null) return;
+      final session = ready.session;
+      if (session == null || session.id != workoutId) return;
+
       final selected = await widget.onPickExercise(
+        excludedExerciseIds: {
+          for (final exercise in session.exercises)
+            if (exercise.id != workoutExerciseId) exercise.exerciseId,
+        },
         isReplacing: workoutExerciseId != null,
       );
       if (!mounted || cubit.isClosed || selected == null || selected.isEmpty) {

@@ -23,7 +23,10 @@ class ActiveWorkoutPage extends StatelessWidget {
   });
 
   final VoidCallback onClose;
-  final Future<List<String>?> Function({required bool isReplacing})
+  final Future<List<String>?> Function({
+    required Set<String> excludedExerciseIds,
+    required bool isReplacing,
+  })
   onPickExercise;
 
   @override

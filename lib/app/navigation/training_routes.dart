@@ -29,14 +29,15 @@ GoRoute buildTrainingRoute({
         pageBuilder: (context, state) => CustomTransitionPage<void>(
           key: state.pageKey,
           child: ActiveWorkoutPage(
-            onPickExercise: ({required isReplacing}) =>
-                context.push<List<String>>(
-                  AppRoutes.exercisePicker,
-                  extra: (
-                    excludedExerciseIds: <String>{},
-                    isReplacing: isReplacing,
-                  ),
-                ),
+            onPickExercise:
+                ({required excludedExerciseIds, required isReplacing}) =>
+                    context.push<List<String>>(
+                      AppRoutes.exercisePicker,
+                      extra: (
+                        excludedExerciseIds: excludedExerciseIds,
+                        isReplacing: isReplacing,
+                      ),
+                    ),
             onClose: () {
               if (context.canPop()) {
                 context.pop();

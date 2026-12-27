@@ -292,7 +292,7 @@ void main() {
   });
 
   testWidgets(
-    'adds repeated workout exercises and saves notes and final order',
+    'excludes used workout definitions and saves notes and final order',
     (tester) async {
       final auth = TestAuthGateway(userId: 'account-a');
       addTearDown(auth.close);
@@ -320,18 +320,33 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      Future<void> addBench() async {
-        await tap(find.text('Add exercise'));
-        await tester.enterText(find.byType(TextField), 'Barbell Bench Press');
+      Future<void> searchForExercise(String query) async {
+        await tester.enterText(find.byType(TextField), query);
         tester.testTextInput.hide();
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
-        await tap(find.byKey(const ValueKey('builtin:barbell_bench_press')));
-        await tap(find.text('Add (1)'));
       }
 
-      await addBench();
-      await addBench();
+      final inclineBench = find.byKey(
+        const ValueKey('builtin:incline_bench_press'),
+      );
+      final flatBench = find.byKey(
+        const ValueKey('builtin:barbell_bench_press'),
+      );
+      await tap(find.text('Add exercise'));
+      await searchForExercise('Incline Bench Press');
+      await tap(inclineBench);
+      await tap(find.text('Add (1)'));
+
+      await tap(find.text('Add exercise'));
+      await searchForExercise('Incline Bench Press');
+      expect(find.text('Already added'), findsOneWidget);
+      await tap(inclineBench);
+      expect(find.text('Add (1)'), findsNothing);
+      await searchForExercise('Barbell Bench Press');
+      await tap(flatBench);
+      await tap(find.text('Add (1)'));
+
       final exercises = workouts.sessions['account-a']!.exercises;
       expect(exercises, hasLength(2));
       expect(exercises.first.id, isNot(exercises.last.id));
@@ -351,6 +366,30 @@ void main() {
         );
       }
 
+      final workoutScroll = find
+          .descendant(
+            of: find.byType(WorkoutContent),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tap(menuFor(secondCard));
+      await tap(find.text('Replace exercise'));
+      await searchForExercise('Incline Bench Press');
+      expect(find.text('Already added'), findsOneWidget);
+      await tap(inclineBench);
+      expect(find.widgetWithText(AppBar, 'Replace exercise'), findsOneWidget);
+      await searchForExercise('Barbell Bench Press');
+      expect(
+        find.descendant(of: flatBench, matching: find.text('Already added')),
+        findsNothing,
+      );
+      await tap(flatBench);
+      final replacement = workouts.sessions['account-a']!.exercises.last;
+      expect(replacement.id, exercises.last.id);
+      expect(replacement.sets.single.id, isNot(exercises.last.sets.single.id));
+      tester.state<ScrollableState>(workoutScroll).position.jumpTo(0);
+      await tester.pumpAndSettle();
+
       await tap(menuFor(firstCard));
       expect(find.text('Remove from Superset'), findsNothing);
       await tap(find.text('Add to Superset'));
@@ -366,12 +405,6 @@ void main() {
       expect(workouts.supersetWrites, 1);
       expect(badgeFor(firstCard), findsOneWidget);
 
-      final workoutScroll = find
-          .descendant(
-            of: find.byType(WorkoutContent),
-            matching: find.byType(Scrollable),
-          )
-          .first;
       tester.state<ScrollableState>(workoutScroll).position.jumpTo(0);
       await tester.pumpAndSettle();
       final name = find.byType(TextField).first;
