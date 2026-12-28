@@ -649,4 +649,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activeWorkoutClose => 'Close';
+
+  @override
+  String get workoutFinishTitle => 'Workout summary';
+
+  @override
+  String get workoutFinishSave => 'Finish and save';
+
+  @override
+  String get workoutFinishCorrectValues =>
+      'Correct the highlighted values before finishing.';
+
+  @override
+  String get workoutFinishNeedsSet =>
+      'Complete at least one valid main set to finish, or discard this workout.';
+
+  @override
+  String get workoutFinishBack => 'Back';
+
+  @override
+  String get workoutFinishDate => 'Start date';
+
+  @override
+  String get workoutFinishTime => 'Start time';
+
+  @override
+  String get workoutFinishMinutes => 'Duration in minutes';
+
+  @override
+  String get workoutFinishInvalidMinutes => 'Enter a valid number of minutes.';
+
+  @override
+  String get workoutFinishDuration => 'Workout duration';
+
+  @override
+  String get workoutFinishVolume => 'Training volume (kg)';
+
+  @override
+  String get workoutFinishReps => 'Total reps';
+
+  @override
+  String get workoutFinishMainSets => 'Completed main sets';
+
+  @override
+  String get workoutFinishCardioDuration => 'Cardio duration';
+
+  @override
+  String get workoutFinishCardioDistance => 'Cardio distance (km)';
+
+  @override
+  String get workoutFinishRemoveIncomplete => 'Remove incomplete sets';
+
+  @override
+  String workoutFinishIncompleteCounts(int mainSets, int drops) {
+    final intl.NumberFormat mainSetsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String mainSetsString = mainSetsNumberFormat.format(mainSets);
+    final intl.NumberFormat dropsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String dropsString = dropsNumberFormat.format(drops);
+
+    return 'Main sets: $mainSetsString · Drops: $dropsString';
+  }
 }

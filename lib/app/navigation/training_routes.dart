@@ -3,7 +3,9 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/routines/presentation/cubit/routine_editor_state.dart';
+import '../../features/workouts/domain/workout_finish.dart';
 import '../../features/workouts/presentation/active_workout_page.dart';
+import '../../features/workouts/presentation/workout_finish_page.dart';
 import '../start_workout.dart';
 import 'app_route_guard.dart';
 import 'training_route_pages.dart';
@@ -29,6 +31,8 @@ GoRoute buildTrainingRoute({
         pageBuilder: (context, state) => CustomTransitionPage<void>(
           key: state.pageKey,
           child: ActiveWorkoutPage(
+            onFinish: (workout) =>
+                context.push(AppRoutes.workoutFinish, extra: workout),
             onPickExercise:
                 ({required excludedExerciseIds, required isReplacing}) =>
                     context.push<List<String>>(
@@ -58,6 +62,19 @@ GoRoute buildTrainingRoute({
             );
           },
         ),
+        routes: [
+          GoRoute(
+            parentNavigatorKey: rootNavigatorKey,
+            path: AppRoutes.workoutFinishChildPath,
+            redirect: (_, state) => state.extra is WorkoutFinishReady
+                ? null
+                : AppRoutes.activeWorkout,
+            builder: (context, state) => WorkoutFinishPage(
+              workout: state.extra as WorkoutFinishReady,
+              onDiscarded: () => context.go(AppRoutes.training),
+            ),
+          ),
+        ],
       ),
       GoRoute(
         parentNavigatorKey: rootNavigatorKey,

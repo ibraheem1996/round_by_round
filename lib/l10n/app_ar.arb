@@ -194,5 +194,34 @@
         "type": "String"
       }
     }
+  },
+  "workoutFinishTitle": "ملخص الحصة",
+  "workoutFinishSave": "إنهاء وحفظ",
+  "workoutFinishCorrectValues": "صحّح القيم المميزة قبل إنهاء الحصة.",
+  "workoutFinishNeedsSet": "أكمل جولة رئيسية صالحة واحدة على الأقل لإنهاء الحصة، أو تجاهل الحصة.",
+  "workoutFinishBack": "رجوع",
+  "workoutFinishDate": "تاريخ البداية",
+  "workoutFinishTime": "وقت البداية",
+  "workoutFinishMinutes": "المدة بالدقائق",
+  "workoutFinishInvalidMinutes": "أدخل عدد دقائق صالحًا.",
+  "workoutFinishDuration": "مدة الحصة",
+  "workoutFinishVolume": "الحجم التدريبي (كجم)",
+  "workoutFinishReps": "إجمالي التكرارات",
+  "workoutFinishMainSets": "الجولات الرئيسية المنجزة",
+  "workoutFinishCardioDuration": "مدة الكارديو",
+  "workoutFinishCardioDistance": "مسافة الكارديو (كم)",
+  "workoutFinishRemoveIncomplete": "حذف الجولات غير المكتملة",
+  "workoutFinishIncompleteCounts": "الجولات الرئيسية: {mainSets} · الدروب سيت: {drops}",
+  "@workoutFinishIncompleteCounts": {
+    "placeholders": {
+      "mainSets": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "drops": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   }
 }

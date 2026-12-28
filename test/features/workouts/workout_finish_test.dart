@@ -1,0 +1,133 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
+import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
+import 'package:round_by_round/features/workouts/domain/workout_finish.dart';
+import 'package:round_by_round/features/workouts/domain/workout_session.dart';
+import 'package:round_by_round/features/workouts/domain/workout_session_exercise.dart';
+import 'package:round_by_round/features/workouts/domain/workout_set.dart';
+import 'package:round_by_round/features/workouts/domain/workout_summary.dart';
+
+void main() {
+  test(
+    'promotes a valid parent in memory and counts incomplete rows separately',
+    () {
+      final workout = _session([
+        _exercise(ExerciseTrackingType.weightReps, [
+          const WorkoutSet(
+            id: 'main',
+            reps: 5,
+            weightKg: 10,
+            drops: [
+              WorkoutDrop(
+                id: 'completed',
+                reps: 3,
+                weightKg: 8,
+                isCompleted: true,
+              ),
+              WorkoutDrop(id: 'incomplete'),
+            ],
+          ),
+          const WorkoutSet(id: 'unfinished'),
+        ]),
+      ]);
+
+      final ready = prepareWorkoutFinish(workout) as WorkoutFinishReady;
+      expect(ready.incompleteMainSets, 1);
+      expect(ready.incompleteDrops, 1);
+      expect(workout.exercises.single.sets.first.isCompleted, isFalse);
+      expect(ready.session.exercises.single.sets.first.isCompleted, isTrue);
+      final summary = calculateWorkoutSummary(ready.session);
+      expect(summary.strengthMainSets, 1);
+      expect(summary.volumeKg, 74);
+      expect(summary.reps, 8);
+    },
+  );
+
+  test(
+    'reports invalid marked performance before missing completed main sets',
+    () {
+      const drop = WorkoutDrop(id: 'drop', reps: 2, isCompleted: true);
+      final workout = _session([
+        _exercise(ExerciseTrackingType.repsOnly, [
+          const WorkoutSet(id: 'main', drops: [drop]),
+        ]),
+      ]);
+
+      expect(
+        prepareWorkoutFinish(workout),
+        isA<WorkoutFinishNeedsCorrection>(),
+      );
+      expect(
+        prepareWorkoutFinish(_session([])),
+        isA<WorkoutFinishWithoutPerformance>(),
+      );
+    },
+  );
+
+  test('clamps assistance volume and keeps cardio totals separate', () {
+    final workout = _session([
+      _exercise(ExerciseTrackingType.assistedReps, [
+        const WorkoutSet(
+          id: 'assisted',
+          weightKg: 100,
+          reps: 4,
+          isCompleted: true,
+        ),
+      ]),
+      _exercise(ExerciseTrackingType.durationDistance, [
+        const WorkoutSet(
+          id: 'cardio',
+          durationSeconds: 60,
+          distanceMeters: 150,
+          isCompleted: true,
+          drops: [
+            WorkoutDrop(
+              id: 'drop',
+              durationSeconds: 30,
+              distanceMeters: 75,
+              isCompleted: true,
+            ),
+          ],
+        ),
+      ], group: ExerciseGroup.cardio),
+    ]);
+
+    final summary = calculateWorkoutSummary(workout);
+    expect(summary.volumeKg, 0);
+    expect(summary.reps, 4);
+    expect(summary.strengthMainSets, 1);
+    expect(summary.hasCardio, isTrue);
+    expect(summary.cardioSeconds, 90);
+    expect(summary.cardioMeters, 225);
+  });
+}
+
+WorkoutSession _session(List<WorkoutSessionExercise> exercises) {
+  final startedAt = DateTime(2026);
+  return WorkoutSession(
+    id: 'workout',
+    name: 'Workout',
+    status: WorkoutStatus.active,
+    source: WorkoutSource.empty,
+    startedAt: startedAt,
+    bodyWeightKg: 80,
+    timerStartedAt: startedAt,
+    exercises: exercises,
+  );
+}
+
+WorkoutSessionExercise _exercise(
+  ExerciseTrackingType trackingType,
+  List<WorkoutSet> sets, {
+  ExerciseGroup group = ExerciseGroup.chest,
+}) {
+  return WorkoutSessionExercise(
+    id: trackingType.name,
+    exerciseId: trackingType.name,
+    nameAr: 'تمرين',
+    nameEn: 'Exercise',
+    trackingType: trackingType,
+    exerciseGroup: group,
+    sets: sets,
+  );
+}

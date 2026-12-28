@@ -22,6 +22,8 @@ import 'package:round_by_round/features/workouts/domain/workout_session.dart';
 import 'package:round_by_round/features/routines/presentation/cubit/routine_list_cubit.dart';
 import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
 import 'package:round_by_round/features/workouts/presentation/active_workout_page.dart';
+import 'package:round_by_round/features/workouts/presentation/cubit/active_workout_cubit.dart';
+import 'package:round_by_round/features/workouts/presentation/workout_finish_page.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/mini_workout_bar.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/workout_content.dart';
 import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
@@ -627,6 +629,131 @@ void main() {
       expect(workouts.reads, 1);
     },
   );
+
+  testWidgets('previews finish, resets local edits and confirms discard once', (
+    tester,
+  ) async {
+    final auth = TestAuthGateway(userId: 'account-a');
+    addTearDown(auth.close);
+    tester.platformDispatcher.localesTestValue = const [Locale('en')];
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final workouts = TestWorkoutRepository(catalog: repository);
+    final started = await workouts.start(
+      uid: 'account-a',
+      name: 'Workout to finish',
+      startedAt: DateTime.now(),
+      bodyWeightKg: 72.5,
+    );
+
+    await tester.pumpWidget(
+      testApp(
+        TestPreferences(completed: true),
+        auth,
+        exerciseCatalog: repository,
+        workouts: workouts,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Complete at least one valid main set'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Back').last);
+    await tester.pumpAndSettle();
+
+    final occurrence = (await workouts.addExercises(
+      uid: 'account-a',
+      workoutId: started.session.id,
+      exerciseIds: ['builtin:barbell_bench_press'],
+    )).single;
+    final mainSet = occurrence.sets.single.copyWith(
+      reps: 5,
+      weightKg: 10,
+      drops: [
+        const WorkoutDrop(id: 'drop', reps: 3, weightKg: 8, isCompleted: true),
+      ],
+    );
+    await workouts.updateSets(
+      uid: 'account-a',
+      workoutId: started.session.id,
+      workoutExerciseId: occurrence.id,
+      sets: [mainSet.copyWith(reps: 0)],
+      autoFillEnabled: true,
+    );
+    final cubit = tester
+        .element(find.byType(ActiveWorkoutPage))
+        .read<ActiveWorkoutCubit>();
+    await cubit.restore();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Correct the highlighted values before finishing.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close').last);
+    await tester.pumpAndSettle();
+
+    await workouts.updateSets(
+      uid: 'account-a',
+      workoutId: started.session.id,
+      workoutExerciseId: occurrence.id,
+      sets: [mainSet],
+      autoFillEnabled: true,
+    );
+    await cubit.restore();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Workout summary'), findsOneWidget);
+    final save = find.widgetWithText(AdaptiveButton, 'Finish and save');
+    expect(tester.widget<AdaptiveButton>(save).enabled, isFalse);
+    expect(find.text('74'), findsOneWidget);
+    await tester.tap(find.text('Workout duration'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Duration in minutes'),
+      '90',
+    );
+    await tester.tap(find.text('Done').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1h 30min'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), 'Temporary title');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(workouts.sessions['account-a']!.name, 'Workout to finish');
+    expect(
+      workouts.sessions['account-a']!.exercises.single.sets.single.isCompleted,
+      isFalse,
+    );
+
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Workout to finish'), findsOneWidget);
+    expect(find.text('1h 30min'), findsNothing);
+    final discard = find.widgetWithText(AdaptiveButton, 'Discard workout');
+    await tester.scrollUntilVisible(
+      discard,
+      180,
+      scrollable: find
+          .descendant(
+            of: find.byType(WorkoutFinishPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(discard);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard workout').last);
+    await tester.pumpAndSettle();
+    expect(workouts.sessions['account-a'], isNull);
+    expect(find.byType(WorkoutStartPage), findsOneWidget);
+    expect(find.byType(MiniWorkoutBar), findsNothing);
+  });
 
   testWidgets('protects an exercise when only an invalid Drop is marked', (
     tester,

@@ -652,4 +652,66 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get activeWorkoutClose => 'إغلاق';
+
+  @override
+  String get workoutFinishTitle => 'ملخص الحصة';
+
+  @override
+  String get workoutFinishSave => 'إنهاء وحفظ';
+
+  @override
+  String get workoutFinishCorrectValues =>
+      'صحّح القيم المميزة قبل إنهاء الحصة.';
+
+  @override
+  String get workoutFinishNeedsSet =>
+      'أكمل جولة رئيسية صالحة واحدة على الأقل لإنهاء الحصة، أو تجاهل الحصة.';
+
+  @override
+  String get workoutFinishBack => 'رجوع';
+
+  @override
+  String get workoutFinishDate => 'تاريخ البداية';
+
+  @override
+  String get workoutFinishTime => 'وقت البداية';
+
+  @override
+  String get workoutFinishMinutes => 'المدة بالدقائق';
+
+  @override
+  String get workoutFinishInvalidMinutes => 'أدخل عدد دقائق صالحًا.';
+
+  @override
+  String get workoutFinishDuration => 'مدة الحصة';
+
+  @override
+  String get workoutFinishVolume => 'الحجم التدريبي (كجم)';
+
+  @override
+  String get workoutFinishReps => 'إجمالي التكرارات';
+
+  @override
+  String get workoutFinishMainSets => 'الجولات الرئيسية المنجزة';
+
+  @override
+  String get workoutFinishCardioDuration => 'مدة الكارديو';
+
+  @override
+  String get workoutFinishCardioDistance => 'مسافة الكارديو (كم)';
+
+  @override
+  String get workoutFinishRemoveIncomplete => 'حذف الجولات غير المكتملة';
+
+  @override
+  String workoutFinishIncompleteCounts(int mainSets, int drops) {
+    final intl.NumberFormat mainSetsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String mainSetsString = mainSetsNumberFormat.format(mainSets);
+    final intl.NumberFormat dropsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String dropsString = dropsNumberFormat.format(drops);
+
+    return 'الجولات الرئيسية: $mainSetsString · الدروب سيت: $dropsString';
+  }
 }

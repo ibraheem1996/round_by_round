@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/design_system/app_text_scale_limits.dart';
 import '../../domain/workout_session.dart';
 import '../cubit/active_workout_cubit.dart';
+import '../cubit/active_workout_state.dart';
 
 class WorkoutNameField extends StatefulWidget {
   const WorkoutNameField({
@@ -87,4 +88,32 @@ class _WorkoutNameFieldState extends State<WorkoutNameField> {
     _name.dispose();
     super.dispose();
   }
+}
+
+Future<WorkoutSession?> workoutAfterNameEdit({
+  required BuildContext context,
+  required String workoutId,
+}) async {
+  final cubit = context.read<ActiveWorkoutCubit>();
+  FocusManager.instance.primaryFocus?.unfocus();
+  // Let the focus notification start the name write before reading state.
+  await WidgetsBinding.instance.endOfFrame;
+  if (!context.mounted || cubit.isClosed) return null;
+
+  final state = cubit.state;
+  if (state is WorkoutReady && state.writing == WorkoutWrite.rename) {
+    await cubit.stream.firstWhere(
+      (state) => state is! WorkoutReady || state.writing == null,
+      orElse: () => const ActiveWorkoutState.loading(),
+    );
+  }
+  if (!context.mounted || cubit.isClosed) return null;
+
+  final ready = cubit.state;
+  if (ready is! WorkoutReady ||
+      ready.writing != null ||
+      ready.session?.id != workoutId) {
+    return null;
+  }
+  return ready.session;
 }

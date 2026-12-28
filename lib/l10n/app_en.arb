@@ -256,5 +256,34 @@
         "type": "String"
       }
     }
+  },
+  "workoutFinishTitle": "Workout summary",
+  "workoutFinishSave": "Finish and save",
+  "workoutFinishCorrectValues": "Correct the highlighted values before finishing.",
+  "workoutFinishNeedsSet": "Complete at least one valid main set to finish, or discard this workout.",
+  "workoutFinishBack": "Back",
+  "workoutFinishDate": "Start date",
+  "workoutFinishTime": "Start time",
+  "workoutFinishMinutes": "Duration in minutes",
+  "workoutFinishInvalidMinutes": "Enter a valid number of minutes.",
+  "workoutFinishDuration": "Workout duration",
+  "workoutFinishVolume": "Training volume (kg)",
+  "workoutFinishReps": "Total reps",
+  "workoutFinishMainSets": "Completed main sets",
+  "workoutFinishCardioDuration": "Cardio duration",
+  "workoutFinishCardioDistance": "Cardio distance (km)",
+  "workoutFinishRemoveIncomplete": "Remove incomplete sets",
+  "workoutFinishIncompleteCounts": "Main sets: {mainSets} · Drops: {drops}",
+  "@workoutFinishIncompleteCounts": {
+    "placeholders": {
+      "mainSets": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "drops": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   }
 }

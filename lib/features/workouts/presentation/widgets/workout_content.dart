@@ -20,19 +20,21 @@ import 'workout_progress_card.dart';
 import '../cubit/active_workout_cubit.dart';
 import '../cubit/active_workout_state.dart';
 import '../discard_workout.dart';
-import 'workout_exercise_card.dart';
 import 'workout_name_field.dart';
+import 'workout_exercise_card.dart';
 import 'workout_performance_note_sheet.dart';
 import 'workout_superset_target_sheet.dart';
 
 class WorkoutContent extends StatefulWidget {
   const WorkoutContent({
     required this.ready,
+    required this.onReorderingChanged,
     required this.onPickExercise,
     super.key,
   });
 
   final WorkoutReady ready;
+  final ValueChanged<bool> onReorderingChanged;
   final Future<List<String>?> Function({
     required Set<String> excludedExerciseIds,
     required bool isReplacing,
@@ -51,23 +53,11 @@ class _WorkoutContentState extends State<WorkoutContent> {
   bool get _canEdit => widget.ready.writing == null && !_isOpeningEditor;
 
   Future<bool> _unfocusName() async {
-    final cubit = context.read<ActiveWorkoutCubit>();
-    FocusManager.instance.primaryFocus?.unfocus();
-    // Focus notifications are delivered after the current synchronous action.
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted || cubit.isClosed) return false;
-    final state = cubit.state;
-    if (state is WorkoutReady && state.writing == WorkoutWrite.rename) {
-      await cubit.stream.firstWhere(
-        (state) => state is! WorkoutReady || state.writing == null,
-        orElse: () => const ActiveWorkoutState.loading(),
-      );
-    }
-    if (!mounted || cubit.isClosed) return false;
-    final ready = cubit.state;
-    return ready is WorkoutReady &&
-        ready.writing == null &&
-        ready.session?.id == widget.ready.session?.id;
+    final session = await workoutAfterNameEdit(
+      context: context,
+      workoutId: widget.ready.session!.id,
+    );
+    return session != null && mounted;
   }
 
   Future<void> _pickExercises({String? workoutExerciseId}) async {
@@ -435,6 +425,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
       if (!await _unfocusName()) return;
       if (!mounted) return;
       setState(() => _reorderDraft = [...widget.ready.session!.exercises]);
+      widget.onReorderingChanged(true);
     } finally {
       if (mounted) setState(() => _isOpeningEditor = false);
     }
@@ -455,6 +446,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
     final storedIds = session.exercises.map((exercise) => exercise.id).toList();
     if (listEquals(draftIds, storedIds)) {
       setState(() => _reorderDraft = null);
+      widget.onReorderingChanged(false);
       return;
     }
     setState(() => _isFinishingOrder = true);
@@ -467,6 +459,7 @@ class _WorkoutContentState extends State<WorkoutContent> {
       _isFinishingOrder = false;
       if (saved) _reorderDraft = null;
     });
+    if (saved) widget.onReorderingChanged(false);
     await _showFailureIfNeeded(saved);
   }
 

@@ -9,6 +9,7 @@ import '../../../../shared/design_system/app_text_scale_value.dart';
 import '../../../../shared/widgets/app_swipe_action_row.dart';
 import '../../../exercises/domain/exercise_definition.dart';
 import '../../../exercises/set_field_formatting.dart';
+import '../../domain/workout_finish.dart';
 import '../../domain/workout_drop.dart';
 import '../../domain/workout_session_exercise.dart';
 import '../../domain/workout_set.dart';
@@ -110,6 +111,10 @@ class WorkoutSetsSection extends StatelessWidget {
                     readValue: set.valueFor,
                     isCompleted: set.isCompleted,
                     isValid: set.isValidFor(trackingType),
+                    hasEligibleDrop: hasCompletedValidDrop(
+                      set: set,
+                      trackingType: trackingType,
+                    ),
                     labels: labels,
                     isStacked: useStackedSets,
                     canEdit: canEdit,
@@ -321,6 +326,7 @@ class _WorkoutPerformanceRow extends StatefulWidget {
     required this.readValue,
     required this.isCompleted,
     required this.isValid,
+    this.hasEligibleDrop = false,
     required this.labels,
     required this.isStacked,
     required this.canEdit,
@@ -337,6 +343,7 @@ class _WorkoutPerformanceRow extends StatefulWidget {
   final num Function(PlannedSetField field) readValue;
   final bool isCompleted;
   final bool isValid;
+  final bool hasEligibleDrop;
   final List<String> labels;
   final bool isStacked;
 
@@ -379,7 +386,8 @@ class _WorkoutPerformanceRowState extends State<_WorkoutPerformanceRow> {
     final trackingType = widget.trackingType;
     final isValid = widget.isValid;
     final showWarning =
-        !isValid && (widget.isCompleted || _attemptedCompletion);
+        !isValid &&
+        (widget.isCompleted || widget.hasEligibleDrop || _attemptedCompletion);
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
       color: colors.onSurfaceVariant,
     );

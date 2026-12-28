@@ -7,27 +7,71 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/design_system/app_spacing.dart';
 import '../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../shared/widgets/app_bottom_sheet.dart';
+import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_page_frame.dart';
 import '../../../shared/widgets/app_toolbar_title.dart';
+import '../domain/workout_finish.dart';
 import 'cubit/active_workout_cubit.dart';
 import 'cubit/active_workout_state.dart';
+import 'discard_workout.dart';
 import 'widgets/workout_duration.dart';
+import 'widgets/workout_name_field.dart';
 import 'widgets/workout_content.dart';
 import 'widgets/workout_timer_sheet.dart';
 
-class ActiveWorkoutPage extends StatelessWidget {
+class ActiveWorkoutPage extends StatefulWidget {
   const ActiveWorkoutPage({
     required this.onClose,
+    required this.onFinish,
     required this.onPickExercise,
     super.key,
   });
 
   final VoidCallback onClose;
+  final ValueChanged<WorkoutFinishReady> onFinish;
   final Future<List<String>?> Function({
     required Set<String> excludedExerciseIds,
     required bool isReplacing,
   })
   onPickExercise;
+
+  @override
+  State<ActiveWorkoutPage> createState() => _ActiveWorkoutPageState();
+}
+
+class _ActiveWorkoutPageState extends State<ActiveWorkoutPage> {
+  bool _isReordering = false;
+
+  Future<void> _openFinish(String workoutId) async {
+    final session = await workoutAfterNameEdit(
+      context: context,
+      workoutId: workoutId,
+    );
+    if (!mounted ||
+        session == null ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+
+    final strings = AppLocalizations.of(context)!;
+    switch (prepareWorkoutFinish(session)) {
+      case WorkoutFinishNeedsCorrection():
+        await AppDialog.alert(
+          context: context,
+          title: strings.workoutFinishCorrectValues,
+          closeLabel: strings.activeWorkoutClose,
+        );
+      case WorkoutFinishWithoutPerformance():
+        await confirmDiscardWorkout(
+          context: context,
+          workoutId: session.id,
+          message: strings.workoutFinishNeedsSet,
+          cancelLabel: strings.workoutFinishBack,
+        );
+      case final WorkoutFinishReady ready:
+        widget.onFinish(ready);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +84,7 @@ class ActiveWorkoutPage extends StatelessWidget {
       listenWhen: (_, current) =>
           current is WorkoutReady && current.session == null,
       listener: (context, state) {
-        if (ModalRoute.of(context)?.isCurrent == true) onClose();
+        if (ModalRoute.of(context)?.isCurrent == true) widget.onClose();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -48,7 +92,7 @@ class ActiveWorkoutPage extends StatelessWidget {
           leading: Tooltip(
             message: strings.activeWorkoutMinimize,
             child: AdaptiveButton.icon(
-              onPressed: onClose,
+              onPressed: widget.onClose,
               icon: Icons.keyboard_arrow_down,
               iconColor: Theme.of(context).colorScheme.onSurface,
               style: AdaptiveButtonStyle.glass,
@@ -94,8 +138,10 @@ class ActiveWorkoutPage extends StatelessWidget {
                   child: SizedBox(
                     width: 80,
                     child: AdaptiveButton(
-                      onPressed: () {},
-                      enabled: true,
+                      onPressed: isWriting || _isReordering
+                          ? null
+                          : () => _openFinish(session.id),
+                      enabled: !isWriting && !_isReordering,
                       label: strings.activeWorkoutFinish,
                       color: colors.primary,
                       style: AdaptiveButtonStyle.prominentGlass,
@@ -127,11 +173,13 @@ class ActiveWorkoutPage extends StatelessWidget {
             WorkoutReady() when session != null => WorkoutContent(
               key: ValueKey(session.id),
               ready: state,
-              onPickExercise: onPickExercise,
+              onPickExercise: widget.onPickExercise,
+              onReorderingChanged: (isReordering) =>
+                  setState(() => _isReordering = isReordering),
             ),
             _ => Center(
               child: TextButton(
-                onPressed: onClose,
+                onPressed: widget.onClose,
                 child: Text(strings.activeWorkoutClose),
               ),
             ),

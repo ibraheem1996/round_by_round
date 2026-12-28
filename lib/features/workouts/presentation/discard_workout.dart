@@ -9,14 +9,16 @@ import 'cubit/active_workout_state.dart';
 Future<bool> confirmDiscardWorkout({
   required BuildContext context,
   required String workoutId,
+  String? message,
+  String? cancelLabel,
 }) async {
   final cubit = context.read<ActiveWorkoutCubit>();
   final strings = AppLocalizations.of(context)!;
   final confirmed = await AppDialog.confirm(
     context: context,
     title: strings.activeWorkoutDiscard,
-    message: strings.activeWorkoutDiscardMessage,
-    cancelLabel: strings.activeWorkoutCancel,
+    message: message ?? strings.activeWorkoutDiscardMessage,
+    cancelLabel: cancelLabel ?? strings.activeWorkoutCancel,
     confirmLabel: strings.activeWorkoutDiscard,
   );
   if (!confirmed || !context.mounted || cubit.isClosed) return false;
