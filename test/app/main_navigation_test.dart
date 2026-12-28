@@ -701,7 +701,10 @@ void main() {
       uid: 'account-a',
       workoutId: started.session.id,
       workoutExerciseId: occurrence.id,
-      sets: [mainSet],
+      sets: [
+        mainSet,
+        mainSet.copyWith(id: 'unfinished', reps: 4, drops: []),
+      ],
       autoFillEnabled: true,
     );
     await cubit.restore();
@@ -713,28 +716,88 @@ void main() {
     final save = find.widgetWithText(AdaptiveButton, 'Finish and save');
     expect(tester.widget<AdaptiveButton>(save).enabled, isFalse);
     expect(find.text('74'), findsOneWidget);
-    await tester.tap(find.text('Workout duration'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Duration in minutes'),
-      '90',
+    expect(
+      tester.getTopLeft(find.text('Workout duration')).dy,
+      tester.getTopLeft(find.text('Training volume (kg)')).dy,
     );
+    expect(
+      tester.getSize(find.widgetWithText(Card, 'Completed reps')).height,
+      tester.getSize(find.widgetWithText(Card, 'Main sets')).height,
+    );
+    expect(find.text('of 12'), findsOneWidget);
+    expect(find.text('of 2'), findsOneWidget);
+
+    await tester.tap(find.text('Start date'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppLabeledWheel), findsNWidgets(3));
+    final day = tester.widget<AppLabeledWheel>(
+      find.byType(AppLabeledWheel).first,
+    );
+    day.controller.jumpToItem(day.controller.selectedItem == 0 ? 1 : 0);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Done').last);
     await tester.pumpAndSettle();
-    expect(find.text('1h 30min'), findsOneWidget);
+    expect(
+      workouts.sessions['account-a']!.startedAt,
+      started.session.startedAt,
+    );
+
+    await tester.tap(find.text('Workout duration'));
+    await tester.pumpAndSettle();
+    final wheels = tester
+        .widgetList<AppLabeledWheel>(find.byType(AppLabeledWheel))
+        .toList();
+    expect(wheels, hasLength(2));
+    wheels[0].controller.jumpToItem(1);
+    wheels[1].controller.jumpToItem(30);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done').last);
+    await tester.pumpAndSettle();
+    expect(find.text('\u206601:30\u2069'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'Temporary title');
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(workouts.sessions['account-a']!.name, 'Workout to finish');
     expect(
-      workouts.sessions['account-a']!.exercises.single.sets.single.isCompleted,
+      workouts.sessions['account-a']!.exercises.single.sets.first.isCompleted,
       isFalse,
     );
 
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
     expect(find.text('Workout to finish'), findsOneWidget);
-    expect(find.text('1h 30min'), findsNothing);
+    expect(find.text('\u206601:30\u2069'), findsNothing);
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 3.2;
+    await tester.pumpAndSettle();
+    tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+    await tester.pumpAndSettle();
+    final page = find.byType(WorkoutFinishPage);
+    expect(Directionality.of(tester.element(page)), TextDirection.rtl);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('حفظ')),
+      findsOneWidget,
+    );
+    final finishScroll = find.descendant(
+      of: page,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('مدة الحصة'),
+      120,
+      scrollable: finishScroll,
+    );
+    expect(
+      tester.getTopLeft(find.text('الحجم التدريبي (كجم)')).dy,
+      greaterThan(tester.getTopLeft(find.text('مدة الحصة')).dy),
+    );
+    tester.platformDispatcher.localesTestValue = const [Locale('en')];
+    await tester.pumpAndSettle();
     final discard = find.widgetWithText(AdaptiveButton, 'Discard workout');
     await tester.scrollUntilVisible(
       discard,
@@ -746,7 +809,9 @@ void main() {
           )
           .first,
     );
-    await tester.tap(discard);
+    await tester.ensureVisible(discard);
+    await tester.pumpAndSettle();
+    await tester.tap(discard.hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Discard workout').last);
     await tester.pumpAndSettle();

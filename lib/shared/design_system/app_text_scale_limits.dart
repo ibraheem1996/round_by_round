@@ -14,4 +14,5 @@ abstract final class AppTextScaleLimits {
   static const double compactButton = 1.9;
   static const double toolbar = 1.6;
   static const double badge = 2.0;
+  static const double primaryButton = 2.0;
 }

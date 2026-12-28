@@ -259,17 +259,15 @@
   },
   "workoutFinishTitle": "Workout summary",
   "workoutFinishSave": "Finish and save",
+  "workoutFinishSaveShort": "Save",
   "workoutFinishCorrectValues": "Correct the highlighted values before finishing.",
   "workoutFinishNeedsSet": "Complete at least one valid main set to finish, or discard this workout.",
   "workoutFinishBack": "Back",
   "workoutFinishDate": "Start date",
-  "workoutFinishTime": "Start time",
-  "workoutFinishMinutes": "Duration in minutes",
-  "workoutFinishInvalidMinutes": "Enter a valid number of minutes.",
   "workoutFinishDuration": "Workout duration",
   "workoutFinishVolume": "Training volume (kg)",
-  "workoutFinishReps": "Total reps",
-  "workoutFinishMainSets": "Completed main sets",
+  "workoutFinishReps": "Completed reps",
+  "workoutFinishMainSets": "Main sets",
   "workoutFinishCardioDuration": "Cardio duration",
   "workoutFinishCardioDistance": "Cardio distance (km)",
   "workoutFinishRemoveIncomplete": "Remove incomplete sets",
@@ -281,6 +279,19 @@
         "format": "decimalPattern"
       },
       "drops": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "durationHours": "Hours",
+  "workoutFinishDay": "Day",
+  "workoutFinishMonth": "Month",
+  "workoutFinishYear": "Year",
+  "workoutFinishOutOf": "of {total}",
+  "@workoutFinishOutOf": {
+    "placeholders": {
+      "total": {
         "type": "int",
         "format": "decimalPattern"
       }

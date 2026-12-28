@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/theme/app_typography.dart';
+import '../design_system/app_control_sizes.dart';
 import '../design_system/app_radius.dart';
+import '../design_system/app_spacing.dart';
+import '../design_system/app_text_scale_value.dart';
 
 class AppWheelPicker extends StatefulWidget {
   const AppWheelPicker({
@@ -104,6 +108,55 @@ class _AppWheelPickerState extends State<AppWheelPicker> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class AppLabeledWheel extends StatelessWidget {
+  const AppLabeledWheel({
+    required this.label,
+    required this.controller,
+    required this.itemCount,
+    required this.labelAt,
+    this.onSelectedItemChanged,
+    super.key,
+  });
+
+  final String label;
+  final FixedExtentScrollController controller;
+  final int itemCount;
+  final String Function(int index) labelAt;
+  final ValueChanged<int>? onSelectedItemChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final valueStyle = context.appTypography.wheelValue;
+    final fontSize =
+        valueStyle.fontSize ?? AppTextScaleValue.defaultBaseFontSize;
+    final scaledTextHeight = MediaQuery.textScalerOf(context).scale(fontSize);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, textAlign: TextAlign.center),
+        AppWheelPicker(
+          controller: controller,
+          itemExtent: (scaledTextHeight + AppSpacing.sectionGap).clamp(
+            AppControlSizes.minimumTapTarget,
+            double.infinity,
+          ),
+          itemCount: itemCount,
+          visibleItemCount: 3,
+          onSelectedItemChanged: (index) => onSelectedItemChanged?.call(index),
+          itemBuilder: (context, index) => Center(
+            child: Text(
+              labelAt(index),
+              style: valueStyle,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

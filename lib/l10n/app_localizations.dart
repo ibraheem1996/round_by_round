@@ -1233,6 +1233,12 @@ abstract class AppLocalizations {
   /// **'Finish and save'**
   String get workoutFinishSave;
 
+  /// No description provided for @workoutFinishSaveShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get workoutFinishSaveShort;
+
   /// No description provided for @workoutFinishCorrectValues.
   ///
   /// In en, this message translates to:
@@ -1257,24 +1263,6 @@ abstract class AppLocalizations {
   /// **'Start date'**
   String get workoutFinishDate;
 
-  /// No description provided for @workoutFinishTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Start time'**
-  String get workoutFinishTime;
-
-  /// No description provided for @workoutFinishMinutes.
-  ///
-  /// In en, this message translates to:
-  /// **'Duration in minutes'**
-  String get workoutFinishMinutes;
-
-  /// No description provided for @workoutFinishInvalidMinutes.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a valid number of minutes.'**
-  String get workoutFinishInvalidMinutes;
-
   /// No description provided for @workoutFinishDuration.
   ///
   /// In en, this message translates to:
@@ -1290,13 +1278,13 @@ abstract class AppLocalizations {
   /// No description provided for @workoutFinishReps.
   ///
   /// In en, this message translates to:
-  /// **'Total reps'**
+  /// **'Completed reps'**
   String get workoutFinishReps;
 
   /// No description provided for @workoutFinishMainSets.
   ///
   /// In en, this message translates to:
-  /// **'Completed main sets'**
+  /// **'Main sets'**
   String get workoutFinishMainSets;
 
   /// No description provided for @workoutFinishCardioDuration.
@@ -1322,6 +1310,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Main sets: {mainSets} · Drops: {drops}'**
   String workoutFinishIncompleteCounts(int mainSets, int drops);
+
+  /// No description provided for @durationHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get durationHours;
+
+  /// No description provided for @workoutFinishDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get workoutFinishDay;
+
+  /// No description provided for @workoutFinishMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get workoutFinishMonth;
+
+  /// No description provided for @workoutFinishYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get workoutFinishYear;
+
+  /// No description provided for @workoutFinishOutOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total}'**
+  String workoutFinishOutOf(int total);
 }
 
 class _AppLocalizationsDelegate

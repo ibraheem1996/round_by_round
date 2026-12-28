@@ -657,6 +657,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workoutFinishSave => 'Finish and save';
 
   @override
+  String get workoutFinishSaveShort => 'Save';
+
+  @override
   String get workoutFinishCorrectValues =>
       'Correct the highlighted values before finishing.';
 
@@ -671,25 +674,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workoutFinishDate => 'Start date';
 
   @override
-  String get workoutFinishTime => 'Start time';
-
-  @override
-  String get workoutFinishMinutes => 'Duration in minutes';
-
-  @override
-  String get workoutFinishInvalidMinutes => 'Enter a valid number of minutes.';
-
-  @override
   String get workoutFinishDuration => 'Workout duration';
 
   @override
   String get workoutFinishVolume => 'Training volume (kg)';
 
   @override
-  String get workoutFinishReps => 'Total reps';
+  String get workoutFinishReps => 'Completed reps';
 
   @override
-  String get workoutFinishMainSets => 'Completed main sets';
+  String get workoutFinishMainSets => 'Main sets';
 
   @override
   String get workoutFinishCardioDuration => 'Cardio duration';
@@ -710,5 +704,26 @@ class AppLocalizationsEn extends AppLocalizations {
     final String dropsString = dropsNumberFormat.format(drops);
 
     return 'Main sets: $mainSetsString · Drops: $dropsString';
+  }
+
+  @override
+  String get durationHours => 'Hours';
+
+  @override
+  String get workoutFinishDay => 'Day';
+
+  @override
+  String get workoutFinishMonth => 'Month';
+
+  @override
+  String get workoutFinishYear => 'Year';
+
+  @override
+  String workoutFinishOutOf(int total) {
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'of $totalString';
   }
 }

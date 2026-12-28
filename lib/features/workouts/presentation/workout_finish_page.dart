@@ -1,18 +1,23 @@
-import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_typography.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/design_system/app_responsive_value.dart';
+import '../../../shared/design_system/app_icon_sizes.dart';
+import '../../../shared/design_system/app_radius.dart';
 import '../../../shared/design_system/app_spacing.dart';
-import '../../../shared/design_system/app_text_scale_limits.dart';
+import '../../../shared/design_system/app_text_scale_value.dart';
+import '../../../shared/design_system/app_window_class.dart';
 import '../../../shared/widgets/app_bottom_sheet.dart';
+import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_hours_minutes_sheet.dart';
 import '../../../shared/widgets/app_page_frame.dart';
+import '../../../shared/widgets/app_switch.dart';
 import '../../../shared/widgets/app_toolbar_title.dart';
 import '../domain/workout_finish.dart';
 import '../domain/workout_summary.dart';
 import 'discard_workout.dart';
-import 'widgets/workout_duration.dart';
+import 'widgets/workout_start_date_sheet.dart';
 
 class WorkoutFinishPage extends StatefulWidget {
   const WorkoutFinishPage({
@@ -29,276 +34,435 @@ class WorkoutFinishPage extends StatefulWidget {
 }
 
 class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
-  late final _summary = calculateWorkoutSummary(widget.workout.session);
+  late final WorkoutSummary _summary;
+
   late DateTime _startedAt;
   late Duration _duration;
+
   bool _removeIncomplete = false;
 
   @override
   void initState() {
     super.initState();
-    _startedAt = widget.workout.session.startedAt.toLocal();
-    _duration = widget.workout.session.elapsedAt(DateTime.now());
+
+    final session = widget.workout.session;
+
+    _summary = calculateWorkoutSummary(session);
+    _startedAt = session.startedAt.toLocal();
+    _duration = session.elapsedAt(DateTime.now());
   }
 
   Future<void> _editDate() async {
-    final date = await showDatePicker(
+    final selectedDate = await AppBottomSheet.show<DateTime>(
       context: context,
-      initialDate: _startedAt,
-      firstDate: DateTime(_startedAt.year - 100),
-      lastDate: DateTime(_startedAt.year + 100),
+      builder: (_) => WorkoutStartDateSheet(startedAt: _startedAt),
     );
-    if (!mounted || date == null) return;
+
+    if (!mounted || selectedDate == null) return;
 
     setState(() {
-      _startedAt = date.copyWith(
-        hour: _startedAt.hour,
-        minute: _startedAt.minute,
-      );
-    });
-  }
-
-  Future<void> _editTime() async {
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_startedAt),
-    );
-    if (!mounted || time == null) return;
-
-    setState(() {
-      _startedAt = _startedAt.copyWith(hour: time.hour, minute: time.minute);
+      _startedAt = selectedDate;
     });
   }
 
   Future<void> _editDuration() async {
     final strings = AppLocalizations.of(context)!;
-    final initialMinutes = _duration.inMinutes;
-    var minutes = initialMinutes;
-    final selectedMinutes = await AppBottomSheet.show<int>(
+
+    final selectedDuration = await AppBottomSheet.show<Duration>(
       context: context,
-      builder: (sheetContext) => AppPageFrame(
-        maxContentWidth: 600,
-        child: ListView(
-          children: [
-            Form(
-              child: Builder(
-                builder: (formContext) => Column(
-                  spacing: AppSpacing.relatedItemGap,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
-                      initialValue: initialMinutes.toString(),
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: strings.workoutFinishMinutes,
-                      ),
-                      validator: (text) {
-                        final enteredMinutes = int.tryParse(text?.trim() ?? '');
-                        if (enteredMinutes == null ||
-                            enteredMinutes < 0 ||
-                            enteredMinutes > 9999999) {
-                          return strings.workoutFinishInvalidMinutes;
-                        }
-                        minutes = enteredMinutes;
-                        return null;
-                      },
-                    ),
-                    AdaptiveButton(
-                      label: strings.activeWorkoutDone,
-                      onPressed: () {
-                        if (Form.of(formContext).validate()) {
-                          Navigator.of(sheetContext).pop(minutes);
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+      builder: (_) => AppHoursMinutesSheet(
+        initialDuration: _duration,
+        confirmLabel: strings.activeWorkoutDone,
       ),
     );
-    if (!mounted ||
-        selectedMinutes == null ||
-        selectedMinutes == initialMinutes) {
-      return;
-    }
 
-    setState(() => _duration = Duration(minutes: selectedMinutes));
+    if (!mounted || selectedDuration == null) return;
+
+    setState(() {
+      _duration = selectedDuration;
+    });
   }
 
-  Future<void> _discard() async {
+  Future<void> _discardWorkout() async {
     final discarded = await confirmDiscardWorkout(
       context: context,
       workoutId: widget.workout.session.id,
     );
-    if (mounted && discarded) widget.onDiscarded();
+
+    if (mounted && discarded) {
+      widget.onDiscarded();
+    }
+  }
+
+  String _formatDuration({
+    required Duration duration,
+    required String localeName,
+    bool includeSeconds = false,
+  }) {
+    final twoDigitsFormat = NumberFormat('00', localeName);
+
+    final hours = twoDigitsFormat.format(duration.inHours);
+
+    final minutes = twoDigitsFormat.format(duration.inMinutes % 60);
+
+    if (!includeSeconds) {
+      return '\u2066$hours:$minutes\u2069';
+    }
+
+    final seconds = twoDigitsFormat.format(duration.inSeconds % 60);
+
+    return '\u2066$hours:$minutes:$seconds\u2069';
+  }
+
+  Widget _buildSummaryCards(AppLocalizations strings) {
+    final decimalFormat = NumberFormat.decimalPatternDigits(
+      locale: strings.localeName,
+      decimalDigits: 2,
+    )..minimumFractionDigits = 0;
+
+    final integerFormat = NumberFormat.decimalPattern(strings.localeName);
+
+    final hasCompletedStrengthSets = _summary.strengthMainSets > 0;
+
+    const gap = AppSpacing.relatedItemGap;
+
+    final summaryCards = <Widget>[
+      _WorkoutSummaryCard(
+        title: strings.workoutFinishDuration,
+        icon: Icons.timer_outlined,
+        value: _formatDuration(
+          duration: _duration,
+          localeName: strings.localeName,
+        ),
+        onTap: _editDuration,
+      ),
+    ];
+
+    // Strength cards.
+    if (hasCompletedStrengthSets) {
+      summaryCards.addAll([
+        _WorkoutSummaryCard(
+          title: strings.workoutFinishVolume,
+          icon: Icons.fitness_center,
+          value: decimalFormat.format(_summary.volumeKg),
+        ),
+        _WorkoutSummaryCard(
+          title: strings.workoutFinishReps,
+          icon: Icons.repeat,
+          value: integerFormat.format(_summary.reps),
+          supportingText: strings.workoutFinishOutOf(_summary.totalReps),
+        ),
+        _WorkoutSummaryCard(
+          title: strings.workoutFinishMainSets,
+          icon: Icons.checklist,
+          value: integerFormat.format(_summary.strengthMainSets),
+          supportingText: strings.workoutFinishOutOf(
+            _summary.totalStrengthMainSets,
+          ),
+        ),
+      ]);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: gap,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const minimumWidthForTwoColumns =
+                AppWindowClass.mediumBreakpoint / 2 + gap;
+
+            final hasEnoughWidth =
+                constraints.maxWidth >= minimumWidthForTwoColumns;
+
+            final hasLargeText = AppTextScaleValue.isLargeOrHigher(context);
+
+            final useTwoColumns = hasEnoughWidth && !hasLargeText;
+
+            if (!useTwoColumns) {
+              return Column(
+                spacing: gap,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: summaryCards,
+              );
+            }
+
+            return Column(
+              spacing: gap,
+              children: [
+                for (var index = 0; index < summaryCards.length; index += 2)
+                  IntrinsicHeight(
+                    child: Row(
+                      spacing: gap,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: summaryCards[index]),
+                        Expanded(
+                          child: index + 1 < summaryCards.length
+                              ? summaryCards[index + 1]
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+
+        // Cardio summary.
+        if (_summary.hasCardio)
+          MediaQuery.removePadding(
+            context: context,
+            removeLeft: true,
+            removeRight: true,
+            child: Card(
+              margin: EdgeInsets.zero,
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.directions_run),
+                    title: Text(strings.workoutFinishCardioDuration),
+                    trailing: Text(
+                      _formatDuration(
+                        duration: Duration(seconds: _summary.cardioSeconds),
+                        localeName: strings.localeName,
+                        includeSeconds: true,
+                      ),
+                    ),
+                  ),
+
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.route_outlined),
+                    title: Text(strings.workoutFinishCardioDistance),
+                    trailing: Text(
+                      decimalFormat.format(_summary.cardioMeters / 1000),
+                    ),
+                  ),
+
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.checklist),
+                    title: Text(strings.workoutFinishMainSets),
+                    subtitle: Text(
+                      strings.workoutFinishOutOf(_summary.totalCardioMainSets),
+                    ),
+                    trailing: Text(
+                      integerFormat.format(_summary.cardioMainSets),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final material = MaterialLocalizations.of(context);
-    final numbers = NumberFormat.decimalPatternDigits(
-      locale: strings.localeName,
-      decimalDigits: 2,
-    )..minimumFractionDigits = 0;
-    final integers = NumberFormat.decimalPattern(strings.localeName);
-    final workout = widget.workout;
-    final hasIncomplete =
-        workout.incompleteMainSets + workout.incompleteDrops > 0;
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
 
-    final metrics = [
-      (
-        label: strings.workoutFinishDuration,
-        value: formatWorkoutDuration(_duration),
-        onPressed: _editDuration,
-      ),
-      if (_summary.strengthMainSets > 0) ...[
-        (
-          label: strings.workoutFinishVolume,
-          value: numbers.format(_summary.volumeKg),
-          onPressed: null,
-        ),
-        (
-          label: strings.workoutFinishReps,
-          value: integers.format(_summary.reps),
-          onPressed: null,
-        ),
-        (
-          label: strings.workoutFinishMainSets,
-          value: integers.format(_summary.strengthMainSets),
-          onPressed: null,
-        ),
-      ],
-      if (_summary.hasCardio) ...[
-        (
-          label: strings.workoutFinishCardioDuration,
-          value: formatWorkoutDuration(
-            Duration(seconds: _summary.cardioSeconds),
-          ),
-          onPressed: null,
-        ),
-        if (_summary.cardioMeters > 0)
-          (
-            label: strings.workoutFinishCardioDistance,
-            value: numbers.format(_summary.cardioMeters / 1000),
-            onPressed: null,
-          ),
-      ],
-    ];
+    final workout = widget.workout;
+
+    final hasIncomplete =
+        workout.incompleteMainSets > 0 || workout.incompleteDrops > 0;
 
     return Scaffold(
       appBar: AppBar(
+        leading: AppButton.back(onPressed: () => Navigator.of(context).pop()),
         title: AppToolbarTitle(strings.workoutFinishTitle),
         actions: [
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: AppTextScaleLimits.toolbar,
-            child: SizedBox(
-              width: 100,
-              child: AdaptiveButton(
-                label: strings.workoutFinishSave,
-                enabled: false,
-                onPressed: null,
-                style: AdaptiveButtonStyle.glass,
-              ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              end: AppSpacing.relatedItemGap,
+            ),
+            child: AppButton.toolbar(
+              label: AppTextScaleValue.isLargeOrHigher(context)
+                  ? strings.workoutFinishSaveShort
+                  : strings.workoutFinishSave,
+              onPressed: null,
             ),
           ),
         ],
       ),
       body: AppPageFrame(
-        maxContentWidth: 840,
+        maxContentWidth: AppWindowClass.expandedBreakpoint,
         child: ListView(
           children: [
-            TextFormField(
-              initialValue: workout.session.name,
-              decoration: InputDecoration(labelText: strings.activeWorkoutName),
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              validator: (text) => text == null || text.trim().isEmpty
-                  ? strings.activeWorkoutNameRequired
-                  : null,
-            ),
-            ListTile(
-              title: Text(strings.workoutFinishDate),
-              subtitle: Text(material.formatFullDate(_startedAt)),
-              onTap: _editDate,
-            ),
-            ListTile(
-              title: Text(strings.workoutFinishTime),
-              subtitle: Text(
-                material.formatTimeOfDay(
-                  TimeOfDay.fromDateTime(_startedAt),
-                  alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(
-                    context,
-                  ),
-                ),
-              ),
-              onTap: _editTime,
-            ),
-            const SizedBox(height: AppSpacing.relatedItemGap),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                const gap = AppSpacing.relatedItemGap;
-                final twoColumns =
-                    !AppResponsiveValue.isCompact(context) &&
-                    MediaQuery.textScalerOf(context).scale(16) <= 32;
-                final width = twoColumns
-                    ? (constraints.maxWidth - gap) / 2
-                    : constraints.maxWidth;
-
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: gap,
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.titleToBodyGap),
+                child: Column(
                   children: [
-                    for (final metric in metrics)
-                      SizedBox(
-                        width: width,
-                        child: Card(
-                          margin: EdgeInsets.zero,
-                          child: ListTile(
-                            title: Text(metric.label),
-                            subtitle: Text(
-                              metric.value,
-                              style: textTheme.titleLarge,
-                            ),
-                            trailing: metric.onPressed == null
-                                ? null
-                                : const Icon(Icons.edit),
-                            onTap: metric.onPressed,
+                    TextFormField(
+                      initialValue: workout.session.name,
+                      decoration: InputDecoration(
+                        labelText: strings.activeWorkoutName,
+                        enabledBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(
+                            color: Theme.of(context).colorScheme.primary
+                                .withValues(alpha: .7),
                           ),
                         ),
                       ),
+
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      validator: (name) {
+                        if (name == null || name.trim().isEmpty) {
+                          return strings.activeWorkoutNameRequired;
+                        }
+
+                        return null;
+                      },
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(strings.workoutFinishDate),
+                      subtitle: Text(material.formatFullDate(_startedAt)),
+                      trailing: Icon(
+                        Icons.edit_calendar_outlined,
+                        size: AppIconSizes.summaryCard(context),
+                      ),
+                      onTap: _editDate,
+                    ),
                   ],
-                );
-              },
-            ),
-            const SizedBox(height: AppSpacing.relatedItemGap),
-            ListTile(
-              title: Text(strings.workoutFinishRemoveIncomplete),
-              subtitle: Text(
-                strings.workoutFinishIncompleteCounts(
-                  workout.incompleteMainSets,
-                  workout.incompleteDrops,
                 ),
               ),
-              trailing: AdaptiveSwitch(
-                value: _removeIncomplete,
-                onChanged: hasIncomplete
-                    ? (value) => setState(() => _removeIncomplete = value)
-                    : null,
+            ),
+
+            const SizedBox(height: AppSpacing.sectionGap),
+
+            _buildSummaryCards(strings),
+
+            const SizedBox(height: AppSpacing.sectionGap),
+
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                title: Text(strings.workoutFinishRemoveIncomplete),
+                subtitle: Text(
+                  strings.workoutFinishIncompleteCounts(
+                    workout.incompleteMainSets,
+                    workout.incompleteDrops,
+                  ),
+                ),
+                trailing: AppSwitch(
+                  value: _removeIncomplete,
+                  onChanged: hasIncomplete
+                      ? (value) {
+                          setState(() {
+                            _removeIncomplete = value;
+                          });
+                        }
+                      : null,
+                ),
               ),
             ),
-            const SizedBox(height: AppSpacing.relatedItemGap),
-            AdaptiveButton(
+
+            const SizedBox(height: AppSpacing.sectionGap),
+
+            AppButton.destructive(
               label: strings.activeWorkoutDiscard,
-              color: colors.error,
-              style: AdaptiveButtonStyle.prominentGlass,
-              onPressed: _discard,
+              onPressed: _discardWorkout,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkoutSummaryCard extends StatelessWidget {
+  const _WorkoutSummaryCard({
+    required this.title,
+    required this.icon,
+    required this.value,
+    this.supportingText,
+    this.onTap,
+  });
+
+  final String title;
+  final IconData icon;
+  final String value;
+  final String? supportingText;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.appTypography;
+    final colors = Theme.of(context).colorScheme;
+
+    final supportingText = this.supportingText;
+    final isDurationCard = onTap != null;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      color: colors.surfaceContainerLow,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.cardRadius),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.titleToBodyGap),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: AppSpacing.relatedItemGap,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpacing.relatedItemGap,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.relatedItemGap),
+                      child: Icon(
+                        icon,
+                        size: AppIconSizes.summaryCard(context),
+                        color: isDurationCard
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Text(title, style: typography.summaryLabel),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpacing.relatedItemGap,
+                children: [
+                  if (isDurationCard)
+                    Wrap(
+                      spacing: AppSpacing.compactItemGap,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          value,
+                          style: typography.summaryValue.copyWith(
+                            color: colors.primary,
+                          ),
+                        ),
+                        Icon(Icons.edit_outlined, color: colors.primary),
+                      ],
+                    )
+                  else
+                    Text(value, style: typography.summaryValue),
+                  if (supportingText != null)
+                    Text(supportingText, style: typography.summaryDetail),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

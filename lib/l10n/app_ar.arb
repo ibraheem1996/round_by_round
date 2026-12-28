@@ -197,17 +197,15 @@
   },
   "workoutFinishTitle": "ملخص الحصة",
   "workoutFinishSave": "إنهاء وحفظ",
+  "workoutFinishSaveShort": "حفظ",
   "workoutFinishCorrectValues": "صحّح القيم المميزة قبل إنهاء الحصة.",
   "workoutFinishNeedsSet": "أكمل جولة رئيسية صالحة واحدة على الأقل لإنهاء الحصة، أو تجاهل الحصة.",
   "workoutFinishBack": "رجوع",
   "workoutFinishDate": "تاريخ البداية",
-  "workoutFinishTime": "وقت البداية",
-  "workoutFinishMinutes": "المدة بالدقائق",
-  "workoutFinishInvalidMinutes": "أدخل عدد دقائق صالحًا.",
   "workoutFinishDuration": "مدة الحصة",
   "workoutFinishVolume": "الحجم التدريبي (كجم)",
-  "workoutFinishReps": "إجمالي التكرارات",
-  "workoutFinishMainSets": "الجولات الرئيسية المنجزة",
+  "workoutFinishReps": "التكرارات المكتملة",
+  "workoutFinishMainSets": "الجولات الرئيسية",
   "workoutFinishCardioDuration": "مدة الكارديو",
   "workoutFinishCardioDistance": "مسافة الكارديو (كم)",
   "workoutFinishRemoveIncomplete": "حذف الجولات غير المكتملة",
@@ -219,6 +217,19 @@
         "format": "decimalPattern"
       },
       "drops": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "durationHours": "الساعات",
+  "workoutFinishDay": "اليوم",
+  "workoutFinishMonth": "الشهر",
+  "workoutFinishYear": "السنة",
+  "workoutFinishOutOf": "من {total}",
+  "@workoutFinishOutOf": {
+    "placeholders": {
+      "total": {
         "type": "int",
         "format": "decimalPattern"
       }

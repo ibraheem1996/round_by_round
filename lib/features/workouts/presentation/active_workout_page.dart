@@ -1,4 +1,3 @@
-import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/design_system/app_spacing.dart';
 import '../../../shared/design_system/app_text_scale_limits.dart';
 import '../../../shared/widgets/app_bottom_sheet.dart';
+import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_page_frame.dart';
 import '../../../shared/widgets/app_toolbar_title.dart';
@@ -89,15 +89,9 @@ class _ActiveWorkoutPageState extends State<ActiveWorkoutPage> {
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          leading: Tooltip(
-            message: strings.activeWorkoutMinimize,
-            child: AdaptiveButton.icon(
-              onPressed: widget.onClose,
-              icon: Icons.keyboard_arrow_down,
-              iconColor: Theme.of(context).colorScheme.onSurface,
-              style: AdaptiveButtonStyle.glass,
-              size: AdaptiveButtonSize.medium,
-            ),
+          leading: AppButton.minimize(
+            label: strings.activeWorkoutMinimize,
+            onPressed: widget.onClose,
           ),
           title: session == null
               ? AppToolbarTitle(strings.activeWorkoutTitle)
@@ -129,25 +123,15 @@ class _ActiveWorkoutPageState extends State<ActiveWorkoutPage> {
                 ),
           actions: [
             if (session != null)
-              MediaQuery.withClampedTextScaling(
-                maxScaleFactor: AppTextScaleLimits.toolbar,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    end: AppSpacing.relatedItemGap,
-                  ),
-                  child: SizedBox(
-                    width: 80,
-                    child: AdaptiveButton(
-                      onPressed: isWriting || _isReordering
-                          ? null
-                          : () => _openFinish(session.id),
-                      enabled: !isWriting && !_isReordering,
-                      label: strings.activeWorkoutFinish,
-                      color: colors.primary,
-                      style: AdaptiveButtonStyle.prominentGlass,
-                      size: AdaptiveButtonSize.medium,
-                    ),
-                  ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  end: AppSpacing.relatedItemGap,
+                ),
+                child: AppButton.toolbar(
+                  label: strings.activeWorkoutFinish,
+                  onPressed: isWriting || _isReordering
+                      ? null
+                      : () => _openFinish(session.id),
                 ),
               ),
           ],

@@ -660,6 +660,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workoutFinishSave => 'إنهاء وحفظ';
 
   @override
+  String get workoutFinishSaveShort => 'حفظ';
+
+  @override
   String get workoutFinishCorrectValues =>
       'صحّح القيم المميزة قبل إنهاء الحصة.';
 
@@ -674,25 +677,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workoutFinishDate => 'تاريخ البداية';
 
   @override
-  String get workoutFinishTime => 'وقت البداية';
-
-  @override
-  String get workoutFinishMinutes => 'المدة بالدقائق';
-
-  @override
-  String get workoutFinishInvalidMinutes => 'أدخل عدد دقائق صالحًا.';
-
-  @override
   String get workoutFinishDuration => 'مدة الحصة';
 
   @override
   String get workoutFinishVolume => 'الحجم التدريبي (كجم)';
 
   @override
-  String get workoutFinishReps => 'إجمالي التكرارات';
+  String get workoutFinishReps => 'التكرارات المكتملة';
 
   @override
-  String get workoutFinishMainSets => 'الجولات الرئيسية المنجزة';
+  String get workoutFinishMainSets => 'الجولات الرئيسية';
 
   @override
   String get workoutFinishCardioDuration => 'مدة الكارديو';
@@ -713,5 +707,26 @@ class AppLocalizationsAr extends AppLocalizations {
     final String dropsString = dropsNumberFormat.format(drops);
 
     return 'الجولات الرئيسية: $mainSetsString · الدروب سيت: $dropsString';
+  }
+
+  @override
+  String get durationHours => 'الساعات';
+
+  @override
+  String get workoutFinishDay => 'اليوم';
+
+  @override
+  String get workoutFinishMonth => 'الشهر';
+
+  @override
+  String get workoutFinishYear => 'السنة';
+
+  @override
+  String workoutFinishOutOf(int total) {
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'من $totalString';
   }
 }

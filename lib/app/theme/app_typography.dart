@@ -30,6 +30,18 @@ final class AppTypography {
     height: _isArabic ? 1.35 : 1.2,
   );
 
+  TextStyle get toolbarActionLabel => _theme.textTheme.labelLarge!;
+
+  TextStyle get summaryLabel => _theme.textTheme.labelLarge!;
+
+  TextStyle get summaryValue => _theme.textTheme.headlineSmall!;
+
+  TextStyle get summaryDetail => _theme.textTheme.bodySmall!.copyWith(
+    color: _theme.colorScheme.onSurfaceVariant,
+  );
+
+  TextStyle get wheelValue => _theme.textTheme.titleMedium!;
+
   TextStyle get catalogSectionTitle => _theme.textTheme.titleMedium!.copyWith(
     color: _theme.colorScheme.primary,
     fontWeight: FontWeight.w700,

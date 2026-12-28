@@ -10,6 +10,9 @@ abstract final class AppIconSizes {
   static double buttonAction(BuildContext context) =>
       _responsive(context, compact: 21, medium: 22, expanded: 23);
 
+  static double summaryCard(BuildContext context) =>
+      _responsive(context, compact: 20, medium: 23, expanded: 26);
+
   static double compactControl(BuildContext context) {
     final baseSize = _responsive(
       context,
