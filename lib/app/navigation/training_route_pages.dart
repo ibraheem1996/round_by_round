@@ -7,7 +7,6 @@ import '../../features/exercises/exercise_definition_reader.dart';
 import '../../features/routines/domain/routine.dart';
 import '../../features/routines/presentation/cubit/routine_details_cubit.dart';
 import '../../features/routines/presentation/cubit/routine_editor_cubit.dart';
-import '../../features/routines/presentation/cubit/routine_editor_state.dart';
 import '../../features/routines/presentation/cubit/routine_list_cubit.dart';
 import '../../features/routines/presentation/routine_details_page.dart';
 import '../../features/routines/presentation/routine_editor_page.dart';

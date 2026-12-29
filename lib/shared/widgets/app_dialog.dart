@@ -5,11 +5,13 @@ abstract final class AppDialog {
   static Future<void> alert({
     required BuildContext context,
     required String title,
+    String? message,
     required String closeLabel,
   }) {
     return AdaptiveAlertDialog.show(
       context: context,
       title: title,
+      message: message,
       actions: [AlertAction(title: closeLabel, onPressed: () {})],
     );
   }

@@ -2,9 +2,11 @@ import 'dart:math';
 
 import 'package:injectable/injectable.dart';
 
+import '../../../core/storage/training_database.dart';
 import '../../authentication/auth_gateway.dart';
 import '../../exercises/exercise_definition_reader.dart';
 import '../../routines/domain/routine.dart';
+import '../../routines/domain/routine_repository.dart';
 import '../domain/workout_repository.dart';
 import '../domain/workout_session.dart';
 import '../domain/workout_session_exercise.dart';
@@ -18,11 +20,15 @@ class DriftWorkoutRepository implements WorkoutRepository {
     required this._local,
     required this._auth,
     required this._definitions,
+    required this._database,
+    required this._routines,
   });
 
   final WorkoutLocalDataSource _local;
   final AuthGateway _auth;
   final ExerciseDefinitionReader _definitions;
+  final TrainingDatabase _database;
+  final RoutineRepository _routines;
 
   static const _idCharacters =
       'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -112,18 +118,34 @@ class DriftWorkoutRepository implements WorkoutRepository {
   }
 
   @override
-  Future<void> finish({
+  Future<Set<String>> finish({
     required String uid,
     required WorkoutSession completedWorkout,
     required List<WorkoutSessionExercise> changedExercises,
+    RoutineDraft? newRoutine,
   }) {
     _requireActiveUser(uid);
-    return _local.finish(
-      uid: uid,
-      completedWorkout: completedWorkout,
-      changedExercises: changedExercises,
-      requireActiveUser: () => _requireActiveUser(uid),
-    );
+
+    Future<Set<String>> saveWorkoutAndOptionalRoutine() async {
+      await _local.finish(
+        uid: uid,
+        completedWorkout: completedWorkout,
+        changedExercises: changedExercises,
+        requireActiveUser: () => _requireActiveUser(uid),
+      );
+      if (newRoutine == null) return const {};
+
+      final excludedExerciseIds = await _routines.create(
+        uid: uid,
+        name: newRoutine.name,
+        exercises: newRoutine.exercises,
+      );
+      _requireActiveUser(uid);
+      return excludedExerciseIds;
+    }
+
+    if (newRoutine == null) return saveWorkoutAndOptionalRoutine();
+    return _database.transaction(saveWorkoutAndOptionalRoutine);
   }
 
   @override

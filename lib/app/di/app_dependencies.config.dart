@@ -185,6 +185,8 @@ extension GetItInjectableX on _i174.GetIt {
         local: gh<_i124.WorkoutLocalDataSource>(),
         auth: gh<_i401.AuthGateway>(),
         definitions: gh<_i1018.ExerciseDefinitionReader>(),
+        database: gh<_i315.TrainingDatabase>(),
+        routines: gh<_i176.RoutineRepository>(),
       ),
     );
     gh.factoryParam<_i925.RoutineDetailsCubit, String, String>(

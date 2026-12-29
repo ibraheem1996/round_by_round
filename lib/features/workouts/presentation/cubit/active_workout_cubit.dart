@@ -8,6 +8,7 @@ import '../../../exercises/domain/exercise_definition.dart';
 import '../../../routines/domain/routine.dart';
 import '../../domain/workout_finish.dart';
 import '../../domain/workout_repository.dart';
+import '../../domain/workout_routine_draft.dart';
 import '../../domain/workout_session.dart';
 import '../../domain/workout_session_exercise.dart';
 import '../../domain/workout_set.dart';
@@ -548,17 +549,22 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     }
   }
 
-  Future<bool> finish({
+  Future<Set<String>?> finish({
     required WorkoutFinishReady workout,
     required String name,
     required DateTime startedAt,
     required Duration duration,
     required bool removeIncomplete,
+    required bool saveAsRoutine,
   }) async {
     final current = state;
-    if (current is! WorkoutReady || current.writing != null) return false;
+    if (current is! WorkoutReady || current.writing != null) return null;
     final session = current.session;
-    if (session == null || session.id != workout.session.id) return false;
+    if (session == null ||
+        session.id != workout.session.id ||
+        (saveAsRoutine && session.source != WorkoutSource.empty)) {
+      return null;
+    }
 
     emit(current.copyWith(writing: WorkoutWrite.finish));
     try {
@@ -572,18 +578,22 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         for (final (index, exercise) in completedWorkout.exercises.indexed)
           if (exercise != session.exercises[index]) exercise,
       ];
-      await _repository.finish(
+      final newRoutine = saveAsRoutine
+          ? routineDraftFromWorkout(completedWorkout)
+          : null;
+      final excludedExerciseIds = await _repository.finish(
         uid: uid,
         completedWorkout: completedWorkout,
         changedExercises: changedExercises,
+        newRoutine: newRoutine,
       );
-      if (isClosed) return false;
+      if (isClosed) return null;
       emit(const ActiveWorkoutState.ready());
-      return true;
+      return excludedExerciseIds;
     } catch (error, stack) {
       _report(error, stack, 'active_workout_finish');
       if (!isClosed) emit(current);
-      return false;
+      return null;
     }
   }
 

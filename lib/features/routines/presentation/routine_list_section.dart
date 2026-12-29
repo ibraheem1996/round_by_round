@@ -8,7 +8,6 @@ import '../../../shared/design_system/app_spacing.dart';
 import '../../../shared/design_system/app_text_scale_limits.dart';
 import '../../exercises/domain/exercise_definition.dart';
 import '../domain/routine.dart';
-import 'cubit/routine_editor_state.dart';
 import 'cubit/routine_list_cubit.dart';
 import 'cubit/routine_list_state.dart';
 import 'widgets/routine_actions.dart';

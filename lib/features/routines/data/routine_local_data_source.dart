@@ -121,7 +121,7 @@ final class RoutineLocalDataSource {
     ];
   }
 
-  Future<void> create({
+  Future<Set<String>> create({
     required String uid,
     required String routineId,
     required String name,
@@ -283,7 +283,7 @@ final class RoutineLocalDataSource {
     }
   }
 
-  Future<void> _saveAndEnqueue({
+  Future<Set<String>> _saveAndEnqueue({
     required String uid,
     required String routineId,
     required List<PlannedExercise> exercises,
@@ -291,7 +291,7 @@ final class RoutineLocalDataSource {
     required Future<void> Function() writeRoutine,
   }) async {
     try {
-      await _database.transaction(() async {
+      return await _database.transaction(() async {
         requireActiveUser();
         final trackingTypes = await _readTrackingTypes(
           uid: uid,
@@ -305,7 +305,7 @@ final class RoutineLocalDataSource {
         }
         requireActiveUser();
         await writeRoutine();
-        await _replaceExerciseReferences(
+        final excludedExerciseIds = await _replaceExerciseReferences(
           uid: uid,
           routineId: routineId,
           exercises: exercises,
@@ -316,6 +316,7 @@ final class RoutineLocalDataSource {
           status: PendingChangeStatus.pending,
         );
         requireActiveUser();
+        return excludedExerciseIds;
       });
     } catch (error, stack) {
       _reportStorageFailure(error, stack, reading: false);
@@ -379,7 +380,7 @@ final class RoutineLocalDataSource {
     return trackingTypes;
   }
 
-  Future<void> _replaceExerciseReferences({
+  Future<Set<String>> _replaceExerciseReferences({
     required String uid,
     required String routineId,
     required List<PlannedExercise> exercises,
@@ -389,7 +390,7 @@ final class RoutineLocalDataSource {
         (table) => table.uid.equals(uid) & table.routineId.equals(routineId),
       );
     await deletion.go();
-    if (exercises.isEmpty) return;
+    if (exercises.isEmpty) return const {};
 
     // An absent definition may arrive later. Only a tombstone removes the reference.
     final customExercises = _database.customExercises;
@@ -431,6 +432,7 @@ final class RoutineLocalDataSource {
     await _database.batch((batch) {
       batch.insertAll(_database.routineExercises, references);
     });
+    return deletedExerciseIds;
   }
 
   Future<void> _enqueueStoredRoutine({

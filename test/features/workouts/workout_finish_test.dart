@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
+import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
 import 'package:round_by_round/features/workouts/domain/workout_finish.dart';
 import 'package:round_by_round/features/workouts/domain/workout_session.dart';
+import 'package:round_by_round/features/workouts/domain/workout_routine_draft.dart';
 import 'package:round_by_round/features/workouts/domain/workout_session_exercise.dart';
 import 'package:round_by_round/features/workouts/domain/workout_set.dart';
 import 'package:round_by_round/features/workouts/domain/workout_summary.dart';
@@ -64,6 +66,74 @@ void main() {
       expect(summary.strengthMainSets, 1);
       expect(summary.volumeKg, 74);
       expect(summary.reps, 8);
+    },
+  );
+
+  test(
+    'copies unfinished sets and Drops and keeps Supersets and empty exercises',
+    () {
+      final workout = _session([
+        _exercise(
+          ExerciseTrackingType.durationDistance,
+          [
+            const WorkoutSet(
+              id: 'completed',
+              durationSeconds: 60,
+              distanceMeters: 31.125,
+              isCompleted: true,
+            ),
+            const WorkoutSet(
+              id: 'unfinished',
+              durationSeconds: 45,
+              distanceMeters: 0,
+              drops: [
+                WorkoutDrop(
+                  id: 'unfinished-drop',
+                  durationSeconds: 12,
+                  distanceMeters: 9.125,
+                ),
+              ],
+            ),
+          ],
+          group: ExerciseGroup.cardio,
+        ).copyWith(supersetId: 2, performanceNote: 'Do not copy'),
+        _exercise(ExerciseTrackingType.weightReps, []).copyWith(supersetId: 2),
+      ]);
+      final ready = prepareWorkoutFinish(workout) as WorkoutFinishReady;
+      final completed = ready.complete(
+        name: 'Final name',
+        startedAt: workout.startedAt,
+        duration: const Duration(minutes: 15),
+        removeIncomplete: false,
+      );
+      final draft = routineDraftFromWorkout(completed);
+      expect(draft.name, completed.name);
+      expect(draft.exercises, const [
+        PlannedExercise(
+          exerciseId: 'durationDistance',
+          supersetId: 2,
+          sets: [
+            PlannedSet(
+              setId: 'completed',
+              durationSeconds: 60,
+              distanceMeters: 31.125,
+            ),
+            PlannedSet(
+              setId: 'unfinished',
+              durationSeconds: 45,
+              distanceMeters: 0,
+              drops: [
+                PlannedDrop(
+                  dropId: 'unfinished-drop',
+                  durationSeconds: 12,
+                  distanceMeters: 9.125,
+                ),
+              ],
+            ),
+          ],
+        ),
+        PlannedExercise(exerciseId: 'weightReps', supersetId: 2),
+      ]);
     },
   );
 

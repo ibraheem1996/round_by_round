@@ -260,6 +260,8 @@
   "workoutFinishTitle": "Workout summary",
   "workoutFinishSave": "Finish and save",
   "workoutFinishSaveFailed": "Could not save the workout. Try again.",
+  "workoutFinishSaveAsRoutine": "Save as a new routine",
+  "workoutFinishRoutineExercisesExcluded": "Deleted exercises were left out of the routine",
   "workoutFinishSaveShort": "Save",
   "workoutFinishCorrectValues": "Correct the highlighted values before finishing.",
   "workoutFinishNeedsSet": "Complete at least one valid main set to finish, or discard this workout.",

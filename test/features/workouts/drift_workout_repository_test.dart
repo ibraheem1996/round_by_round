@@ -6,6 +6,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/core/storage/training_database.dart';
 import 'package:round_by_round/core/sync/pending_changes_data_source.dart';
+import 'package:round_by_round/features/routines/data/drift_routine_repository.dart';
+import 'package:round_by_round/features/routines/data/routine_local_data_source.dart';
+import 'package:round_by_round/features/routines/data/routine_mapper.dart';
 import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/features/workouts/domain/workout_repository.dart';
 import 'package:round_by_round/features/workouts/domain/workout_session.dart';
@@ -14,9 +17,12 @@ import 'package:round_by_round/features/workouts/data/workout_local_data_source.
 import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
 import 'package:round_by_round/features/workouts/domain/workout_finish.dart';
 import 'package:round_by_round/features/workouts/domain/workout_set.dart';
+import 'package:round_by_round/features/workouts/domain/workout_routine_draft.dart';
+import 'package:round_by_round/features/workouts/domain/workout_session_exercise.dart';
 
 import '../../support/test_auth_gateway.dart';
 import '../../support/test_custom_exercise_repository.dart';
+import '../../support/test_routine_repository.dart';
 
 import 'package:round_by_round/features/exercises/data/asset_exercise_catalog_repository.dart';
 import 'package:round_by_round/features/exercises/exercise_definition_reader.dart';
@@ -39,6 +45,8 @@ void main() {
       final auth = TestAuthGateway(userId: 'a');
       addTearDown(auth.close);
       final repository = DriftWorkoutRepository(
+        database: database,
+        routines: const TestRoutineRepository(),
         local: local,
         auth: auth,
         definitions: ExerciseDefinitionReader(
@@ -140,6 +148,157 @@ void main() {
     },
   );
 
+  test('commits the new routine and workout together and skips only confirmed deletions', () async {
+    final database = TrainingDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final auth = TestAuthGateway(userId: 'a');
+    addTearDown(auth.close);
+    final pending = PendingChangesDataSource(database);
+    final catalog = AssetExerciseCatalogRepository();
+    final routineMapper = RoutineMapper();
+    final localRoutines = RoutineLocalDataSource(
+      database: database,
+      pending: pending,
+      mapper: routineMapper,
+      catalog: catalog,
+    );
+    final routines = DriftRoutineRepository(localRoutines, routineMapper, auth);
+    final localWorkouts = WorkoutLocalDataSource(database, pending);
+    final repository = DriftWorkoutRepository(
+      local: localWorkouts,
+      auth: auth,
+      definitions: ExerciseDefinitionReader(
+        catalog: catalog,
+        customExercises: TestCustomExerciseRepository(),
+      ),
+      database: database,
+      routines: routines,
+    );
+
+    const deletedId = 'custom_00000000000000000001';
+    const missingId = 'custom_00000000000000000002';
+    final startedAt = DateTime(2026, 12, 27);
+    await database
+        .into(database.customExercises)
+        .insert(
+          CustomExercisesCompanion.insert(
+            uid: 'a',
+            exerciseId: deletedId,
+            name: 'Deleted',
+            exerciseGroup: ExerciseGroup.chest.name,
+            trackingType: ExerciseTrackingType.weightReps.name,
+            createdAt: startedAt.microsecondsSinceEpoch,
+            deletedAt: Value(startedAt.microsecondsSinceEpoch),
+          ),
+        );
+    const surviving = WorkoutSessionExercise(
+      id: 'workout-lift',
+      exerciseId: 'builtin:barbell_bench_press',
+      nameAr: 'ضغط',
+      nameEn: 'Bench press',
+      exerciseGroup: ExerciseGroup.chest,
+      trackingType: ExerciseTrackingType.weightReps,
+      supersetId: 1,
+      sets: [
+        WorkoutSet(id: 'main', reps: 5, weightKg: 20.125, isCompleted: true),
+        WorkoutSet(id: 'unfinished', reps: 3),
+      ],
+    );
+    final active = WorkoutSession(
+      id: 'workout_00000000000000000001',
+      name: 'Workout',
+      status: WorkoutStatus.active,
+      source: WorkoutSource.empty,
+      startedAt: startedAt,
+      bodyWeightKg: 76,
+      timerStartedAt: startedAt,
+      exercises: [
+        surviving,
+        surviving.copyWith(
+          id: 'workout-deleted',
+          exerciseId: deletedId,
+          sets: [],
+        ),
+        surviving.copyWith(
+          id: 'workout-missing',
+          exerciseId: missingId,
+          supersetId: null,
+          sets: [],
+        ),
+      ],
+    );
+    await localWorkouts.start(
+      uid: 'a',
+      session: active,
+      requireActiveUser: () {},
+    );
+    final ready = prepareWorkoutFinish(active) as WorkoutFinishReady;
+    final completed = ready.complete(
+      name: 'Final name',
+      startedAt: startedAt,
+      duration: const Duration(minutes: 30),
+      removeIncomplete: true,
+    );
+    final newRoutine = routineDraftFromWorkout(completed);
+
+    await database.customStatement("""
+      CREATE TRIGGER reject_routine_outbox BEFORE INSERT ON pending_changes
+      WHEN NEW.collection = 'routines'
+      BEGIN SELECT RAISE(ABORT, 'routine outbox write failed'); END
+    """);
+    await expectLater(
+      repository.finish(
+        uid: 'a',
+        completedWorkout: completed,
+        changedExercises: [completed.exercises.first],
+        newRoutine: newRoutine,
+      ),
+      throwsA(isA<SqliteException>()),
+    );
+    expect(await repository.findActive('a'), active);
+    expect(await database.select(database.routines).get(), isEmpty);
+    expect(await pending.readPendingChanges('a', 32), isEmpty);
+
+    await database.customStatement('DROP TRIGGER reject_routine_outbox');
+    final excludedExerciseIds = await repository.finish(
+      uid: 'a',
+      completedWorkout: completed,
+      changedExercises: [completed.exercises.first],
+      newRoutine: newRoutine,
+    );
+    expect(excludedExerciseIds, {deletedId});
+    expect(await repository.findActive('a'), isNull);
+    expect(
+      await database.select(database.workoutSessionExercises).get(),
+      hasLength(3),
+    );
+    final storedWorkout = await database
+        .select(database.workoutSessions)
+        .getSingle();
+    expect(storedWorkout.sourceId, isNull);
+
+    final routine =
+        (await localRoutines.watchActiveRoutines(uid: 'a').first).single;
+    expect(routine.routineId, startsWith('routine_'));
+    expect(routine.name, completed.name);
+    expect(routine.exercises, [
+      PlannedExercise(
+        exerciseId: surviving.exerciseId,
+        sets: const [PlannedSet(setId: 'main', weightKg: 20.125, reps: 5)],
+      ),
+      const PlannedExercise(exerciseId: missingId),
+    ]);
+    final pendingChanges = await pending.readPendingChanges('a', 32);
+    expect(pendingChanges, hasLength(2));
+    expect(
+      {
+        for (final change in pendingChanges)
+          change.collection: change.documentId,
+      },
+      {'workouts': completed.id, 'routines': routine.routineId},
+    );
+  });
+
   test(
     'starts from the displayed routine and restores its full snapshot',
     () async {
@@ -190,6 +349,8 @@ void main() {
         ],
       );
       final repository = DriftWorkoutRepository(
+        database: database,
+        routines: const TestRoutineRepository(),
         local: WorkoutLocalDataSource(
           database,
           PendingChangesDataSource(database),
@@ -256,6 +417,8 @@ void main() {
       await database.close();
       database = TrainingDatabase(NativeDatabase(file));
       final reopened = DriftWorkoutRepository(
+        database: database,
+        routines: const TestRoutineRepository(),
         local: WorkoutLocalDataSource(
           database,
           PendingChangesDataSource(database),
@@ -298,6 +461,8 @@ void main() {
         customExercises: TestCustomExerciseRepository(),
       );
       final repository = DriftWorkoutRepository(
+        database: database,
+        routines: const TestRoutineRepository(),
         local: WorkoutLocalDataSource(
           database,
           PendingChangesDataSource(database),
@@ -364,6 +529,8 @@ void main() {
       addTearDown(auth.close);
       addTearDown(() => database.close());
       var repository = DriftWorkoutRepository(
+        database: database,
+        routines: const TestRoutineRepository(),
         local: WorkoutLocalDataSource(
           database,
           PendingChangesDataSource(database),
@@ -446,6 +613,8 @@ void main() {
       await database.close();
       database = TrainingDatabase(NativeDatabase(file));
       repository = DriftWorkoutRepository(
+        database: database,
+        routines: const TestRoutineRepository(),
         local: WorkoutLocalDataSource(
           database,
           PendingChangesDataSource(database),
@@ -495,6 +664,8 @@ void main() {
       customExercises: custom,
     );
     var repository = DriftWorkoutRepository(
+      database: database,
+      routines: const TestRoutineRepository(),
       local: WorkoutLocalDataSource(
         database,
         PendingChangesDataSource(database),
@@ -758,6 +929,8 @@ void main() {
     await database.close();
     database = TrainingDatabase(NativeDatabase(file));
     repository = DriftWorkoutRepository(
+      database: database,
+      routines: const TestRoutineRepository(),
       local: WorkoutLocalDataSource(
         database,
         PendingChangesDataSource(database),
@@ -861,6 +1034,8 @@ void main() {
         customExercises: TestCustomExerciseRepository(),
       );
       final repository = DriftWorkoutRepository(
+        database: database,
+        routines: const TestRoutineRepository(),
         local: WorkoutLocalDataSource(
           database,
           PendingChangesDataSource(database),

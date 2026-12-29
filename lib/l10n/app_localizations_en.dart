@@ -661,6 +661,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save the workout. Try again.';
 
   @override
+  String get workoutFinishSaveAsRoutine => 'Save as a new routine';
+
+  @override
+  String get workoutFinishRoutineExercisesExcluded =>
+      'Deleted exercises were left out of the routine';
+
+  @override
   String get workoutFinishSaveShort => 'Save';
 
   @override

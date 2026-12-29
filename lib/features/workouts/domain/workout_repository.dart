@@ -78,10 +78,12 @@ abstract interface class WorkoutRepository {
     required List<String> workoutExerciseIds,
   });
 
-  Future<void> finish({
+  /// Returns the exercise IDs excluded from an optional new routine.
+  Future<Set<String>> finish({
     required String uid,
     required WorkoutSession completedWorkout,
     required List<WorkoutSessionExercise> changedExercises,
+    RoutineDraft? newRoutine,
   });
 
   Future<void> discard({required String uid, required String workoutId});

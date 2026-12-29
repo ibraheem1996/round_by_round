@@ -289,6 +289,279 @@ as List<PlannedExercise>,
 }
 
 /// @nodoc
+mixin _$RoutineDraft {
+
+ String get name; List<PlannedExercise> get exercises;
+/// Create a copy of RoutineDraft
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RoutineDraftCopyWith<RoutineDraft> get copyWith => _$RoutineDraftCopyWithImpl<RoutineDraft>(this as RoutineDraft, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as RoutineDraft;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RoutineDraft&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.exercises, _this.exercises));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as RoutineDraft;
+  return Object.hash(runtimeType,_this.name,const DeepCollectionEquality().hash(_this.exercises));
+}
+
+@override
+String toString() {
+  final _this = this as RoutineDraft;
+  return 'RoutineDraft(name: ${_this.name}, exercises: ${_this.exercises})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $RoutineDraftCopyWith<$Res>  {
+  factory $RoutineDraftCopyWith(RoutineDraft value, $Res Function(RoutineDraft) _then) = _$RoutineDraftCopyWithImpl;
+@useResult
+$Res call({
+ String name, List<PlannedExercise> exercises
+});
+
+
+
+
+}
+/// @nodoc
+class _$RoutineDraftCopyWithImpl<$Res>
+    implements $RoutineDraftCopyWith<$Res> {
+  _$RoutineDraftCopyWithImpl(this._self, this._then);
+
+  final RoutineDraft _self;
+  final $Res Function(RoutineDraft) _then;
+
+/// Create a copy of RoutineDraft
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? exercises = null,}) {
+  return _then(RoutineDraft(
+name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,exercises: null == exercises ? _self.exercises : exercises // ignore: cast_nullable_to_non_nullable
+as List<PlannedExercise>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [RoutineDraft].
+extension RoutineDraftPatterns on RoutineDraft {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _RoutineDraft value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _RoutineDraft() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _RoutineDraft value)  $default,){
+final _that = this;
+switch (_that) {
+case _RoutineDraft():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _RoutineDraft value)?  $default,){
+final _that = this;
+switch (_that) {
+case _RoutineDraft() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  List<PlannedExercise> exercises)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _RoutineDraft() when $default != null:
+return $default(_that.name,_that.exercises);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  List<PlannedExercise> exercises)  $default,) {final _that = this;
+switch (_that) {
+case _RoutineDraft():
+return $default(_that.name,_that.exercises);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  List<PlannedExercise> exercises)?  $default,) {final _that = this;
+switch (_that) {
+case _RoutineDraft() when $default != null:
+return $default(_that.name,_that.exercises);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _RoutineDraft implements RoutineDraft {
+  const _RoutineDraft({required this.name,  List<PlannedExercise> exercises = const []}): _exercises = exercises;
+  
+
+@override final  String name;
+ final  List<PlannedExercise> _exercises;
+@override@JsonKey() List<PlannedExercise> get exercises {
+  if (_exercises is EqualUnmodifiableListView) return _exercises;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_exercises);
+}
+
+
+/// Create a copy of RoutineDraft
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$RoutineDraftCopyWith<_RoutineDraft> get copyWith => __$RoutineDraftCopyWithImpl<_RoutineDraft>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RoutineDraft&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.exercises, _exercises));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,name,const DeepCollectionEquality().hash(_exercises));
+}
+
+@override
+String toString() {
+    return 'RoutineDraft(name: $name, exercises: $exercises)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$RoutineDraftCopyWith<$Res> implements $RoutineDraftCopyWith<$Res> {
+  factory _$RoutineDraftCopyWith(_RoutineDraft value, $Res Function(_RoutineDraft) _then) = __$RoutineDraftCopyWithImpl;
+@override @useResult
+$Res call({
+ String name, List<PlannedExercise> exercises
+});
+
+
+
+
+}
+/// @nodoc
+class __$RoutineDraftCopyWithImpl<$Res>
+    implements _$RoutineDraftCopyWith<$Res> {
+  __$RoutineDraftCopyWithImpl(this._self, this._then);
+
+  final _RoutineDraft _self;
+  final $Res Function(_RoutineDraft) _then;
+
+/// Create a copy of RoutineDraft
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? exercises = null,}) {
+  return _then(_RoutineDraft(
+name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,exercises: null == exercises ? _self._exercises : exercises // ignore: cast_nullable_to_non_nullable
+as List<PlannedExercise>,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$PlannedExercise {
 
  String get exerciseId; int? get supersetId; List<PlannedSet> get sets;

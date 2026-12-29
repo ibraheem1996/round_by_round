@@ -14,6 +14,14 @@ abstract class Routine with _$Routine {
 }
 
 @freezed
+abstract class RoutineDraft with _$RoutineDraft {
+  const factory RoutineDraft({
+    required String name,
+    @Default([]) List<PlannedExercise> exercises,
+  }) = _RoutineDraft;
+}
+
+@freezed
 abstract class PlannedExercise with _$PlannedExercise {
   const factory PlannedExercise({
     required String exerciseId,

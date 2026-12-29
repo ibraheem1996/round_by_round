@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../shared/design_system/app_icon_sizes.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/routine.dart';
-import '../cubit/routine_editor_state.dart';
 
 RoutineDraft routineCopyDraft(BuildContext context, Routine routine) {
   final strings = AppLocalizations.of(context)!;

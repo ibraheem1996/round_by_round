@@ -198,6 +198,8 @@
   "workoutFinishTitle": "ملخص الحصة",
   "workoutFinishSave": "إنهاء وحفظ",
   "workoutFinishSaveFailed": "تعذّر حفظ الحصة. حاول مرة أخرى.",
+  "workoutFinishSaveAsRoutine": "حفظ كروتين جديد",
+  "workoutFinishRoutineExercisesExcluded": "استُبعدت التمارين المحذوفة من الروتين",
   "workoutFinishSaveShort": "حفظ",
   "workoutFinishCorrectValues": "صحّح القيم المميزة قبل إنهاء الحصة.",
   "workoutFinishNeedsSet": "أكمل جولة رئيسية صالحة واحدة على الأقل لإنهاء الحصة، أو تجاهل الحصة.",

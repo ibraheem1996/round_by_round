@@ -1483,7 +1483,7 @@ class _Routines implements RoutineRepository {
   }
 
   @override
-  Future<void> create({
+  Future<Set<String>> create({
     required String uid,
     required String name,
     List<PlannedExercise> exercises = const [],
@@ -1499,6 +1499,7 @@ class _Routines implements RoutineRepository {
       ),
     );
     changes.add(List.of(routines));
+    return const {};
   }
 
   @override

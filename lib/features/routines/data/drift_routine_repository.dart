@@ -62,7 +62,7 @@ final class DriftRoutineRepository implements RoutineRepository {
   }
 
   @override
-  Future<void> create({
+  Future<Set<String>> create({
     required String uid,
     required String name,
     List<PlannedExercise> exercises = const [],
@@ -74,7 +74,7 @@ final class DriftRoutineRepository implements RoutineRepository {
       20,
       (_) => _idCharacters[random.nextInt(_idCharacters.length)],
     ).join();
-    await _local.create(
+    return _local.create(
       uid: uid,
       routineId: 'routine_$routineIdSuffix',
       name: trimmedName,

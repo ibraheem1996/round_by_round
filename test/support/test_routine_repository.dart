@@ -18,11 +18,11 @@ final class TestRoutineRepository implements RoutineRepository {
   Future<Routine?> get(String uid, String routineId) async => routine;
 
   @override
-  Future<void> create({
+  Future<Set<String>> create({
     required String uid,
     required String name,
     List<PlannedExercise> exercises = const [],
-  }) async {}
+  }) async => const {};
 
   @override
   Future<void> update({

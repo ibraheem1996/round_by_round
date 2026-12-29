@@ -7,14 +7,6 @@ part 'routine_editor_state.freezed.dart';
 enum RoutineSaveStatus { idle, invalid, saving, failed, saved }
 
 @freezed
-abstract class RoutineDraft with _$RoutineDraft {
-  const factory RoutineDraft({
-    required String name,
-    @Default([]) List<PlannedExercise> exercises,
-  }) = _RoutineDraft;
-}
-
-@freezed
 abstract class RoutineEditorState with _$RoutineEditorState {
   const factory RoutineEditorState.loading() = RoutineEditorLoading;
   const factory RoutineEditorState.loadFailed() = RoutineEditorLoadFailed;

@@ -27,6 +27,7 @@ import 'package:round_by_round/features/workouts/presentation/workout_finish_pag
 import 'package:round_by_round/features/workouts/presentation/widgets/mini_workout_bar.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/workout_content.dart';
 import 'package:round_by_round/shared/widgets/app_hours_minutes_sheet.dart';
+import 'package:round_by_round/shared/widgets/app_switch.dart';
 import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
 import 'package:round_by_round/shared/widgets/app_superset_badge.dart';
 import 'package:round_by_round/shared/widgets/app_reorderable_sliver_list.dart';
@@ -847,7 +848,7 @@ void main() {
   });
 
   testWidgets(
-    'retains finish edits after a failed save and returns to training on retry',
+    'retries saving a workout as a routine and reports excluded exercises',
     (tester) async {
       final auth = TestAuthGateway(userId: 'account-a');
       addTearDown(auth.close);
@@ -891,7 +892,29 @@ void main() {
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField), 'Edited name');
+      final nameField = find.byType(TextFormField);
+      await tester.enterText(nameField, 'Edited name');
+      FocusScope.of(tester.element(nameField)).unfocus();
+      await tester.pumpAndSettle();
+
+      final saveAsRoutine = find.descendant(
+        of: find.widgetWithText(ListTile, 'Save as a new routine'),
+        matching: find.byType(AppSwitch),
+      );
+      await tester.scrollUntilVisible(
+        saveAsRoutine,
+        200,
+        scrollable: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppSwitch>(saveAsRoutine).value, isFalse);
+      await tester.tap(saveAsRoutine);
+      await tester.pumpAndSettle();
+
       final save = find.widgetWithText(AdaptiveButton, 'Finish and save');
       workouts.failFinish = true;
       await tester.tap(save);
@@ -903,14 +926,23 @@ void main() {
       expect(workouts.sessions['account-a']?.name, 'Original name');
       await tester.tap(find.text('Close').last);
       await tester.pumpAndSettle();
-      expect(find.text('Edited name'), findsOneWidget);
+      expect(find.byType(WorkoutFinishPage), findsOneWidget);
 
       workouts.failFinish = false;
+      workouts.excludedExerciseIds = {exercise.exerciseId};
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(workouts.completedWorkout?.id, started.session.id);
       expect(workouts.completedWorkout?.name, 'Edited name');
+      expect(workouts.savedRoutineDraft?.name, 'Edited name');
       expect(workouts.sessions['account-a'], isNull);
+      expect(
+        find.text('Deleted exercises were left out of the routine'),
+        findsOneWidget,
+      );
+      expect(find.text(exercise.nameEn), findsOneWidget);
+      await tester.tap(find.text('Close').last);
+      await tester.pumpAndSettle();
       expect(find.byType(WorkoutStartPage), findsOneWidget);
       expect(find.byType(WorkoutFinishPage), findsNothing);
       expect(find.byType(MiniWorkoutBar), findsNothing);

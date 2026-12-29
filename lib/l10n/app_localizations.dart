@@ -1239,6 +1239,18 @@ abstract class AppLocalizations {
   /// **'Could not save the workout. Try again.'**
   String get workoutFinishSaveFailed;
 
+  /// No description provided for @workoutFinishSaveAsRoutine.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a new routine'**
+  String get workoutFinishSaveAsRoutine;
+
+  /// No description provided for @workoutFinishRoutineExercisesExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted exercises were left out of the routine'**
+  String get workoutFinishRoutineExercisesExcluded;
+
   /// No description provided for @workoutFinishSaveShort.
   ///
   /// In en, this message translates to:

@@ -7,7 +7,8 @@ abstract interface class RoutineRepository {
 
   Future<Routine?> get(String uid, String routineId);
 
-  Future<void> create({
+  /// Returns the definition IDs omitted because they were confirmed deleted.
+  Future<Set<String>> create({
     required String uid,
     required String name,
     List<PlannedExercise> exercises = const [],

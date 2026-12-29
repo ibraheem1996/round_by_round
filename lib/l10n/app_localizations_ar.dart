@@ -663,6 +663,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workoutFinishSaveFailed => 'تعذّر حفظ الحصة. حاول مرة أخرى.';
 
   @override
+  String get workoutFinishSaveAsRoutine => 'حفظ كروتين جديد';
+
+  @override
+  String get workoutFinishRoutineExercisesExcluded =>
+      'استُبعدت التمارين المحذوفة من الروتين';
+
+  @override
   String get workoutFinishSaveShort => 'حفظ';
 
   @override

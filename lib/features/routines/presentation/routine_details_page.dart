@@ -13,7 +13,6 @@ import '../../exercises/domain/exercise_definition.dart';
 import '../domain/routine.dart';
 import 'cubit/routine_details_cubit.dart';
 import 'cubit/routine_details_state.dart';
-import 'cubit/routine_editor_state.dart';
 import 'widgets/routine_actions.dart';
 import 'widgets/routine_details_exercise_card.dart';
 

@@ -19,6 +19,8 @@ class TestWorkoutRepository implements WorkoutRepository {
   bool failRename = false;
   bool failFinish = false;
   WorkoutSession? completedWorkout;
+  RoutineDraft? savedRoutineDraft;
+  Set<String> excludedExerciseIds = const {};
   bool failExerciseWrite = false;
   int reorderCalls = 0;
   int supersetWrites = 0;
@@ -257,14 +259,17 @@ class TestWorkoutRepository implements WorkoutRepository {
   }
 
   @override
-  Future<void> finish({
+  Future<Set<String>> finish({
     required String uid,
     required WorkoutSession completedWorkout,
     required List<WorkoutSessionExercise> changedExercises,
+    RoutineDraft? newRoutine,
   }) async {
     if (failFinish) throw StateError('Finish failed');
     sessions.remove(uid);
     this.completedWorkout = completedWorkout;
+    savedRoutineDraft = newRoutine;
+    return newRoutine == null ? const {} : excludedExerciseIds;
   }
 
   @override

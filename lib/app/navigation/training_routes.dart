@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/routines/presentation/cubit/routine_editor_state.dart';
+import '../../features/routines/domain/routine.dart';
 import '../../features/workouts/domain/workout_finish.dart';
 import '../../features/workouts/presentation/active_workout_page.dart';
 import '../../features/workouts/presentation/workout_finish_page.dart';

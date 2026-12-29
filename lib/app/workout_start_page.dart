@@ -2,7 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/exercises/domain/exercise_definition.dart';
-import '../features/routines/presentation/cubit/routine_editor_state.dart';
+import '../features/routines/domain/routine.dart';
 import '../features/routines/presentation/routine_list_section.dart';
 import '../features/workouts/presentation/cubit/active_workout_cubit.dart';
 import '../features/workouts/presentation/widgets/workout_start_card.dart';
