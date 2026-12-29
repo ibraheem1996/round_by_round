@@ -657,6 +657,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workoutFinishSave => 'Finish and save';
 
   @override
+  String get workoutFinishSaveFailed =>
+      'Could not save the workout. Try again.';
+
+  @override
   String get workoutFinishSaveShort => 'Save';
 
   @override

@@ -71,7 +71,7 @@ GoRoute buildTrainingRoute({
                 : AppRoutes.activeWorkout,
             builder: (context, state) => WorkoutFinishPage(
               workout: state.extra as WorkoutFinishReady,
-              onDiscarded: () => context.go(AppRoutes.training),
+              onWorkoutClosed: () => context.go(AppRoutes.training),
             ),
           ),
         ],

@@ -8,9 +8,14 @@ import '../../../../shared/widgets/app_page_frame.dart';
 import '../../../../shared/widgets/app_wheel_picker.dart';
 
 class WorkoutStartDateSheet extends StatefulWidget {
-  const WorkoutStartDateSheet({required this.startedAt, super.key});
+  const WorkoutStartDateSheet({
+    required this.startedAt,
+    required this.onChanged,
+    super.key,
+  });
 
   final DateTime startedAt;
+  final ValueChanged<DateTime> onChanged;
 
   @override
   State<WorkoutStartDateSheet> createState() => _WorkoutStartDateSheetState();
@@ -38,15 +43,15 @@ class _WorkoutStartDateSheetState extends State<WorkoutStartDateSheet> {
       _year = year;
       _month = month;
     });
+    widget.onChanged(_selectedDate());
   }
 
-  void _applyDate() {
+  DateTime _selectedDate() {
     final year = _firstYear + _yearWheel.selectedItem;
     final month = _monthWheel.selectedItem + 1;
     final days = DateUtils.getDaysInMonth(year, month);
     final day = (_dayWheel.selectedItem + 1).clamp(1, days);
-    Navigator.of(context)
-        .pop(widget.startedAt.copyWith(year: year, month: month, day: day));
+    return widget.startedAt.copyWith(year: year, month: month, day: day);
   }
 
   @override
@@ -76,6 +81,8 @@ class _WorkoutStartDateSheetState extends State<WorkoutStartDateSheet> {
                   controller: _dayWheel,
                   itemCount: _daysInMonth,
                   labelAt: (index) => numbers.format(index + 1),
+                  onSelectedItemChanged: (_) =>
+                      widget.onChanged(_selectedDate()),
                 ),
               ),
               Expanded(
@@ -106,7 +113,7 @@ class _WorkoutStartDateSheetState extends State<WorkoutStartDateSheet> {
           const SizedBox(height: AppSpacing.sectionGap),
           AppButton.primary(
             label: strings.activeWorkoutDone,
-            onPressed: _applyDate,
+            onPressed: () => Navigator.of(context).pop(_selectedDate()),
           ),
         ],
       ),

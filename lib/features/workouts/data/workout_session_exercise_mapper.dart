@@ -91,8 +91,84 @@ abstract final class WorkoutSessionExerciseMapper {
     );
   }
 
+  static Map<String, Object?> toDocument(WorkoutSessionExercise exercise) {
+    return {
+      'id': exercise.id,
+      'exerciseId': exercise.exerciseId,
+      'nameAr': exercise.nameAr,
+      'nameEn': exercise.nameEn,
+      'trackingType': exercise.trackingType.name,
+      'exerciseGroup': exercise.exerciseGroup.name,
+      'primaryMuscle': exercise.primaryMuscle,
+      'imageRef': exercise.imageRef,
+      'note': exercise.note,
+      'performanceNote': exercise.performanceNote,
+      'supersetId': exercise.supersetId,
+      'autoFillEnabled': exercise.autoFillEnabled,
+      'sets': _serializeSets(exercise.sets),
+    };
+  }
+
+  static WorkoutSessionExercise fromDocument(Map<String, Object?> document) {
+    final id = document['id'] as String;
+    final exerciseId = document['exerciseId'] as String;
+    final nameAr = document['nameAr'] as String;
+    final nameEn = document['nameEn'] as String;
+    if (id.isEmpty ||
+        exerciseId.isEmpty ||
+        nameAr.trim().isEmpty ||
+        nameEn.trim().isEmpty) {
+      throw const FormatException('Invalid workout exercise snapshot');
+    }
+
+    final sets = _deserializeSets(document['sets'] as List<Object?>);
+    final setIds = <String>{};
+    for (final set in sets) {
+      if (set.id.isEmpty ||
+          !setIds.add(set.id) ||
+          !set.weightKg.isFinite ||
+          !set.distanceMeters.isFinite) {
+        throw const FormatException('Invalid workout set');
+      }
+      final dropIds = <String>{};
+      for (final drop in set.drops) {
+        if (drop.id.isEmpty ||
+            !dropIds.add(drop.id) ||
+            !drop.weightKg.isFinite ||
+            !drop.distanceMeters.isFinite) {
+          throw const FormatException('Invalid workout drop');
+        }
+      }
+    }
+
+    return WorkoutSessionExercise(
+      id: id,
+      exerciseId: exerciseId,
+      nameAr: nameAr,
+      nameEn: nameEn,
+      trackingType: ExerciseTrackingType.values.byName(
+        document['trackingType'] as String,
+      ),
+      exerciseGroup: ExerciseGroup.values.byName(
+        document['exerciseGroup'] as String,
+      ),
+      primaryMuscle: document['primaryMuscle'] as String?,
+      imageRef: document['imageRef'] as String?,
+      note: document['note'] as String?,
+      performanceNote: document['performanceNote'] as String?,
+      supersetId: document['supersetId'] as int?,
+      autoFillEnabled: document['autoFillEnabled'] as bool,
+      sets: sets,
+    );
+  }
+
   static String encodeSets(List<WorkoutSet> sets) {
-    final serializedSets = [
+    final serializedSets = _serializeSets(sets);
+    return jsonEncode(serializedSets);
+  }
+
+  static List<Map<String, Object?>> _serializeSets(List<WorkoutSet> sets) {
+    return [
       for (final set in sets)
         {
           'id': set.id,
@@ -117,11 +193,14 @@ abstract final class WorkoutSessionExerciseMapper {
           ],
         },
     ];
-    return jsonEncode(serializedSets);
   }
 
   static List<WorkoutSet> _decodeSets(String setsJson) {
     final serializedSets = jsonDecode(setsJson) as List<Object?>;
+    return _deserializeSets(serializedSets);
+  }
+
+  static List<WorkoutSet> _deserializeSets(List<Object?> serializedSets) {
     final setRecords = serializedSets.cast<Map<String, Object?>>();
     return [
       for (final serializedSet in setRecords)

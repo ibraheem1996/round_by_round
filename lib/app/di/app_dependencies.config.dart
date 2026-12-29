@@ -104,9 +104,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i626.SyncMetadataDataSource>(
       () => _i626.SyncMetadataDataSource(gh<_i315.TrainingDatabase>()),
     );
-    gh.lazySingleton<_i124.WorkoutLocalDataSource>(
-      () => _i124.WorkoutLocalDataSource(gh<_i315.TrainingDatabase>()),
-    );
     gh.lazySingleton<_i897.ExerciseCatalogRepository>(
       () => _i938.AssetExerciseCatalogRepository(),
     );
@@ -143,6 +140,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factoryParam<_i778.AccountSetupCubit, String, dynamic>(
       (uid, _) => _i778.AccountSetupCubit(gh<_i158.AccountRepository>(), uid),
+    );
+    gh.lazySingleton<_i124.WorkoutLocalDataSource>(
+      () => _i124.WorkoutLocalDataSource(
+        gh<_i315.TrainingDatabase>(),
+        gh<_i964.PendingChangesDataSource>(),
+      ),
     );
     gh.lazySingleton<_i279.CustomExerciseRepository>(
       () => _i556.DriftCustomExerciseRepository(

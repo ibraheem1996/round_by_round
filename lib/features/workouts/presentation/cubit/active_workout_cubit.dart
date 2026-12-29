@@ -6,6 +6,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/services/crashlytics_service.dart';
 import '../../../exercises/domain/exercise_definition.dart';
 import '../../../routines/domain/routine.dart';
+import '../../domain/workout_finish.dart';
 import '../../domain/workout_repository.dart';
 import '../../domain/workout_session.dart';
 import '../../domain/workout_session_exercise.dart';
@@ -542,6 +543,45 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
       return true;
     } catch (error, stack) {
       _report(error, stack, 'active_workout_exercises');
+      if (!isClosed) emit(current);
+      return false;
+    }
+  }
+
+  Future<bool> finish({
+    required WorkoutFinishReady workout,
+    required String name,
+    required DateTime startedAt,
+    required Duration duration,
+    required bool removeIncomplete,
+  }) async {
+    final current = state;
+    if (current is! WorkoutReady || current.writing != null) return false;
+    final session = current.session;
+    if (session == null || session.id != workout.session.id) return false;
+
+    emit(current.copyWith(writing: WorkoutWrite.finish));
+    try {
+      final completedWorkout = workout.complete(
+        name: name,
+        startedAt: startedAt,
+        duration: duration,
+        removeIncomplete: removeIncomplete,
+      );
+      final changedExercises = [
+        for (final (index, exercise) in completedWorkout.exercises.indexed)
+          if (exercise != session.exercises[index]) exercise,
+      ];
+      await _repository.finish(
+        uid: uid,
+        completedWorkout: completedWorkout,
+        changedExercises: changedExercises,
+      );
+      if (isClosed) return false;
+      emit(const ActiveWorkoutState.ready());
+      return true;
+    } catch (error, stack) {
+      _report(error, stack, 'active_workout_finish');
       if (!isClosed) emit(current);
       return false;
     }

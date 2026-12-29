@@ -1233,6 +1233,12 @@ abstract class AppLocalizations {
   /// **'Finish and save'**
   String get workoutFinishSave;
 
+  /// No description provided for @workoutFinishSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the workout. Try again.'**
+  String get workoutFinishSaveFailed;
+
   /// No description provided for @workoutFinishSaveShort.
   ///
   /// In en, this message translates to:

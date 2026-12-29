@@ -1,5 +1,6 @@
 import '../../exercises/domain/exercise_definition.dart';
 import 'workout_session.dart';
+import 'workout_session_exercise.dart';
 import 'workout_set.dart';
 
 sealed class WorkoutFinishResult {
@@ -24,6 +25,43 @@ final class WorkoutFinishReady extends WorkoutFinishResult {
   final WorkoutSession session;
   final int incompleteMainSets;
   final int incompleteDrops;
+
+  WorkoutSession complete({
+    required String name,
+    required DateTime startedAt,
+    required Duration duration,
+    required bool removeIncomplete,
+  }) {
+    if (name.trim().isEmpty || duration.isNegative) {
+      throw ArgumentError('Invalid workout name or duration');
+    }
+
+    final exercises = removeIncomplete
+        ? session.exercises.map(_removeIncompleteSets).toList()
+        : session.exercises;
+    return session.copyWith(
+      name: name,
+      status: WorkoutStatus.completed,
+      startedAt: startedAt,
+      finishedAt: startedAt.add(duration),
+      pausedDuration: null,
+      exercises: exercises,
+    );
+  }
+}
+
+WorkoutSessionExercise _removeIncompleteSets(WorkoutSessionExercise exercise) {
+  final sets = [
+    for (final set in exercise.sets)
+      if (set.isCompleted)
+        set.copyWith(
+          drops: set.drops.where((drop) => drop.isCompleted).toList(),
+        ),
+  ];
+  return exercise.copyWith(
+    sets: sets,
+    autoFillEnabled: sets.isEmpty || exercise.autoFillEnabled,
+  );
 }
 
 bool hasCompletedValidDrop({

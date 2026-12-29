@@ -13,6 +13,7 @@ import '../features/authentication/auth_gateway.dart';
 import '../features/exercises/data/custom_exercise_local_data_source.dart';
 import '../features/onboarding/data/onboarding_intro_completion.dart';
 import '../features/routines/data/routine_local_data_source.dart';
+import '../features/workouts/data/workout_local_data_source.dart';
 import '../features/workouts/presentation/cubit/active_workout_cubit.dart';
 import '../firebase_options.dart';
 import 'app.dart';
@@ -67,6 +68,8 @@ void bootstrap() {
                         .prepareIncoming,
                 RoutineLocalDataSource.collection:
                     dependencies<RoutineLocalDataSource>().prepareIncoming,
+                WorkoutLocalDataSource.collection:
+                    dependencies<WorkoutLocalDataSource>().prepareIncoming,
               },
               currentUserId: () => auth.currentUserId,
               internetStatus: internetConnection.status,

@@ -103,9 +103,13 @@ abstract class WorkoutSession with _$WorkoutSession {
     );
   }
 
-  bool get isTimerRunning => pausedDuration == null;
+  bool get isTimerRunning =>
+      status == WorkoutStatus.active && pausedDuration == null;
 
   Duration elapsedAt(DateTime now) {
+    final end = finishedAt;
+    if (end != null) return end.difference(startedAt);
+
     final elapsed = pausedDuration ?? now.difference(timerStartedAt);
     return elapsed.isNegative ? Duration.zero : elapsed;
   }

@@ -28,15 +28,39 @@ void main() {
             ],
           ),
           const WorkoutSet(id: 'unfinished'),
-        ]),
+        ]).copyWith(supersetId: 1),
+        _exercise(ExerciseTrackingType.repsOnly, [
+          const WorkoutSet(id: 'empty-exercise-set'),
+        ]).copyWith(supersetId: 1, autoFillEnabled: false),
       ]);
 
       final ready = prepareWorkoutFinish(workout) as WorkoutFinishReady;
-      expect(ready.incompleteMainSets, 1);
+      expect(ready.incompleteMainSets, 2);
       expect(ready.incompleteDrops, 1);
-      expect(workout.exercises.single.sets.first.isCompleted, isFalse);
-      expect(ready.session.exercises.single.sets.first.isCompleted, isTrue);
+      expect(workout.exercises.first.sets.first.isCompleted, isFalse);
+      expect(ready.session.exercises.first.sets.first.isCompleted, isTrue);
+      final startedAt = DateTime(2026, 12, 27, 15);
+      const duration = Duration(minutes: 45, seconds: 7);
+      final completed = ready.complete(
+        name: 'Completed workout',
+        startedAt: startedAt,
+        duration: duration,
+        removeIncomplete: true,
+      );
+      expect(completed.finishedAt, startedAt.add(duration));
+      expect(completed.elapsedAt(DateTime(2027)), duration);
+      expect(completed.timerStartedAt, workout.timerStartedAt);
+      expect(completed.isTimerRunning, isFalse);
+      expect(completed.exercises[1].sets, isEmpty);
+      expect(completed.exercises[1].supersetId, 1);
+      expect(completed.exercises[1].autoFillEnabled, isTrue);
+      final keptSet = completed.exercises.first.sets.single;
+      expect(keptSet.id, 'main');
+      expect(keptSet.drops.single.id, 'completed');
       final summary = calculateWorkoutSummary(ready.session);
+      final savedSummary = calculateWorkoutSummary(completed);
+      expect(savedSummary.volumeKg, summary.volumeKg);
+      expect(savedSummary.reps, summary.reps);
       expect(summary.strengthMainSets, 1);
       expect(summary.volumeKg, 74);
       expect(summary.reps, 8);

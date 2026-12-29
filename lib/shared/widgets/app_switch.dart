@@ -1,5 +1,5 @@
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppSwitch extends StatelessWidget {
   const AppSwitch({required this.value, required this.onChanged, super.key});
@@ -9,6 +9,11 @@ class AppSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AdaptiveSwitch(value: value, onChanged: onChanged);
+    final colors = Theme.of(context).colorScheme;
+    return AdaptiveSwitch(
+      value: value,
+      onChanged: onChanged,
+      activeColor: colors.primary,
+    );
   }
 }

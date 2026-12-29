@@ -5,12 +5,14 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/core/storage/training_database.dart';
+import 'package:round_by_round/core/sync/pending_changes_data_source.dart';
 import 'package:round_by_round/features/routines/domain/routine.dart';
 import 'package:round_by_round/features/workouts/domain/workout_repository.dart';
 import 'package:round_by_round/features/workouts/domain/workout_session.dart';
 import 'package:round_by_round/features/workouts/data/drift_workout_repository.dart';
 import 'package:round_by_round/features/workouts/data/workout_local_data_source.dart';
 import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
+import 'package:round_by_round/features/workouts/domain/workout_finish.dart';
 import 'package:round_by_round/features/workouts/domain/workout_set.dart';
 
 import '../../support/test_auth_gateway.dart';
@@ -24,6 +26,120 @@ import 'package:round_by_round/features/workouts/presentation/cubit/active_worko
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'rolls back a rejected outbox write and persists the same workout on retry',
+    () async {
+      final folder = await Directory.systemTemp.createTemp('workout-finish');
+      addTearDown(() => folder.delete(recursive: true));
+      final file = File('${folder.path}/training.sqlite');
+      var database = TrainingDatabase(NativeDatabase(file));
+      addTearDown(() => database.close());
+      final pending = PendingChangesDataSource(database);
+      final local = WorkoutLocalDataSource(database, pending);
+      final auth = TestAuthGateway(userId: 'a');
+      addTearDown(auth.close);
+      final repository = DriftWorkoutRepository(
+        local: local,
+        auth: auth,
+        definitions: ExerciseDefinitionReader(
+          catalog: AssetExerciseCatalogRepository(),
+          customExercises: TestCustomExerciseRepository(),
+        ),
+      );
+      final startedAt = DateTime.utc(2026, 12, 26, 15);
+      final started = await repository.start(
+        uid: 'a',
+        name: 'Active',
+        startedAt: startedAt,
+        bodyWeightKg: 76,
+      );
+      final workoutId = started.session.id;
+      final exercise = (await repository.addExercises(
+        uid: 'a',
+        workoutId: workoutId,
+        exerciseIds: ['builtin:barbell_bench_press'],
+      )).single;
+      await repository.updateSets(
+        uid: 'a',
+        workoutId: workoutId,
+        workoutExerciseId: exercise.id,
+        sets: [
+          exercise.sets.single.copyWith(
+            reps: 5,
+            weightKg: 20,
+            isCompleted: true,
+          ),
+          const WorkoutSet(id: 'unfinished'),
+        ],
+        autoFillEnabled: false,
+      );
+      final active = (await repository.findActive('a'))!;
+      final ready = prepareWorkoutFinish(active) as WorkoutFinishReady;
+      final editedStart = startedAt.subtract(const Duration(days: 1));
+      const duration = Duration(minutes: 42, microseconds: 123);
+      final completed = ready.complete(
+        name: 'Completed',
+        startedAt: editedStart,
+        duration: duration,
+        removeIncomplete: true,
+      );
+      final changedExercises = completed.exercises;
+
+      await database.customStatement("""
+      CREATE TRIGGER reject_workout_outbox BEFORE INSERT ON pending_changes
+      BEGIN SELECT RAISE(ABORT, 'outbox write failed'); END
+    """);
+      await expectLater(
+        repository.finish(
+          uid: 'a',
+          completedWorkout: completed,
+          changedExercises: changedExercises,
+        ),
+        throwsA(isA<SqliteException>()),
+      );
+      expect(await repository.findActive('a'), active);
+      expect(await pending.readPendingChanges('a', 32), isEmpty);
+
+      await database.customStatement('DROP TRIGGER reject_workout_outbox');
+      await repository.finish(
+        uid: 'a',
+        completedWorkout: completed,
+        changedExercises: changedExercises,
+      );
+      await database.close();
+      database = TrainingDatabase(NativeDatabase(file));
+
+      final storedWorkout = await database
+          .select(database.workoutSessions)
+          .getSingle();
+      expect(storedWorkout.id, workoutId);
+      expect(storedWorkout.status, 'completed');
+      expect(storedWorkout.createdAt, startedAt.microsecondsSinceEpoch);
+      expect(storedWorkout.timerStartedAt, startedAt.microsecondsSinceEpoch);
+      expect(storedWorkout.startedAt, editedStart.microsecondsSinceEpoch);
+      expect(
+        storedWorkout.finishedAt,
+        editedStart.add(duration).microsecondsSinceEpoch,
+      );
+      final storedExercise = await database
+          .select(database.workoutSessionExercises)
+          .getSingle();
+      expect(storedExercise.id, exercise.id);
+      expect(storedExercise.setsJson, isNot(contains('unfinished')));
+      final reopenedOutbox = PendingChangesDataSource(database);
+      final pendingChange = (await reopenedOutbox.readPendingChanges(
+        'a',
+        32,
+      )).single;
+      expect(pendingChange.collection, WorkoutLocalDataSource.collection);
+      expect(pendingChange.documentId, workoutId);
+      final document = reopenedOutbox.decodeDocumentData(pendingChange);
+      expect(document['createdAt'], startedAt);
+      expect(document['finishedAt'], editedStart.add(duration));
+      expect(document.containsKey('durationSeconds'), isFalse);
+    },
+  );
+
   test(
     'starts from the displayed routine and restores its full snapshot',
     () async {
@@ -74,7 +190,10 @@ void main() {
         ],
       );
       final repository = DriftWorkoutRepository(
-        local: WorkoutLocalDataSource(database),
+        local: WorkoutLocalDataSource(
+          database,
+          PendingChangesDataSource(database),
+        ),
         auth: auth,
         definitions: reader,
       );
@@ -137,7 +256,10 @@ void main() {
       await database.close();
       database = TrainingDatabase(NativeDatabase(file));
       final reopened = DriftWorkoutRepository(
-        local: WorkoutLocalDataSource(database),
+        local: WorkoutLocalDataSource(
+          database,
+          PendingChangesDataSource(database),
+        ),
         auth: auth,
         definitions: reader,
       );
@@ -176,7 +298,10 @@ void main() {
         customExercises: TestCustomExerciseRepository(),
       );
       final repository = DriftWorkoutRepository(
-        local: WorkoutLocalDataSource(database),
+        local: WorkoutLocalDataSource(
+          database,
+          PendingChangesDataSource(database),
+        ),
         auth: auth,
         definitions: reader,
       );
@@ -239,7 +364,10 @@ void main() {
       addTearDown(auth.close);
       addTearDown(() => database.close());
       var repository = DriftWorkoutRepository(
-        local: WorkoutLocalDataSource(database),
+        local: WorkoutLocalDataSource(
+          database,
+          PendingChangesDataSource(database),
+        ),
         auth: auth,
         definitions: reader,
       );
@@ -318,7 +446,10 @@ void main() {
       await database.close();
       database = TrainingDatabase(NativeDatabase(file));
       repository = DriftWorkoutRepository(
-        local: WorkoutLocalDataSource(database),
+        local: WorkoutLocalDataSource(
+          database,
+          PendingChangesDataSource(database),
+        ),
         auth: auth,
         definitions: reader,
       );
@@ -364,7 +495,10 @@ void main() {
       customExercises: custom,
     );
     var repository = DriftWorkoutRepository(
-      local: WorkoutLocalDataSource(database),
+      local: WorkoutLocalDataSource(
+        database,
+        PendingChangesDataSource(database),
+      ),
       auth: auth,
       definitions: reader,
     );
@@ -429,7 +563,10 @@ void main() {
     expect(added.last.nameEn, 'Personal name');
     expect(added.last.note, 'Fixed note');
     expect(repeated.id, isNot(added.first.id));
-    final local = WorkoutLocalDataSource(database);
+    final local = WorkoutLocalDataSource(
+      database,
+      PendingChangesDataSource(database),
+    );
     await expectLater(
       local.addExercises(
         uid: 'a',
@@ -621,7 +758,10 @@ void main() {
     await database.close();
     database = TrainingDatabase(NativeDatabase(file));
     repository = DriftWorkoutRepository(
-      local: WorkoutLocalDataSource(database),
+      local: WorkoutLocalDataSource(
+        database,
+        PendingChangesDataSource(database),
+      ),
       auth: auth,
       definitions: reader,
     );
@@ -721,7 +861,10 @@ void main() {
         customExercises: TestCustomExerciseRepository(),
       );
       final repository = DriftWorkoutRepository(
-        local: WorkoutLocalDataSource(database),
+        local: WorkoutLocalDataSource(
+          database,
+          PendingChangesDataSource(database),
+        ),
         auth: auth,
         definitions: reader,
       );

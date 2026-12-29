@@ -197,6 +197,7 @@
   },
   "workoutFinishTitle": "ملخص الحصة",
   "workoutFinishSave": "إنهاء وحفظ",
+  "workoutFinishSaveFailed": "تعذّر حفظ الحصة. حاول مرة أخرى.",
   "workoutFinishSaveShort": "حفظ",
   "workoutFinishCorrectValues": "صحّح القيم المميزة قبل إنهاء الحصة.",
   "workoutFinishNeedsSet": "أكمل جولة رئيسية صالحة واحدة على الأقل لإنهاء الحصة، أو تجاهل الحصة.",

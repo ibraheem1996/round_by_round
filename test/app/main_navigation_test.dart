@@ -26,6 +26,7 @@ import 'package:round_by_round/features/workouts/presentation/cubit/active_worko
 import 'package:round_by_round/features/workouts/presentation/workout_finish_page.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/mini_workout_bar.dart';
 import 'package:round_by_round/features/workouts/presentation/widgets/workout_content.dart';
+import 'package:round_by_round/shared/widgets/app_hours_minutes_sheet.dart';
 import 'package:round_by_round/shared/widgets/app_wheel_picker.dart';
 import 'package:round_by_round/shared/widgets/app_superset_badge.dart';
 import 'package:round_by_round/shared/widgets/app_reorderable_sliver_list.dart';
@@ -714,7 +715,7 @@ void main() {
 
     expect(find.text('Workout summary'), findsOneWidget);
     final save = find.widgetWithText(AdaptiveButton, 'Finish and save');
-    expect(tester.widget<AdaptiveButton>(save).enabled, isFalse);
+    expect(tester.widget<AdaptiveButton>(save).enabled, isTrue);
     expect(find.text('74'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Workout duration')).dy,
@@ -733,10 +734,22 @@ void main() {
     final day = tester.widget<AppLabeledWheel>(
       find.byType(AppLabeledWheel).first,
     );
-    day.controller.jumpToItem(day.controller.selectedItem == 0 ? 1 : 0);
+    final selectedDay = day.controller.selectedItem == 0 ? 2 : 1;
+    day.controller.jumpToItem(selectedDay - 1);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Done').last);
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
+    final material = MaterialLocalizations.of(
+      tester.element(find.byType(WorkoutFinishPage)),
+    );
+    expect(
+      find.text(
+        material.formatFullDate(
+          started.session.startedAt.toLocal().copyWith(day: selectedDay),
+        ),
+      ),
+      findsOneWidget,
+    );
     expect(
       workouts.sessions['account-a']!.startedAt,
       started.session.startedAt,
@@ -751,9 +764,22 @@ void main() {
     wheels[0].controller.jumpToItem(1);
     wheels[1].controller.jumpToItem(30);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Done').last);
+    final sheetTop = tester
+        .getRect(find.byType(AppHoursMinutesSheet))
+        .topCenter;
+    await tester.dragFrom(sheetTop - const Offset(0, 6), const Offset(0, 430));
     await tester.pumpAndSettle();
     expect(find.text('\u206601:30\u2069'), findsOneWidget);
+
+    await tester.tap(find.text('Workout duration'));
+    await tester.pumpAndSettle();
+    final minutes = tester.widget<AppLabeledWheel>(
+      find.byType(AppLabeledWheel).last,
+    );
+    minutes.controller.jumpToItem(31);
+    await tester.tap(find.text('Done').last);
+    await tester.pumpAndSettle();
+    expect(find.text('\u206601:31\u2069'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'Temporary title');
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -766,7 +792,7 @@ void main() {
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
     expect(find.text('Workout to finish'), findsOneWidget);
-    expect(find.text('\u206601:30\u2069'), findsNothing);
+    expect(find.text('\u206601:31\u2069'), findsNothing);
     addTearDown(tester.view.reset);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 640);
@@ -819,6 +845,78 @@ void main() {
     expect(find.byType(WorkoutStartPage), findsOneWidget);
     expect(find.byType(MiniWorkoutBar), findsNothing);
   });
+
+  testWidgets(
+    'retains finish edits after a failed save and returns to training on retry',
+    (tester) async {
+      final auth = TestAuthGateway(userId: 'account-a');
+      addTearDown(auth.close);
+      tester.platformDispatcher.localesTestValue = const [Locale('en')];
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final workouts = TestWorkoutRepository(catalog: repository);
+      final started = await workouts.start(
+        uid: 'account-a',
+        name: 'Original name',
+        startedAt: DateTime.now(),
+        bodyWeightKg: 72.5,
+      );
+      final exercise = (await workouts.addExercises(
+        uid: 'account-a',
+        workoutId: started.session.id,
+        exerciseIds: ['builtin:barbell_bench_press'],
+      )).single;
+      await workouts.updateSets(
+        uid: 'account-a',
+        workoutId: started.session.id,
+        workoutExerciseId: exercise.id,
+        sets: [
+          exercise.sets.single.copyWith(
+            reps: 5,
+            weightKg: 10,
+            isCompleted: true,
+          ),
+        ],
+        autoFillEnabled: false,
+      );
+
+      await tester.pumpWidget(
+        testApp(
+          TestPreferences(completed: true),
+          auth,
+          exerciseCatalog: repository,
+          workouts: workouts,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Finish'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField), 'Edited name');
+      final save = find.widgetWithText(AdaptiveButton, 'Finish and save');
+      workouts.failFinish = true;
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Could not save the workout. Try again.'),
+        findsOneWidget,
+      );
+      expect(workouts.sessions['account-a']?.name, 'Original name');
+      await tester.tap(find.text('Close').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Edited name'), findsOneWidget);
+
+      workouts.failFinish = false;
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(workouts.completedWorkout?.id, started.session.id);
+      expect(workouts.completedWorkout?.name, 'Edited name');
+      expect(workouts.sessions['account-a'], isNull);
+      expect(find.byType(WorkoutStartPage), findsOneWidget);
+      expect(find.byType(WorkoutFinishPage), findsNothing);
+      expect(find.byType(MiniWorkoutBar), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    },
+  );
 
   testWidgets('protects an exercise when only an invalid Drop is marked', (
     tester,

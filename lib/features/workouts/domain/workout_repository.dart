@@ -78,5 +78,11 @@ abstract interface class WorkoutRepository {
     required List<String> workoutExerciseIds,
   });
 
+  Future<void> finish({
+    required String uid,
+    required WorkoutSession completedWorkout,
+    required List<WorkoutSessionExercise> changedExercises,
+  });
+
   Future<void> discard({required String uid, required String workoutId});
 }

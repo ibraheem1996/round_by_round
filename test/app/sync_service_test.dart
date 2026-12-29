@@ -16,6 +16,14 @@ import 'package:round_by_round/features/exercises/data/custom_exercise_mapper.da
 import 'package:round_by_round/features/routines/data/routine_local_data_source.dart';
 import 'package:round_by_round/features/routines/data/routine_mapper.dart';
 import 'package:round_by_round/features/routines/domain/routine.dart';
+import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
+import 'package:round_by_round/features/workouts/data/workout_local_data_source.dart';
+import 'package:round_by_round/features/workouts/data/workout_session_exercise_mapper.dart';
+import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
+import 'package:round_by_round/features/workouts/domain/workout_finish.dart';
+import 'package:round_by_round/features/workouts/domain/workout_session.dart';
+import 'package:round_by_round/features/workouts/domain/workout_session_exercise.dart';
+import 'package:round_by_round/features/workouts/domain/workout_set.dart';
 
 const _collection = CustomExerciseLocalDataSource.collection;
 const _first = 'custom_00000000000000000001';
@@ -507,6 +515,153 @@ void main() {
   });
 
   testWidgets(
+    'syncs a completed snapshot and preserves the active workout on restore',
+    (tester) async {
+      final source = _Fixture(includeWorkouts: true)..internet.value = false;
+      final destination = _Fixture(includeWorkouts: true);
+      addTearDown(source.close);
+      addTearDown(destination.close);
+      const collection = WorkoutLocalDataSource.collection;
+      const workoutId = 'workout_00000000000000000001';
+      const activeId = 'workout_00000000000000000002';
+      final startedAt = DateTime(2026, 12, 26);
+      const exercise = WorkoutSessionExercise(
+        id: 'occurrence',
+        exerciseId: 'custom_missing',
+        nameAr: 'تمرين',
+        nameEn: 'Independent snapshot',
+        trackingType: ExerciseTrackingType.weightReps,
+        exerciseGroup: ExerciseGroup.chest,
+        performanceNote: 'Saved note',
+        sets: [
+          WorkoutSet(
+            id: 'main',
+            weightKg: 20.125,
+            reps: 5,
+            isCompleted: true,
+            manuallyEditedFields: {PlannedSetField.weightKg},
+            drops: [
+              WorkoutDrop(
+                id: 'drop',
+                weightKg: 18.125,
+                reps: 3,
+                isCompleted: true,
+              ),
+            ],
+          ),
+        ],
+      );
+      final session = WorkoutSession(
+        id: workoutId,
+        name: 'Workout',
+        status: WorkoutStatus.active,
+        source: WorkoutSource.routine,
+        sourceId: 'routine_missing',
+        startedAt: startedAt,
+        timerStartedAt: startedAt,
+        bodyWeightKg: 80,
+        exercises: [exercise],
+      );
+      await source.workouts.start(
+        uid: 'a',
+        session: session,
+        requireActiveUser: () {},
+      );
+      final ready = prepareWorkoutFinish(session) as WorkoutFinishReady;
+      final completed = ready.complete(
+        name: 'Saved workout',
+        startedAt: startedAt,
+        duration: const Duration(minutes: 30),
+        removeIncomplete: false,
+      );
+      await source.workouts.finish(
+        uid: 'a',
+        completedWorkout: completed,
+        changedExercises: [],
+        requireActiveUser: () {},
+      );
+
+      final uploading = <CloudSyncDocument>[];
+      source.cloud.onWrite =
+          (_, collectionName, documentId, documentData) async {
+            expectSync(collectionName, collection);
+            uploading.add((
+              documentId: documentId,
+              updatedAt: 20,
+              documentData: documentData,
+            ));
+            return true;
+          };
+      source.start();
+      await tester.pump();
+      expect(uploading, isEmpty);
+      expect(await source.pending.readPendingChanges('a', 32), hasLength(1));
+      source.internet.value = true;
+      await tester.pump();
+      final uploaded = uploading.single;
+      expect(await source.pending.readPendingChanges('a', 32), isEmpty);
+
+      final active = session.copyWith(
+        id: activeId,
+        source: WorkoutSource.empty,
+        sourceId: null,
+        exercises: [],
+      );
+      await destination.workouts.start(
+        uid: 'a',
+        session: active,
+        requireActiveUser: () {},
+      );
+      destination.cloud.onPull = (_, name, _) async =>
+          name == collection ? [uploaded] : [];
+      destination.start();
+      await tester.pump();
+
+      final storedExercise = await destination.database
+          .select(destination.database.workoutSessionExercises)
+          .getSingle();
+      expect(WorkoutSessionExerciseMapper.fromStored(storedExercise), exercise);
+      expect(storedExercise.workoutId, workoutId);
+      expect(await destination.workouts.findActive('a'), active);
+      expect(await destination.metadata.readLastPulledAt('a', collection), 20);
+
+      destination.cloud.onPull = (_, name, _) async => name == collection
+          ? [
+              uploaded,
+              (
+                documentId: activeId,
+                updatedAt: 21,
+                documentData: uploaded.documentData,
+              ),
+              (
+                documentId: 'workout_00000000000000000003',
+                updatedAt: 22,
+                documentData: uploaded.documentData,
+              ),
+            ]
+          : [];
+      destination.service.setLifecycle(AppLifecycleState.paused);
+      destination.service.setLifecycle(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(
+        await destination.database
+            .select(destination.database.workoutSessions)
+            .get(),
+        hasLength(2),
+      );
+      expect(
+        await destination.database
+            .select(destination.database.workoutSessionExercises)
+            .getSingle(),
+        storedExercise,
+      );
+      expect(await destination.workouts.findActive('a'), active);
+      expect(await destination.metadata.readLastPulledAt('a', collection), 20);
+      expect(await destination.pending.readPendingChanges('a', 32), isEmpty);
+    },
+  );
+
+  testWidgets(
     'skips duplicate exercise identities and still imports valid routines',
     (tester) async {
       final app = _Fixture(includeRoutines: true);
@@ -590,6 +745,7 @@ final class _Fixture {
   _Fixture({
     String? otherCollection,
     bool includeRoutines = false,
+    bool includeWorkouts = false,
     AssetExerciseCatalogRepository? catalog,
   }) {
     pending = PendingChangesDataSource(database);
@@ -606,6 +762,7 @@ final class _Fixture {
       mapper: CustomExerciseMapper(),
       routines: routines,
     );
+    workouts = WorkoutLocalDataSource(database, pending);
     service = SyncService(
       database: database,
       outbox: pending,
@@ -616,6 +773,8 @@ final class _Fixture {
         ?otherCollection: local.prepareIncoming,
         if (includeRoutines)
           RoutineLocalDataSource.collection: routines.prepareIncoming,
+        if (includeWorkouts)
+          WorkoutLocalDataSource.collection: workouts.prepareIncoming,
       },
       currentUserId: () => currentUid,
       internetStatus: internet,
@@ -629,6 +788,7 @@ final class _Fixture {
   late final SyncMetadataDataSource metadata;
   late final CustomExerciseLocalDataSource local;
   late final RoutineLocalDataSource routines;
+  late final WorkoutLocalDataSource workouts;
   late final SyncService service;
   String? currentUid = 'a';
 

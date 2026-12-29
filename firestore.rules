@@ -53,6 +53,38 @@ service cloud.firestore {
         allow update: if isOwner() && validRoutine() && validUpdate();
       }
 
+      match /workouts/{workoutId} {
+        function validWorkout() {
+          let workout = request.resource.data;
+          let weight = workout.bodyWeightKg;
+          let fields = [
+            'name', 'status', 'source', 'sourceId', 'bodyWeightKg', 'startedAt',
+            'timerStartedAt', 'finishedAt', 'createdAt', 'deletedAt', 'exercises', 'updatedAt'
+          ];
+          return workoutId.matches('workout_[A-Za-z0-9]{20}')
+            && workout.keys().hasAll(fields) && workout.keys().hasOnly(fields)
+            && workout.name is string
+            && workout.name.matches('(?s).*[^\\s\\p{Z}\\x{0085}\\x{FEFF}].*')
+            && workout.status == 'completed' && workout.deletedAt == null
+            && (
+              (workout.source == 'empty' && workout.sourceId == null)
+              || (workout.source == 'routine' && workout.sourceId is string
+                && workout.sourceId.matches('(?s).*[^\\s\\p{Z}\\x{0085}\\x{FEFF}].*'))
+            )
+            // Subtraction rejects infinity without imposing a weight limit.
+            && weight is number && weight > 0 && weight - weight == 0
+            && workout.startedAt is timestamp && workout.finishedAt is timestamp
+            && workout.finishedAt >= workout.startedAt
+            && workout.timerStartedAt is timestamp && workout.createdAt is timestamp
+            && workout.exercises is list && workout.updatedAt == request.time;
+        }
+
+        allow get, list: if isOwner();
+        allow create: if isOwner() && validWorkout();
+        allow update: if isOwner() && validWorkout()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt']);
+      }
+
       match /customExercises/{exerciseId} {
         function validExercise() {
           let exercise = request.resource.data;

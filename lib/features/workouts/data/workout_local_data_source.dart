@@ -4,16 +4,21 @@ import 'package:injectable/injectable.dart';
 
 import '../../../core/storage/tables/workout_sessions.dart';
 import '../../../core/storage/training_database.dart';
+import '../../../core/sync/pending_changes_data_source.dart';
 import '../domain/workout_session.dart';
 import '../domain/workout_session_exercise.dart';
 import '../domain/workout_set.dart';
+import 'workout_mapper.dart';
 import 'workout_session_exercise_mapper.dart';
 
 @lazySingleton
 class WorkoutLocalDataSource {
-  WorkoutLocalDataSource(this._database);
+  WorkoutLocalDataSource(this._database, this._pending);
 
   final TrainingDatabase _database;
+  final PendingChangesDataSource _pending;
+
+  static const collection = 'workouts';
 
   static const _sqliteUniqueConstraint = 2067;
 
@@ -130,6 +135,105 @@ class WorkoutLocalDataSource {
       if (updated.length != 1) throw StateError('Active workout changed');
       return DateTime.fromMicrosecondsSinceEpoch(updated.single.timerStartedAt);
     });
+  }
+
+  Future<void> finish({
+    required String uid,
+    required WorkoutSession completedWorkout,
+    required List<WorkoutSessionExercise> changedExercises,
+    required void Function() requireActiveUser,
+  }) {
+    return _database.transaction(() async {
+      requireActiveUser();
+      final workoutId = completedWorkout.id;
+      final update = _database.update(_database.workoutSessions)
+        ..where((table) => _activeFor(table, uid) & table.id.equals(workoutId));
+      final finishedAt = completedWorkout.finishedAt!;
+      final updatedWorkouts = await update.writeReturning(
+        WorkoutSessionsCompanion(
+          name: Value(completedWorkout.name),
+          status: Value(WorkoutStatus.completed.name),
+          startedAt: Value(completedWorkout.startedAt.microsecondsSinceEpoch),
+          finishedAt: Value(finishedAt.microsecondsSinceEpoch),
+        ),
+      );
+      if (updatedWorkouts.length != 1) {
+        throw StateError('Active workout changed');
+      }
+
+      for (final exercise in changedExercises) {
+        await _writeSets(
+          uid: uid,
+          workoutId: workoutId,
+          workoutExerciseId: exercise.id,
+          sets: exercise.sets,
+          autoFillEnabled: exercise.autoFillEnabled,
+        );
+      }
+
+      final document = WorkoutMapper.toDocument(
+        storedWorkout: updatedWorkouts.single,
+        exercises: completedWorkout.exercises,
+      );
+      await _pending.savePendingChange(
+        uid: uid,
+        collection: collection,
+        documentId: workoutId,
+        documentData: document,
+      );
+      requireActiveUser();
+    });
+  }
+
+  Future<({bool isDeleted, Future<void> Function() apply})?> prepareIncoming(
+    String uid,
+    String workoutId,
+    Map<String, Object?> documentData,
+  ) async {
+    final incoming = WorkoutMapper.fromDocument(
+      uid: uid,
+      workoutId: workoutId,
+      document: documentData,
+    );
+    if (incoming == null) return null;
+
+    final activeWorkoutQuery = _database.select(_database.workoutSessions)
+      ..where((table) => _activeFor(table, uid) & table.id.equals(workoutId));
+    if (await activeWorkoutQuery.getSingleOrNull() != null) return null;
+
+    if (incoming.exercises.isNotEmpty) {
+      final exerciseIds = incoming.exercises.map((exercise) => exercise.id);
+      final conflictingExerciseQuery =
+          _database.select(_database.workoutSessionExercises)
+            ..where(
+              (table) =>
+                  table.uid.equals(uid) &
+                  table.workoutId.equals(workoutId).not() &
+                  table.id.isIn(exerciseIds),
+            )
+            ..limit(1);
+      if (await conflictingExerciseQuery.getSingleOrNull() != null) return null;
+    }
+
+    Future<void> restoreWorkout() async {
+      await _database
+          .into(_database.workoutSessions)
+          .insertOnConflictUpdate(incoming.workout);
+      final deleteExercises =
+          _database.delete(_database.workoutSessionExercises)..where(
+            (table) =>
+                table.uid.equals(uid) & table.workoutId.equals(workoutId),
+          );
+      await deleteExercises.go();
+      await _insertExercises(
+        uid: uid,
+        workoutId: workoutId,
+        exercises: incoming.exercises,
+        startPosition: 0,
+      );
+    }
+
+    return (isDeleted: false, apply: restoreWorkout);
   }
 
   Future<void> discard({
@@ -328,23 +432,39 @@ class WorkoutLocalDataSource {
     return _database.transaction(() async {
       requireActiveUser();
       await _requireActiveWorkout(uid: uid, workoutId: workoutId);
-      final setsJson = WorkoutSessionExerciseMapper.encodeSets(sets);
-      final update = _database.update(_database.workoutSessionExercises)
-        ..where(
-          (table) =>
-              table.uid.equals(uid) &
-              table.workoutId.equals(workoutId) &
-              table.id.equals(workoutExerciseId),
-        );
-      final updated = await update.write(
-        WorkoutSessionExercisesCompanion(
-          setsJson: Value(setsJson),
-          autoFillEnabled: Value(autoFillEnabled),
-        ),
+      await _writeSets(
+        uid: uid,
+        workoutId: workoutId,
+        workoutExerciseId: workoutExerciseId,
+        sets: sets,
+        autoFillEnabled: autoFillEnabled,
       );
-      if (updated != 1) throw StateError('Workout exercise changed');
       requireActiveUser();
     });
+  }
+
+  Future<void> _writeSets({
+    required String uid,
+    required String workoutId,
+    required String workoutExerciseId,
+    required List<WorkoutSet> sets,
+    required bool autoFillEnabled,
+  }) async {
+    final setsJson = WorkoutSessionExerciseMapper.encodeSets(sets);
+    final update = _database.update(_database.workoutSessionExercises)
+      ..where(
+        (table) =>
+            table.uid.equals(uid) &
+            table.workoutId.equals(workoutId) &
+            table.id.equals(workoutExerciseId),
+      );
+    final updated = await update.write(
+      WorkoutSessionExercisesCompanion(
+        setsJson: Value(setsJson),
+        autoFillEnabled: Value(autoFillEnabled),
+      ),
+    );
+    if (updated != 1) throw StateError('Workout exercise changed');
   }
 
   Future<void> updateSupersetMemberships({

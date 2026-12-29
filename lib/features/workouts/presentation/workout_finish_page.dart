@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
@@ -10,30 +11,34 @@ import '../../../shared/design_system/app_text_scale_value.dart';
 import '../../../shared/design_system/app_window_class.dart';
 import '../../../shared/widgets/app_bottom_sheet.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_hours_minutes_sheet.dart';
 import '../../../shared/widgets/app_page_frame.dart';
 import '../../../shared/widgets/app_switch.dart';
 import '../../../shared/widgets/app_toolbar_title.dart';
 import '../domain/workout_finish.dart';
 import '../domain/workout_summary.dart';
+import 'cubit/active_workout_cubit.dart';
+import 'cubit/active_workout_state.dart';
 import 'discard_workout.dart';
 import 'widgets/workout_start_date_sheet.dart';
 
 class WorkoutFinishPage extends StatefulWidget {
   const WorkoutFinishPage({
     required this.workout,
-    required this.onDiscarded,
+    required this.onWorkoutClosed,
     super.key,
   });
 
   final WorkoutFinishReady workout;
-  final VoidCallback onDiscarded;
+  final VoidCallback onWorkoutClosed;
 
   @override
   State<WorkoutFinishPage> createState() => _WorkoutFinishPageState();
 }
 
 class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
+  final _nameField = GlobalKey<FormFieldState<String>>();
   late final WorkoutSummary _summary;
 
   late DateTime _startedAt;
@@ -53,34 +58,73 @@ class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
   }
 
   Future<void> _editDate() async {
-    final selectedDate = await AppBottomSheet.show<DateTime>(
+    var selectedDate = _startedAt;
+    final confirmedDate = await AppBottomSheet.show<DateTime>(
+      heightFraction: 0.55,
       context: context,
-      builder: (_) => WorkoutStartDateSheet(startedAt: _startedAt),
+      builder: (_) => WorkoutStartDateSheet(
+        startedAt: _startedAt,
+        onChanged: (date) => selectedDate = date,
+      ),
     );
-
-    if (!mounted || selectedDate == null) return;
+    if (!mounted) return;
 
     setState(() {
-      _startedAt = selectedDate;
+      _startedAt = confirmedDate ?? selectedDate;
     });
   }
 
   Future<void> _editDuration() async {
     final strings = AppLocalizations.of(context)!;
 
-    final selectedDuration = await AppBottomSheet.show<Duration>(
+    var selectedDuration = _duration;
+    final confirmedDuration = await AppBottomSheet.show<Duration>(
+      heightFraction: 0.55,
       context: context,
       builder: (_) => AppHoursMinutesSheet(
         initialDuration: _duration,
         confirmLabel: strings.activeWorkoutDone,
+        onChanged: (duration) => selectedDuration = duration,
       ),
     );
 
-    if (!mounted || selectedDuration == null) return;
+    if (!mounted) return;
 
     setState(() {
-      _duration = selectedDuration;
+      _duration = confirmedDuration ?? selectedDuration;
     });
+  }
+
+  Future<void> _saveWorkout() async {
+    final nameField = _nameField.currentState!;
+    if (!nameField.validate()) return;
+    final name = nameField.value!.trim();
+    final cubit = context.read<ActiveWorkoutCubit>();
+
+    FocusScope.of(context).unfocus();
+    final saved = await cubit.finish(
+      workout: widget.workout,
+      name: name,
+      startedAt: _startedAt,
+      duration: _duration,
+      removeIncomplete: _removeIncomplete,
+    );
+    if (!mounted ||
+        cubit.isClosed ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    if (saved) {
+      widget.onWorkoutClosed();
+      return;
+    }
+
+    final strings = AppLocalizations.of(context)!;
+    await AppDialog.alert(
+      context: context,
+      title: strings.workoutFinishSaveFailed,
+      closeLabel: strings.activeWorkoutClose,
+    );
   }
 
   Future<void> _discardWorkout() async {
@@ -90,7 +134,7 @@ class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
     );
 
     if (mounted && discarded) {
-      widget.onDiscarded();
+      widget.onWorkoutClosed();
     }
   }
 
@@ -114,7 +158,10 @@ class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
     return '\u2066$hours:$minutes:$seconds\u2069';
   }
 
-  Widget _buildSummaryCards(AppLocalizations strings) {
+  Widget _buildSummaryCards({
+    required AppLocalizations strings,
+    required bool isWriting,
+  }) {
     final decimalFormat = NumberFormat.decimalPatternDigits(
       locale: strings.localeName,
       decimalDigits: 2,
@@ -135,6 +182,7 @@ class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
           localeName: strings.localeName,
         ),
         onTap: _editDuration,
+        enabled: !isWriting,
       ),
     ];
 
@@ -271,106 +319,118 @@ class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
     final hasIncomplete =
         workout.incompleteMainSets > 0 || workout.incompleteDrops > 0;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: AppButton.back(onPressed: () => Navigator.of(context).pop()),
-        title: AppToolbarTitle(strings.workoutFinishTitle),
-        actions: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              end: AppSpacing.relatedItemGap,
-            ),
-            child: AppButton.toolbar(
-              label: AppTextScaleValue.isLargeOrHigher(context)
-                  ? strings.workoutFinishSaveShort
-                  : strings.workoutFinishSave,
-              onPressed: null,
-            ),
+    final isWriting = context.select((ActiveWorkoutCubit cubit) {
+      final state = cubit.state;
+      return state is WorkoutReady && state.writing != null;
+    });
+
+    return PopScope(
+      canPop: !isWriting,
+      child: Scaffold(
+        appBar: AppBar(
+          leading: AppButton.back(
+            onPressed: isWriting ? null : () => Navigator.of(context).pop(),
           ),
-        ],
-      ),
-      body: AppPageFrame(
-        maxContentWidth: AppWindowClass.expandedBreakpoint,
-        child: ListView(
-          children: [
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.titleToBodyGap),
-                child: Column(
-                  children: [
-                    TextFormField(
-                      initialValue: workout.session.name,
-                      decoration: InputDecoration(
-                        labelText: strings.activeWorkoutName,
-                        enabledBorder: UnderlineInputBorder(
-                          borderSide: BorderSide(
-                            color: Theme.of(context).colorScheme.primary
-                                .withValues(alpha: .7),
-                          ),
-                        ),
-                      ),
-
-                      autovalidateMode: AutovalidateMode.onUserInteraction,
-                      validator: (name) {
-                        if (name == null || name.trim().isEmpty) {
-                          return strings.activeWorkoutNameRequired;
-                        }
-
-                        return null;
-                      },
-                    ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(strings.workoutFinishDate),
-                      subtitle: Text(material.formatFullDate(_startedAt)),
-                      trailing: Icon(
-                        Icons.edit_calendar_outlined,
-                        size: AppIconSizes.summaryCard(context),
-                      ),
-                      onTap: _editDate,
-                    ),
-                  ],
-                ),
+          title: AppToolbarTitle(strings.workoutFinishTitle),
+          actions: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                end: AppSpacing.relatedItemGap,
               ),
-            ),
-
-            const SizedBox(height: AppSpacing.sectionGap),
-
-            _buildSummaryCards(strings),
-
-            const SizedBox(height: AppSpacing.sectionGap),
-
-            Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                title: Text(strings.workoutFinishRemoveIncomplete),
-                subtitle: Text(
-                  strings.workoutFinishIncompleteCounts(
-                    workout.incompleteMainSets,
-                    workout.incompleteDrops,
-                  ),
-                ),
-                trailing: AppSwitch(
-                  value: _removeIncomplete,
-                  onChanged: hasIncomplete
-                      ? (value) {
-                          setState(() {
-                            _removeIncomplete = value;
-                          });
-                        }
-                      : null,
-                ),
+              child: AppButton.toolbar(
+                label: AppTextScaleValue.isLargeOrHigher(context)
+                    ? strings.workoutFinishSaveShort
+                    : strings.workoutFinishSave,
+                onPressed: isWriting ? null : _saveWorkout,
               ),
-            ),
-
-            const SizedBox(height: AppSpacing.sectionGap),
-
-            AppButton.destructive(
-              label: strings.activeWorkoutDiscard,
-              onPressed: _discardWorkout,
             ),
           ],
+        ),
+        body: AppPageFrame(
+          maxContentWidth: AppWindowClass.expandedBreakpoint,
+          child: ListView(
+            children: [
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.titleToBodyGap),
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        key: _nameField,
+                        readOnly: isWriting,
+                        initialValue: workout.session.name,
+                        decoration: InputDecoration(
+                          labelText: strings.activeWorkoutName,
+                          enabledBorder: UnderlineInputBorder(
+                            borderSide: BorderSide(
+                              color: Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: .7),
+                            ),
+                          ),
+                        ),
+
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        validator: (name) {
+                          if (name == null || name.trim().isEmpty) {
+                            return strings.activeWorkoutNameRequired;
+                          }
+
+                          return null;
+                        },
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(strings.workoutFinishDate),
+                        subtitle: Text(material.formatFullDate(_startedAt)),
+                        trailing: Icon(
+                          Icons.edit_calendar_outlined,
+                          size: AppIconSizes.summaryCard(context),
+                        ),
+                        onTap: isWriting ? null : _editDate,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: AppSpacing.sectionGap),
+
+              _buildSummaryCards(strings: strings, isWriting: isWriting),
+
+              const SizedBox(height: AppSpacing.sectionGap),
+
+              Card(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  title: Text(strings.workoutFinishRemoveIncomplete),
+                  subtitle: Text(
+                    strings.workoutFinishIncompleteCounts(
+                      workout.incompleteMainSets,
+                      workout.incompleteDrops,
+                    ),
+                  ),
+                  trailing: AppSwitch(
+                    value: _removeIncomplete,
+                    onChanged: hasIncomplete && !isWriting
+                        ? (value) {
+                            setState(() {
+                              _removeIncomplete = value;
+                            });
+                          }
+                        : null,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: AppSpacing.sectionGap),
+
+              AppButton.destructive(
+                label: strings.activeWorkoutDiscard,
+                onPressed: isWriting ? null : _discardWorkout,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -384,6 +444,7 @@ class _WorkoutSummaryCard extends StatelessWidget {
     required this.value,
     this.supportingText,
     this.onTap,
+    this.enabled = true,
   });
 
   final String title;
@@ -391,6 +452,7 @@ class _WorkoutSummaryCard extends StatelessWidget {
   final String value;
   final String? supportingText;
   final VoidCallback? onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -405,7 +467,7 @@ class _WorkoutSummaryCard extends StatelessWidget {
       color: colors.surfaceContainerLow,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.cardRadius),
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.titleToBodyGap),
           child: Column(

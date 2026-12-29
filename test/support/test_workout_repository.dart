@@ -17,6 +17,8 @@ class TestWorkoutRepository implements WorkoutRepository {
   int startCalls = 0;
   int renameCalls = 0;
   bool failRename = false;
+  bool failFinish = false;
+  WorkoutSession? completedWorkout;
   bool failExerciseWrite = false;
   int reorderCalls = 0;
   int supersetWrites = 0;
@@ -252,6 +254,17 @@ class TestWorkoutRepository implements WorkoutRepository {
     sessions[uid] = session.copyWith(
       exercises: [for (final id in workoutExerciseIds) exercises[id]!],
     );
+  }
+
+  @override
+  Future<void> finish({
+    required String uid,
+    required WorkoutSession completedWorkout,
+    required List<WorkoutSessionExercise> changedExercises,
+  }) async {
+    if (failFinish) throw StateError('Finish failed');
+    sessions.remove(uid);
+    this.completedWorkout = completedWorkout;
   }
 
   @override

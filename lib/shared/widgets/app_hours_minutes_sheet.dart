@@ -13,11 +13,13 @@ class AppHoursMinutesSheet extends StatefulWidget {
   const AppHoursMinutesSheet({
     required this.initialDuration,
     required this.confirmLabel,
+    required this.onChanged,
     super.key,
   });
 
   final Duration initialDuration;
   final String confirmLabel;
+  final ValueChanged<Duration> onChanged;
 
   @override
   State<AppHoursMinutesSheet> createState() => _AppHoursMinutesSheetState();
@@ -38,16 +40,14 @@ class _AppHoursMinutesSheetState extends State<AppHoursMinutesSheet> {
     super.dispose();
   }
 
-  void _applyDuration() {
+  Duration _selectedDuration() {
     final duration = Duration(
       hours: _hoursWheel.selectedItem,
       minutes: _minutesWheel.selectedItem,
     );
-    Navigator.of(context).pop(
-      duration.inMinutes == widget.initialDuration.inMinutes
-          ? widget.initialDuration
-          : duration,
-    );
+    return duration.inMinutes == widget.initialDuration.inMinutes
+        ? widget.initialDuration
+        : duration;
   }
 
   @override
@@ -69,6 +69,8 @@ class _AppHoursMinutesSheetState extends State<AppHoursMinutesSheet> {
                   controller: _hoursWheel,
                   itemCount: max(24, widget.initialDuration.inHours + 1),
                   labelAt: numbers.format,
+                  onSelectedItemChanged: (_) =>
+                      widget.onChanged(_selectedDuration()),
                 ),
               ),
               Expanded(
@@ -77,6 +79,8 @@ class _AppHoursMinutesSheetState extends State<AppHoursMinutesSheet> {
                   controller: _minutesWheel,
                   itemCount: 60,
                   labelAt: numbers.format,
+                  onSelectedItemChanged: (_) =>
+                      widget.onChanged(_selectedDuration()),
                 ),
               ),
             ],
@@ -84,7 +88,7 @@ class _AppHoursMinutesSheetState extends State<AppHoursMinutesSheet> {
           const SizedBox(height: AppSpacing.sectionGap),
           AppButton.primary(
             label: widget.confirmLabel,
-            onPressed: _applyDuration,
+            onPressed: () => Navigator.of(context).pop(_selectedDuration()),
           ),
         ],
       ),

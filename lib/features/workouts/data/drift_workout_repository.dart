@@ -112,6 +112,21 @@ class DriftWorkoutRepository implements WorkoutRepository {
   }
 
   @override
+  Future<void> finish({
+    required String uid,
+    required WorkoutSession completedWorkout,
+    required List<WorkoutSessionExercise> changedExercises,
+  }) {
+    _requireActiveUser(uid);
+    return _local.finish(
+      uid: uid,
+      completedWorkout: completedWorkout,
+      changedExercises: changedExercises,
+      requireActiveUser: () => _requireActiveUser(uid),
+    );
+  }
+
+  @override
   Future<void> discard({required String uid, required String workoutId}) {
     _requireActiveUser(uid);
     return _local.discard(
