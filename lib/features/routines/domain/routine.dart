@@ -121,3 +121,13 @@ Map<int, int> countSupersetMembers(List<PlannedExercise> exercises) {
   }
   return membershipCounts;
 }
+
+List<PlannedExercise> excludeDeletedRoutineExercises({
+  required List<PlannedExercise> exercises,
+  required Set<String> deletedExerciseIds,
+}) {
+  return clearSingletonSupersets([
+    for (final exercise in exercises)
+      if (!deletedExerciseIds.contains(exercise.exerciseId)) exercise,
+  ]);
+}

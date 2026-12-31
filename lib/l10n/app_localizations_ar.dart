@@ -739,4 +739,29 @@ class AppLocalizationsAr extends AppLocalizations {
 
     return 'من $totalString';
   }
+
+  @override
+  String get workoutFinishSourceRoutine => 'تحديث الروتين المصدر';
+
+  @override
+  String get workoutFinishUpdateRoutineValues => 'تحديث قيم الجولات';
+
+  @override
+  String get workoutFinishUpdateRoutineValuesDescription =>
+      'ينقل قيم الأداء من الجولات وDrops الأصلية المكتملة.';
+
+  @override
+  String get workoutFinishUpdateRoutinePlan => 'تحديث خطة الروتين';
+
+  @override
+  String get workoutFinishUpdateRoutinePlanDescription =>
+      'ينقل تغييرات التمارين والجولات وDrops وروابط Superset، ويضيف الجولات وDrops الجديدة المكتملة.';
+
+  @override
+  String get workoutFinishRoutineNoChanges =>
+      'لا توجد تغييرات ينقلها هذا الخيار.';
+
+  @override
+  String get routineLockedByWorkout =>
+      'أنه الحصة النشطة أو تجاهلها لتتمكن من تعديل هذا الروتين أو حذفه.';
 }

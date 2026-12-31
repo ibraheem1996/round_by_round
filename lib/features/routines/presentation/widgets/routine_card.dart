@@ -26,7 +26,7 @@ class RoutineCard extends StatelessWidget {
   final Map<String, ExerciseDefinition> exerciseDefinitions;
   final VoidCallback onOpen;
   final VoidCallback onStart;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
   final VoidCallback onCopy;
   final VoidCallback? onDelete;
   final bool deleting;

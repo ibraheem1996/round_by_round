@@ -549,6 +549,17 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     }
   }
 
+  Future<SourceRoutineForFinish?> findSourceRoutine(
+    WorkoutSession workout,
+  ) async {
+    try {
+      return await _repository.findSourceRoutine(uid: uid, workout: workout);
+    } catch (error, stack) {
+      _report(error, stack, 'active_workout_read_source_routine');
+      return null;
+    }
+  }
+
   Future<Set<String>?> finish({
     required WorkoutFinishReady workout,
     required String name,
@@ -556,6 +567,8 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     required Duration duration,
     required bool removeIncomplete,
     required bool saveAsRoutine,
+    bool updateRoutineValues = false,
+    bool updateRoutinePlan = false,
   }) async {
     final current = state;
     if (current is! WorkoutReady || current.writing != null) return null;
@@ -563,6 +576,11 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     if (session == null ||
         session.id != workout.session.id ||
         (saveAsRoutine && session.source != WorkoutSource.empty)) {
+      return null;
+    }
+
+    final shouldUpdateSource = updateRoutineValues || updateRoutinePlan;
+    if (shouldUpdateSource && session.source != WorkoutSource.routine) {
       return null;
     }
 
@@ -586,6 +604,13 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         completedWorkout: completedWorkout,
         changedExercises: changedExercises,
         newRoutine: newRoutine,
+        sourceUpdate: shouldUpdateSource
+            ? (
+                preparedWorkout: workout.session,
+                updateValues: updateRoutineValues,
+                updatePlan: updateRoutinePlan,
+              )
+            : null,
       );
       if (isClosed) return null;
       emit(const ActiveWorkoutState.ready());

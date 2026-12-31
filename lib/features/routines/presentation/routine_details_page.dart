@@ -60,6 +60,7 @@ class RoutineDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
+    final activeSourceId = watchActiveWorkoutSourceId(context);
     return Scaffold(
       body: AppPageFrame(
         maxContentWidth: 840,
@@ -70,6 +71,8 @@ class RoutineDetailsPage extends StatelessWidget {
               RoutineDetailsReady(:final routine) => routine,
               _ => null,
             };
+            final isSourceLocked =
+                routine != null && routine.routineId == activeSourceId;
             final exercises = routine?.exercises ?? const <PlannedExercise>[];
             final supersetColors = AppSupersetBadge.colorsFor(
               supersetIds: exercises
@@ -87,11 +90,12 @@ class RoutineDetailsPage extends StatelessWidget {
                   actions: [
                     if (routine != null)
                       RoutineActionsMenu(
-                        onEdit: onEdit,
+                        onEdit: isSourceLocked ? null : onEdit,
                         onCopy: () =>
                             onCopy(routineCopyDraft(context, routine)),
-                        onDelete: () =>
-                            _delete(context: context, routine: routine),
+                        onDelete: isSourceLocked
+                            ? null
+                            : () => _delete(context: context, routine: routine),
                       ),
                   ],
                 ),
@@ -175,7 +179,7 @@ class RoutineDetailsPage extends StatelessWidget {
                                 maxScaleFactor:
                                     AppTextScaleLimits.compactButton,
                                 child: TextButton.icon(
-                                  onPressed: onEdit,
+                                  onPressed: isSourceLocked ? null : onEdit,
                                   icon: Icon(
                                     Icons.edit_outlined,
                                     size: AppIconSizes.compactControl(context),
@@ -186,6 +190,8 @@ class RoutineDetailsPage extends StatelessWidget {
                               ),
                             ],
                           ),
+                          if (isSourceLocked)
+                            Text(strings.routineLockedByWorkout),
                           if (exercises.isEmpty)
                             Text(
                               strings.routineExercisesEmpty,

@@ -1,8 +1,18 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../shared/design_system/app_icon_sizes.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/routine.dart';
+import '../../../workouts/presentation/cubit/active_workout_cubit.dart';
+import '../../../workouts/presentation/cubit/active_workout_state.dart';
+
+String? watchActiveWorkoutSourceId(BuildContext context) {
+  return context.select((ActiveWorkoutCubit? cubit) {
+    final state = cubit?.state;
+    return state is WorkoutReady ? state.session?.sourceId : null;
+  });
+}
 
 RoutineDraft routineCopyDraft(BuildContext context, Routine routine) {
   final strings = AppLocalizations.of(context)!;
@@ -52,7 +62,7 @@ class RoutineActionsMenu extends StatelessWidget {
     super.key,
   });
 
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
   final VoidCallback onCopy;
   final VoidCallback? onDelete;
 
@@ -70,6 +80,7 @@ class RoutineActionsMenu extends StatelessWidget {
       itemBuilder: (_) => [
         PopupMenuItem(
           value: _RoutineAction.edit,
+          enabled: onEdit != null,
           child: Text(strings.routineEdit),
         ),
         PopupMenuItem(
@@ -88,7 +99,7 @@ class RoutineActionsMenu extends StatelessWidget {
       onSelected: (action) {
         switch (action) {
           case _RoutineAction.edit:
-            onEdit();
+            onEdit?.call();
           case _RoutineAction.copy:
             onCopy();
           case _RoutineAction.delete:

@@ -737,4 +737,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
     return 'of $totalString';
   }
+
+  @override
+  String get workoutFinishSourceRoutine => 'Update source routine';
+
+  @override
+  String get workoutFinishUpdateRoutineValues => 'Update set values';
+
+  @override
+  String get workoutFinishUpdateRoutineValuesDescription =>
+      'Copy performance values from completed original sets and Drops.';
+
+  @override
+  String get workoutFinishUpdateRoutinePlan => 'Update routine plan';
+
+  @override
+  String get workoutFinishUpdateRoutinePlanDescription =>
+      'Apply exercise, set, Drop, and Superset changes. Include completed new sets and Drops.';
+
+  @override
+  String get workoutFinishRoutineNoChanges => 'No applicable changes.';
+
+  @override
+  String get routineLockedByWorkout =>
+      'Finish or discard the active workout to edit or delete this routine.';
 }

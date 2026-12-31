@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_toolbar_title.dart';
 import '../../exercises/domain/exercise_definition.dart';
 import 'cubit/routine_editor_cubit.dart';
 import 'cubit/routine_editor_state.dart';
+import 'widgets/routine_actions.dart';
 import 'widgets/routine_exercises_section.dart';
 import 'widgets/routine_name_field.dart';
 
@@ -167,6 +168,9 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final editor = context.read<RoutineEditorCubit>();
+    final activeSourceId = watchActiveWorkoutSourceId(context);
+    final isSourceLocked =
+        activeSourceId != null && activeSourceId == editor.routineId;
     return BlocConsumer<RoutineEditorCubit, RoutineEditorState>(
       listenWhen: (_, current) =>
           current is RoutineEditing &&
@@ -212,7 +216,7 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
                     child: FilledButton.icon(
                       onPressed: _isReordering
                           ? _finishReordering
-                          : isSaving
+                          : isSaving || isSourceLocked
                           ? null
                           : _submit,
                       icon: Icon(
@@ -233,6 +237,10 @@ class _RoutineEditorPageState extends State<RoutineEditorPage> {
               maxContentWidth: 840,
               child: CustomScrollView(
                 slivers: [
+                  if (isSourceLocked && !_isReordering)
+                    SliverToBoxAdapter(
+                      child: Text(strings.routineLockedByWorkout),
+                    ),
                   if (!_isReordering)
                     SliverToBoxAdapter(
                       child: state.map<Widget>(

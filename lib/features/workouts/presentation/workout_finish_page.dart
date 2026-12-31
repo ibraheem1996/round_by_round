@@ -16,7 +16,10 @@ import '../../../shared/widgets/app_hours_minutes_sheet.dart';
 import '../../../shared/widgets/app_page_frame.dart';
 import '../../../shared/widgets/app_switch.dart';
 import '../../../shared/widgets/app_toolbar_title.dart';
+import '../../routines/domain/routine.dart';
+import '../domain/source_routine_update.dart';
 import '../domain/workout_finish.dart';
+import '../domain/workout_repository.dart';
 import '../domain/workout_session.dart';
 import '../domain/workout_summary.dart';
 import 'cubit/active_workout_cubit.dart';
@@ -47,6 +50,12 @@ class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
 
   bool _removeIncomplete = false;
   bool _saveAsRoutine = false;
+  bool _updateRoutineValues = true;
+  bool _updateRoutinePlan = false;
+  late final Future<SourceRoutineForFinish?> _sourceRoutine;
+
+  bool get _startedFromRoutine =>
+      widget.workout.session.source == WorkoutSource.routine;
 
   @override
   void initState() {
@@ -58,6 +67,11 @@ class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
     _name = session.name;
     _startedAt = session.startedAt.toLocal();
     _duration = session.elapsedAt(DateTime.now());
+    if (_startedFromRoutine) {
+      _sourceRoutine = context.read<ActiveWorkoutCubit>().findSourceRoutine(
+        session,
+      );
+    }
   }
 
   Future<void> _editDate() async {
@@ -111,6 +125,8 @@ class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
       duration: _duration,
       removeIncomplete: _removeIncomplete,
       saveAsRoutine: _saveAsRoutine,
+      updateRoutineValues: _startedFromRoutine && _updateRoutineValues,
+      updateRoutinePlan: _startedFromRoutine && _updateRoutinePlan,
     );
     if (!mounted ||
         cubit.isClosed ||
@@ -330,6 +346,108 @@ class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
     );
   }
 
+  Widget _buildSourceRoutineCard({
+    required AppLocalizations strings,
+    required bool isWriting,
+  }) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.titleToBodyGap),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.relatedItemGap,
+          children: [
+            Text(
+              strings.workoutFinishSourceRoutine,
+              style: context.appTypography.routineCardTitle,
+            ),
+            FutureBuilder<SourceRoutineForFinish?>(
+              future: _sourceRoutine,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(
+                    child: CircularProgressIndicator.adaptive(),
+                  );
+                }
+                final source = snapshot.data;
+                if (source == null) return Text(strings.routineUnavailable);
+
+                Routine preview({
+                  required bool updateValues,
+                  required bool updatePlan,
+                }) {
+                  return applyWorkoutToSourceRoutine(
+                    sourceRoutine: source.routine,
+                    preparedWorkout: widget.workout.session,
+                    updateValues: updateValues,
+                    updatePlan: updatePlan,
+                    deletedExerciseIds: source.deletedExerciseIds,
+                  );
+                }
+
+                final selected = preview(
+                  updateValues: _updateRoutineValues,
+                  updatePlan: _updateRoutinePlan,
+                );
+                final valuesHaveEffect =
+                    selected !=
+                    preview(
+                      updateValues: !_updateRoutineValues,
+                      updatePlan: _updateRoutinePlan,
+                    );
+                final planHasEffect =
+                    selected !=
+                    preview(
+                      updateValues: _updateRoutineValues,
+                      updatePlan: !_updateRoutinePlan,
+                    );
+
+                return Column(
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(strings.workoutFinishUpdateRoutineValues),
+                      subtitle: Text(
+                        valuesHaveEffect
+                            ? strings
+                                  .workoutFinishUpdateRoutineValuesDescription
+                            : strings.workoutFinishRoutineNoChanges,
+                      ),
+                      trailing: AppSwitch(
+                        value: _updateRoutineValues,
+                        onChanged: valuesHaveEffect && !isWriting
+                            ? (value) =>
+                                  setState(() => _updateRoutineValues = value)
+                            : null,
+                      ),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(strings.workoutFinishUpdateRoutinePlan),
+                      subtitle: Text(
+                        planHasEffect
+                            ? strings.workoutFinishUpdateRoutinePlanDescription
+                            : strings.workoutFinishRoutineNoChanges,
+                      ),
+                      trailing: AppSwitch(
+                        value: _updateRoutinePlan,
+                        onChanged: planHasEffect && !isWriting
+                            ? (value) =>
+                                  setState(() => _updateRoutinePlan = value)
+                            : null,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
@@ -476,6 +594,11 @@ class _WorkoutFinishPageState extends State<WorkoutFinishPage> {
                     ),
                   ),
                 ),
+                const SizedBox(height: AppSpacing.sectionGap),
+              ],
+
+              if (_startedFromRoutine) ...[
+                _buildSourceRoutineCard(strings: strings, isWriting: isWriting),
                 const SizedBox(height: AppSpacing.sectionGap),
               ],
 

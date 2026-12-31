@@ -20,6 +20,8 @@ class TestWorkoutRepository implements WorkoutRepository {
   bool failFinish = false;
   WorkoutSession? completedWorkout;
   RoutineDraft? savedRoutineDraft;
+  Routine? sourceRoutine;
+  SourceRoutineUpdate? savedSourceUpdate;
   Set<String> excludedExerciseIds = const {};
   bool failExerciseWrite = false;
   int reorderCalls = 0;
@@ -74,6 +76,7 @@ class TestWorkoutRepository implements WorkoutRepository {
       exercises: exercises,
     );
     sessions[uid] = session;
+    sourceRoutine = routine;
     return (session: session, created: true);
   }
 
@@ -259,16 +262,28 @@ class TestWorkoutRepository implements WorkoutRepository {
   }
 
   @override
+  Future<SourceRoutineForFinish?> findSourceRoutine({
+    required String uid,
+    required WorkoutSession workout,
+  }) async {
+    final routine = sourceRoutine;
+    if (routine == null) return null;
+    return (routine: routine, deletedExerciseIds: excludedExerciseIds);
+  }
+
+  @override
   Future<Set<String>> finish({
     required String uid,
     required WorkoutSession completedWorkout,
     required List<WorkoutSessionExercise> changedExercises,
     RoutineDraft? newRoutine,
+    SourceRoutineUpdate? sourceUpdate,
   }) async {
     if (failFinish) throw StateError('Finish failed');
     sessions.remove(uid);
     this.completedWorkout = completedWorkout;
     savedRoutineDraft = newRoutine;
+    savedSourceUpdate = sourceUpdate;
     return newRoutine == null ? const {} : excludedExerciseIds;
   }
 

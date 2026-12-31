@@ -34,6 +34,7 @@ class RoutineListSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
+    final activeSourceId = watchActiveWorkoutSourceId(context);
     return BlocConsumer<RoutineListCubit, RoutineListState>(
       listenWhen: (previous, current) =>
           current is RoutineListReady &&
@@ -130,6 +131,7 @@ class RoutineListSection extends StatelessWidget {
                       const SizedBox(height: AppSpacing.relatedItemGap),
                   itemBuilder: (context, index) {
                     final routine = routines[index];
+                    final isSourceLocked = routine.routineId == activeSourceId;
                     return RoutineCard(
                       key: ValueKey(routine.routineId),
                       routine: routine,
@@ -137,8 +139,10 @@ class RoutineListSection extends StatelessWidget {
                       onOpen: () => onOpen(routine.routineId),
                       onStart: () => onStart(routine),
                       onCopy: () => onCopy(routineCopyDraft(context, routine)),
-                      onEdit: () => onEdit(routine.routineId),
-                      onDelete: deletingId == null
+                      onEdit: isSourceLocked
+                          ? null
+                          : () => onEdit(routine.routineId),
+                      onDelete: !isSourceLocked && deletingId == null
                           ? () => _confirmDelete(
                               context: context,
                               routine: routine,

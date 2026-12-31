@@ -237,5 +237,12 @@
         "format": "decimalPattern"
       }
     }
-  }
+  },
+  "workoutFinishSourceRoutine": "تحديث الروتين المصدر",
+  "workoutFinishUpdateRoutineValues": "تحديث قيم الجولات",
+  "workoutFinishUpdateRoutineValuesDescription": "ينقل قيم الأداء من الجولات وDrops الأصلية المكتملة.",
+  "workoutFinishUpdateRoutinePlan": "تحديث خطة الروتين",
+  "workoutFinishUpdateRoutinePlanDescription": "ينقل تغييرات التمارين والجولات وDrops وروابط Superset، ويضيف الجولات وDrops الجديدة المكتملة.",
+  "workoutFinishRoutineNoChanges": "لا توجد تغييرات ينقلها هذا الخيار.",
+  "routineLockedByWorkout": "أنه الحصة النشطة أو تجاهلها لتتمكن من تعديل هذا الروتين أو حذفه."
 }

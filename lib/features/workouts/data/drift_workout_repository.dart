@@ -7,6 +7,7 @@ import '../../authentication/auth_gateway.dart';
 import '../../exercises/exercise_definition_reader.dart';
 import '../../routines/domain/routine.dart';
 import '../../routines/domain/routine_repository.dart';
+import '../domain/source_routine_update.dart';
 import '../domain/workout_repository.dart';
 import '../domain/workout_session.dart';
 import '../domain/workout_session_exercise.dart';
@@ -118,33 +119,104 @@ class DriftWorkoutRepository implements WorkoutRepository {
   }
 
   @override
+  Future<SourceRoutineForFinish?> findSourceRoutine({
+    required String uid,
+    required WorkoutSession workout,
+  }) async {
+    final sourceId = workout.sourceId;
+    if (workout.source != WorkoutSource.routine || sourceId == null) {
+      return null;
+    }
+
+    final routine = await _routines.get(uid, sourceId);
+    if (routine == null) return null;
+
+    final deletedExerciseIds = await _routines.findDeletedExerciseIds(
+      uid: uid,
+      exerciseIds: {
+        for (final exercise in routine.exercises) exercise.exerciseId,
+        for (final exercise in workout.exercises) exercise.exerciseId,
+      },
+    );
+    return (routine: routine, deletedExerciseIds: deletedExerciseIds);
+  }
+
+  @override
   Future<Set<String>> finish({
     required String uid,
     required WorkoutSession completedWorkout,
     required List<WorkoutSessionExercise> changedExercises,
     RoutineDraft? newRoutine,
+    SourceRoutineUpdate? sourceUpdate,
   }) {
     _requireActiveUser(uid);
+    if (sourceUpdate != null &&
+        (newRoutine != null ||
+            sourceUpdate.preparedWorkout.id != completedWorkout.id ||
+            sourceUpdate.preparedWorkout.sourceId !=
+                completedWorkout.sourceId ||
+            completedWorkout.source != WorkoutSource.routine)) {
+      throw ArgumentError('Invalid source routine update');
+    }
 
     Future<Set<String>> saveWorkoutAndOptionalRoutine() async {
+      final source = sourceUpdate == null
+          ? null
+          : await findSourceRoutine(
+              uid: uid,
+              workout: sourceUpdate.preparedWorkout,
+            );
+
+      // Completing the workout releases the routine lock in this transaction.
       await _local.finish(
         uid: uid,
         completedWorkout: completedWorkout,
         changedExercises: changedExercises,
         requireActiveUser: () => _requireActiveUser(uid),
       );
-      if (newRoutine == null) return const {};
 
-      final excludedExerciseIds = await _routines.create(
-        uid: uid,
-        name: newRoutine.name,
-        exercises: newRoutine.exercises,
+      if (newRoutine != null) {
+        final excludedExerciseIds = await _routines.create(
+          uid: uid,
+          name: newRoutine.name,
+          exercises: newRoutine.exercises,
+        );
+        _requireActiveUser(uid);
+        return excludedExerciseIds;
+      }
+
+      if (source == null || sourceUpdate == null) return const {};
+
+      final updatedRoutine = applyWorkoutToSourceRoutine(
+        sourceRoutine: source.routine,
+        preparedWorkout: sourceUpdate.preparedWorkout,
+        updateValues: sourceUpdate.updateValues,
+        updatePlan: sourceUpdate.updatePlan,
+        deletedExerciseIds: source.deletedExerciseIds,
       );
+      if (updatedRoutine != source.routine) {
+        await _routines.update(
+          uid: uid,
+          routineId: updatedRoutine.routineId,
+          name: updatedRoutine.name,
+          exercises: updatedRoutine.exercises,
+        );
+      }
       _requireActiveUser(uid);
-      return excludedExerciseIds;
+      return {
+        for (final exercise in sourceUpdate.preparedWorkout.exercises)
+          if (sourceUpdate.updatePlan &&
+              source.deletedExerciseIds.contains(exercise.exerciseId))
+            exercise.exerciseId,
+        for (final exercise in source.routine.exercises)
+          if (source.deletedExerciseIds.contains(exercise.exerciseId))
+            exercise.exerciseId,
+      };
     }
 
-    if (newRoutine == null) return saveWorkoutAndOptionalRoutine();
+    if (newRoutine == null && sourceUpdate == null) {
+      return saveWorkoutAndOptionalRoutine();
+    }
     return _database.transaction(saveWorkoutAndOptionalRoutine);
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:round_by_round/features/exercises/domain/exercise_definition.dart';
 import 'package:round_by_round/features/routines/domain/routine.dart';
+import 'package:round_by_round/features/workouts/domain/source_routine_update.dart';
 import 'package:round_by_round/features/workouts/domain/workout_drop.dart';
 import 'package:round_by_round/features/workouts/domain/workout_finish.dart';
 import 'package:round_by_round/features/workouts/domain/workout_session.dart';
@@ -10,6 +11,117 @@ import 'package:round_by_round/features/workouts/domain/workout_set.dart';
 import 'package:round_by_round/features/workouts/domain/workout_summary.dart';
 
 void main() {
+  test(
+    'retains an unresolved reference and clears the singleton after a deletion',
+    () {
+      final surviving = _exercise(ExerciseTrackingType.weightReps, [
+        const WorkoutSet(id: 'new', reps: 8, isCompleted: true),
+      ]).copyWith(supersetId: 1);
+      final unresolved = surviving.copyWith(
+        id: 'unresolved-occurrence',
+        exerciseId: 'unresolved',
+        supersetId: null,
+        sets: [],
+      );
+      final deleted = surviving.copyWith(
+        id: 'deleted-occurrence',
+        exerciseId: 'deleted',
+        sets: [],
+      );
+      final ready = prepareWorkoutFinish(
+        _session([unresolved, deleted, surviving]),
+      ) as WorkoutFinishReady;
+      final updated = applyWorkoutToSourceRoutine(
+        sourceRoutine: const Routine(routineId: 'routine', name: 'Source'),
+        preparedWorkout: ready.session,
+        updateValues: false,
+        updatePlan: true,
+        deletedExerciseIds: {'deleted'},
+      );
+      expect(updated.exercises.map((exercise) => exercise.exerciseId), [
+        unresolved.exerciseId,
+        surviving.exerciseId,
+      ]);
+      expect(updated.exercises.last.supersetId, isNull);
+      expect(updated.exercises.last.sets.single.reps, 8);
+    },
+  );
+
+  test(
+    'applies each source update independently before finish-time pruning',
+    () {
+      final exercise = _exercise(ExerciseTrackingType.weightReps, [
+        const WorkoutSet(
+          id: 'original',
+          reps: 8,
+          drops: [
+            WorkoutDrop(id: 'completed-drop', reps: 4, isCompleted: true),
+            WorkoutDrop(id: 'unfinished-drop', reps: 10),
+            WorkoutDrop(id: 'new-drop', reps: 3, isCompleted: true),
+          ],
+        ),
+        const WorkoutSet(id: 'unfinished-original', reps: 11),
+        const WorkoutSet(id: 'new-completed', reps: 7, isCompleted: true),
+        const WorkoutSet(id: 'new-unfinished', reps: 15),
+      ]);
+      final source = Routine(
+        routineId: 'routine',
+        name: 'Source',
+        exercises: [
+          PlannedExercise(
+            exerciseId: exercise.exerciseId,
+            sets: const [
+              PlannedSet(
+                setId: 'original',
+                reps: 6,
+                drops: [
+                  PlannedDrop(dropId: 'completed-drop', reps: 5),
+                  PlannedDrop(dropId: 'unfinished-drop', reps: 2),
+                  PlannedDrop(dropId: 'deleted-drop', reps: 1),
+                ],
+              ),
+              PlannedSet(setId: 'deleted-original', reps: 3),
+              PlannedSet(setId: 'unfinished-original', reps: 4),
+            ],
+          ),
+        ],
+      );
+      final ready =
+          prepareWorkoutFinish(_session([exercise])) as WorkoutFinishReady;
+      for (final updateValues in [false, true]) {
+        for (final updatePlan in [false, true]) {
+          final merged = applyWorkoutToSourceRoutine(
+            sourceRoutine: source,
+            preparedWorkout: ready.session,
+            updateValues: updateValues,
+            updatePlan: updatePlan,
+            deletedExerciseIds: const {},
+          );
+          final sets = merged.exercises.single.sets;
+          expect(merged.name, 'Source');
+          expect(sets.map((set) => set.setId), [
+            'original',
+            if (!updatePlan) 'deleted-original',
+            'unfinished-original',
+            if (updatePlan) 'new-completed',
+          ]);
+          expect(sets.first.reps, updateValues ? 8 : 6);
+          expect(sets.first.weightKg, updateValues ? 0 : null);
+          expect(sets.first.drops.map((drop) => drop.reps), [
+            updateValues ? 4 : 5,
+            2,
+            if (updatePlan) 3 else 1,
+          ]);
+          expect(
+            sets.firstWhere((set) => set.setId == 'unfinished-original').reps,
+            4,
+          );
+          if (updatePlan) expect(sets.last.reps, 7);
+        }
+      }
+    },
+  );
+
   test(
     'promotes a valid parent in memory and counts incomplete rows separately',
     () {

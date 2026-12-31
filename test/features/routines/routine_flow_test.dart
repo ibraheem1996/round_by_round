@@ -1503,6 +1503,12 @@ class _Routines implements RoutineRepository {
   }
 
   @override
+  Future<Set<String>> findDeletedExerciseIds({
+    required String uid,
+    required Set<String> exerciseIds,
+  }) async => const {};
+
+  @override
   Future<void> update({
     required String uid,
     required String routineId,

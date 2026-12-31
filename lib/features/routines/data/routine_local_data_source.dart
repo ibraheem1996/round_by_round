@@ -16,6 +16,8 @@ import '../../../core/sync/pending_changes_data_source.dart';
 import '../../exercises/domain/exercise_catalog_repository.dart';
 import '../../exercises/domain/exercise_definition.dart';
 import '../domain/routine.dart';
+import '../domain/routine_repository.dart';
+import '../../workouts/domain/workout_session.dart';
 import 'routine_mapper.dart';
 
 @lazySingleton
@@ -157,7 +159,8 @@ final class RoutineLocalDataSource {
       routineId: routineId,
       exercises: exercises,
       requireActiveUser: requireActiveUser,
-      writeRoutine: () {
+      writeRoutine: () async {
+        await _requireRoutineUnlocked(uid: uid, routineId: routineId);
         final updatedFields = RoutinesCompanion(name: Value(name));
         return _updateActiveRoutine(
           uid: uid,
@@ -178,7 +181,8 @@ final class RoutineLocalDataSource {
       routineId: routineId,
       exercises: const [],
       requireActiveUser: requireActiveUser,
-      writeRoutine: () {
+      writeRoutine: () async {
+        await _requireRoutineUnlocked(uid: uid, routineId: routineId);
         final deletedAt = DateTime.now().microsecondsSinceEpoch;
         final updatedFields = RoutinesCompanion(deletedAt: Value(deletedAt));
         return _updateActiveRoutine(
@@ -188,6 +192,24 @@ final class RoutineLocalDataSource {
         );
       },
     );
+  }
+
+  Future<void> _requireRoutineUnlocked({
+    required String uid,
+    required String routineId,
+  }) async {
+    final workouts = _database.workoutSessions;
+    final activeSource = _database.selectOnly(workouts)
+      ..addColumns([workouts.id])
+      ..where(
+        workouts.uid.equals(uid) &
+            workouts.status.equals(WorkoutStatus.active.name) &
+            workouts.source.equals(WorkoutSource.routine.name) &
+            workouts.sourceId.equals(routineId),
+      );
+    if (await activeSource.getSingleOrNull() != null) {
+      throw const RoutineLockedByActiveWorkout();
+    }
   }
 
   /// Validates a remote document before the shared sync transaction applies it.
@@ -392,30 +414,14 @@ final class RoutineLocalDataSource {
     await deletion.go();
     if (exercises.isEmpty) return const {};
 
-    // An absent definition may arrive later. Only a tombstone removes the reference.
-    final customExercises = _database.customExercises;
-    final deletedExerciseQuery = _database.selectOnly(customExercises)
-      ..addColumns([customExercises.exerciseId])
-      ..where(
-        customExercises.uid.equals(uid) &
-            customExercises.deletedAt.isNotNull() &
-            customExercises.exerciseId.isIn(
-              exercises.map((exercise) => exercise.exerciseId),
-            ),
-      );
-    final deletedExercises = await deletedExerciseQuery.get();
-    final deletedExerciseIds = <String>{};
-
-    for (final exercise in deletedExercises) {
-      final exerciseId = exercise.read(customExercises.exerciseId)!;
-
-      deletedExerciseIds.add(exerciseId);
-    }
-
-    final remainingExercises = clearSingletonSupersets([
-      for (final exercise in exercises)
-        if (!deletedExerciseIds.contains(exercise.exerciseId)) exercise,
-    ]);
+    final deletedExerciseIds = await findDeletedExerciseIds(
+      uid: uid,
+      exerciseIds: exercises.map((exercise) => exercise.exerciseId).toSet(),
+    );
+    final remainingExercises = excludeDeletedRoutineExercises(
+      exercises: exercises,
+      deletedExerciseIds: deletedExerciseIds,
+    );
     final references = <RoutineExercisesCompanion>[];
     for (final (position, exercise) in remainingExercises.indexed) {
       final exerciseId = exercise.exerciseId;
@@ -432,6 +438,32 @@ final class RoutineLocalDataSource {
     await _database.batch((batch) {
       batch.insertAll(_database.routineExercises, references);
     });
+    return deletedExerciseIds;
+  }
+
+  Future<Set<String>> findDeletedExerciseIds({
+    required String uid,
+    required Set<String> exerciseIds,
+  }) async {
+    if (exerciseIds.isEmpty) return const {};
+    // An absent definition may arrive later. Only a tombstone removes the reference.
+    final customExercises = _database.customExercises;
+    final deletedExerciseQuery = _database.selectOnly(customExercises)
+      ..addColumns([customExercises.exerciseId])
+      ..where(
+        customExercises.uid.equals(uid) &
+            customExercises.deletedAt.isNotNull() &
+            customExercises.exerciseId.isIn(exerciseIds),
+      );
+    final deletedExercises = await deletedExerciseQuery.get();
+    final deletedExerciseIds = <String>{};
+
+    for (final exercise in deletedExercises) {
+      final exerciseId = exercise.read(customExercises.exerciseId)!;
+
+      deletedExerciseIds.add(exerciseId);
+    }
+
     return deletedExerciseIds;
   }
 

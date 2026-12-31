@@ -69,7 +69,7 @@ final class AppTypography {
       _theme.textTheme.headlineSmall!.copyWith(fontWeight: FontWeight.w800);
 
   TextStyle get routineCardTitle =>
-      _theme.textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w700);
+      _theme.textTheme.titleMedium!.copyWith(fontWeight: FontWeight.bold);
 
   TextStyle get weightPickerValue => _theme.textTheme.headlineMedium!.copyWith(
     fontSize: 32,

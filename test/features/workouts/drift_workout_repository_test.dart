@@ -10,6 +10,7 @@ import 'package:round_by_round/features/routines/data/drift_routine_repository.d
 import 'package:round_by_round/features/routines/data/routine_local_data_source.dart';
 import 'package:round_by_round/features/routines/data/routine_mapper.dart';
 import 'package:round_by_round/features/routines/domain/routine.dart';
+import 'package:round_by_round/features/routines/domain/routine_repository.dart';
 import 'package:round_by_round/features/workouts/domain/workout_repository.dart';
 import 'package:round_by_round/features/workouts/domain/workout_session.dart';
 import 'package:round_by_round/features/workouts/data/drift_workout_repository.dart';
@@ -32,6 +33,168 @@ import 'package:round_by_round/features/workouts/presentation/cubit/active_worko
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  for (final sourceState in ['updated', 'deleted', 'matches workout']) {
+    final isSourceDeleted = sourceState == 'deleted';
+    final expectsRoutineWrite = sourceState == 'updated';
+    test(
+      'finishes against the latest routine when source is $sourceState',
+      () async {
+        final database = TrainingDatabase(NativeDatabase.memory());
+        addTearDown(database.close);
+        final auth = TestAuthGateway(userId: 'a');
+        addTearDown(auth.close);
+        final pending = PendingChangesDataSource(database);
+        final catalog = AssetExerciseCatalogRepository();
+        final mapper = RoutineMapper();
+        final localRoutines = RoutineLocalDataSource(
+          database: database,
+          pending: pending,
+          mapper: mapper,
+          catalog: catalog,
+        );
+        final routines = DriftRoutineRepository(localRoutines, mapper, auth);
+        final workouts = DriftWorkoutRepository(
+          local: WorkoutLocalDataSource(database, pending),
+          auth: auth,
+          definitions: ExerciseDefinitionReader(
+            catalog: catalog,
+            customExercises: TestCustomExerciseRepository(),
+          ),
+          database: database,
+          routines: routines,
+        );
+        await routines.create(
+          uid: 'a',
+          name: 'Original',
+          exercises: const [
+            PlannedExercise(
+              exerciseId: 'builtin:barbell_bench_press',
+              sets: [
+                PlannedSet(setId: 'performed', reps: 5),
+                PlannedSet(setId: 'unfinished', reps: 6),
+              ],
+            ),
+          ],
+        );
+        final original = (await routines.watchAll('a').first).single;
+        final startedAt = DateTime.utc(2026, 12, 29);
+        final started = await workouts.start(
+          uid: 'a',
+          name: original.name,
+          startedAt: startedAt,
+          bodyWeightKg: 76,
+          routine: original,
+        );
+        final exercise = started.session.exercises.single;
+        await workouts.updateSets(
+          uid: 'a',
+          workoutId: started.session.id,
+          workoutExerciseId: exercise.id,
+          sets: [
+            exercise.sets.first.copyWith(reps: 8, isCompleted: true),
+            exercise.sets.last,
+          ],
+          autoFillEnabled: false,
+        );
+        await expectLater(
+          routines.remove('a', original.routineId),
+          throwsA(isA<RoutineLockedByActiveWorkout>()),
+        );
+        await expectLater(
+          routines.update(
+            uid: 'a',
+            routineId: original.routineId,
+            name: 'Blocked',
+            exercises: original.exercises,
+          ),
+          throwsA(isA<RoutineLockedByActiveWorkout>()),
+        );
+
+        final storedRoutine = await database
+            .select(database.routines)
+            .getSingle();
+        final latestExercises = [
+          original.exercises.single.copyWith(
+            sets: [
+              if (sourceState == 'matches workout')
+                const PlannedSet(setId: 'performed', reps: 8, weightKg: 0)
+              else
+                original.exercises.single.sets.first,
+              const PlannedSet(setId: 'unfinished', reps: 12),
+            ],
+          ),
+        ];
+        final incoming = (await localRoutines.prepareIncoming(
+          'a',
+          original.routineId,
+          mapper.toSyncPayload(
+            routine: storedRoutine.copyWith(
+              name: 'From sync',
+              deletedAt: Value(
+                isSourceDeleted ? startedAt.microsecondsSinceEpoch : null,
+              ),
+            ),
+            exercises: isSourceDeleted ? [] : latestExercises,
+          ),
+        ))!;
+        await database.transaction(incoming.apply);
+        await database.delete(database.pendingChanges).go();
+
+        final active = (await workouts.findActive('a'))!;
+        final ready = prepareWorkoutFinish(active) as WorkoutFinishReady;
+        final completed = ready.complete(
+          name: 'Edited workout',
+          startedAt: startedAt,
+          duration: const Duration(minutes: 10),
+          removeIncomplete: true,
+        );
+        Future<Set<String>> finish() => workouts.finish(
+          uid: 'a',
+          completedWorkout: completed,
+          changedExercises: completed.exercises,
+          sourceUpdate: (
+            preparedWorkout: ready.session,
+            updateValues: true,
+            updatePlan: true,
+          ),
+        );
+        await database.customStatement("""
+        CREATE TRIGGER reject_source_outbox BEFORE INSERT ON pending_changes
+        WHEN NEW.collection = 'routines'
+        BEGIN SELECT RAISE(ABORT, 'routine outbox write failed'); END
+      """);
+        if (expectsRoutineWrite) {
+          await expectLater(finish(), throwsA(isA<SqliteException>()));
+          expect(await workouts.findActive('a'), active);
+          expect(await pending.readPendingChanges('a', 32), isEmpty);
+          expect(
+            (await routines.get('a', original.routineId))?.exercises,
+            latestExercises,
+          );
+          await database.customStatement('DROP TRIGGER reject_source_outbox');
+        }
+        expect(await finish(), isEmpty);
+        expect(await workouts.findActive('a'), isNull);
+        final storedWorkout = await database
+            .select(database.workoutSessions)
+            .getSingle();
+        expect(storedWorkout.name, 'Edited workout');
+        final latest = await routines.get('a', original.routineId);
+        if (isSourceDeleted) {
+          expect(latest, isNull);
+        } else {
+          expect(latest?.name, 'From sync');
+          expect(latest?.exercises.single.sets.map((set) => set.reps), [8, 12]);
+        }
+        final outbox = await pending.readPendingChanges('a', 32);
+        expect(
+          outbox.map((change) => change.collection),
+          unorderedEquals(['workouts', if (expectsRoutineWrite) 'routines']),
+        );
+      },
+    );
+  }
+
   test(
     'rolls back a rejected outbox write and persists the same workout on retry',
     () async {

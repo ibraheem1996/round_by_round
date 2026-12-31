@@ -1358,6 +1358,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'of {total}'**
   String workoutFinishOutOf(int total);
+
+  /// No description provided for @workoutFinishSourceRoutine.
+  ///
+  /// In en, this message translates to:
+  /// **'Update source routine'**
+  String get workoutFinishSourceRoutine;
+
+  /// No description provided for @workoutFinishUpdateRoutineValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Update set values'**
+  String get workoutFinishUpdateRoutineValues;
+
+  /// No description provided for @workoutFinishUpdateRoutineValuesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy performance values from completed original sets and Drops.'**
+  String get workoutFinishUpdateRoutineValuesDescription;
+
+  /// No description provided for @workoutFinishUpdateRoutinePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Update routine plan'**
+  String get workoutFinishUpdateRoutinePlan;
+
+  /// No description provided for @workoutFinishUpdateRoutinePlanDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply exercise, set, Drop, and Superset changes. Include completed new sets and Drops.'**
+  String get workoutFinishUpdateRoutinePlanDescription;
+
+  /// No description provided for @workoutFinishRoutineNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'No applicable changes.'**
+  String get workoutFinishRoutineNoChanges;
+
+  /// No description provided for @routineLockedByWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish or discard the active workout to edit or delete this routine.'**
+  String get routineLockedByWorkout;
 }
 
 class _AppLocalizationsDelegate
