@@ -18,16 +18,15 @@ abstract interface class RoutineRepository {
     List<PlannedExercise> exercises = const [],
   });
 
-  Future<Set<String>> findDeletedExerciseIds({
-    required String uid,
-    required Set<String> exerciseIds,
-  });
-
-  Future<void> update({
+  /// Returns the confirmed-deleted definitions omitted from the plan.
+  /// Pass currentExercises only from a read in the same transaction, with the
+  /// existing routine name, to skip a write when the cleaned plan matches.
+  Future<Set<String>> update({
     required String uid,
     required String routineId,
     required String name,
     required List<PlannedExercise> exercises,
+    List<PlannedExercise>? currentExercises,
   });
 
   Future<void> remove(String uid, String routineId);

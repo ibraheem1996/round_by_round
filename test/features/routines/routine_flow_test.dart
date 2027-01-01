@@ -1503,17 +1503,12 @@ class _Routines implements RoutineRepository {
   }
 
   @override
-  Future<Set<String>> findDeletedExerciseIds({
-    required String uid,
-    required Set<String> exerciseIds,
-  }) async => const {};
-
-  @override
-  Future<void> update({
+  Future<Set<String>> update({
     required String uid,
     required String routineId,
     required String name,
     required List<PlannedExercise> exercises,
+    List<PlannedExercise>? currentExercises,
   }) async {
     final index = routines.indexWhere(
       (routine) => routine.routineId == routineId,
@@ -1523,6 +1518,7 @@ class _Routines implements RoutineRepository {
       exercises: exercises,
     );
     changes.add(List.of(routines));
+    return const {};
   }
 
   @override

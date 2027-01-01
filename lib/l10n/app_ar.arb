@@ -242,7 +242,6 @@
   "workoutFinishUpdateRoutineValues": "تحديث قيم الجولات",
   "workoutFinishUpdateRoutineValuesDescription": "ينقل قيم الأداء من الجولات وDrops الأصلية المكتملة.",
   "workoutFinishUpdateRoutinePlan": "تحديث خطة الروتين",
-  "workoutFinishUpdateRoutinePlanDescription": "ينقل تغييرات التمارين والجولات وDrops وروابط Superset، ويضيف الجولات وDrops الجديدة المكتملة.",
-  "workoutFinishRoutineNoChanges": "لا توجد تغييرات ينقلها هذا الخيار.",
+  "workoutFinishUpdateRoutinePlanDescription": "ينقل تغييرات التمارين والجولات وDrops وروابط Superset، ويضيف الجولات وDrops الجديدة المكتملة. إذا فعّلت حذف غير المكتمل، يُحذف من خطة الروتين أيضًا.",
   "routineLockedByWorkout": "أنه الحصة النشطة أو تجاهلها لتتمكن من تعديل هذا الروتين أو حذفه."
 }

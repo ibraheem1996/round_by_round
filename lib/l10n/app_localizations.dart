@@ -1386,14 +1386,8 @@ abstract class AppLocalizations {
   /// No description provided for @workoutFinishUpdateRoutinePlanDescription.
   ///
   /// In en, this message translates to:
-  /// **'Apply exercise, set, Drop, and Superset changes. Include completed new sets and Drops.'**
+  /// **'Apply exercise, set, Drop, and Superset changes. Include completed new sets and Drops. If you also remove incomplete sets, they are removed from the routine plan.'**
   String get workoutFinishUpdateRoutinePlanDescription;
-
-  /// No description provided for @workoutFinishRoutineNoChanges.
-  ///
-  /// In en, this message translates to:
-  /// **'No applicable changes.'**
-  String get workoutFinishRoutineNoChanges;
 
   /// No description provided for @routineLockedByWorkout.
   ///

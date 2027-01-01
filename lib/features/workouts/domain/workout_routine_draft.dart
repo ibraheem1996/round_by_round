@@ -1,37 +1,25 @@
 import '../../exercises/domain/exercise_definition.dart';
 import '../../routines/domain/routine.dart';
+import 'workout_drop.dart';
 import 'workout_session.dart';
+import 'workout_set.dart';
 
 RoutineDraft routineDraftFromWorkout(WorkoutSession workout) {
   final exercises = <PlannedExercise>[];
   for (final exercise in workout.exercises) {
     final fields = exercise.trackingType.setFields;
-    final hasWeight = fields.contains(PlannedSetField.weightKg);
-    final hasReps = fields.contains(PlannedSetField.reps);
-    final hasDuration = fields.contains(PlannedSetField.durationSeconds);
-    final hasDistance = fields.contains(PlannedSetField.distanceMeters);
-
     exercises.add(
       PlannedExercise(
         exerciseId: exercise.exerciseId,
         supersetId: exercise.supersetId,
         sets: [
           for (final set in exercise.sets)
-            PlannedSet(
-              setId: set.id,
-              weightKg: hasWeight ? set.weightKg : null,
-              reps: hasReps ? set.reps : null,
-              durationSeconds: hasDuration ? set.durationSeconds : null,
-              distanceMeters: hasDistance ? set.distanceMeters : null,
+            plannedSetFromWorkout(
+              set: set,
+              fields: fields,
               drops: [
                 for (final drop in set.drops)
-                  PlannedDrop(
-                    dropId: drop.id,
-                    weightKg: hasWeight ? drop.weightKg : null,
-                    reps: hasReps ? drop.reps : null,
-                    durationSeconds: hasDuration ? drop.durationSeconds : null,
-                    distanceMeters: hasDistance ? drop.distanceMeters : null,
-                  ),
+                  plannedDropFromWorkout(drop: drop, fields: fields),
               ],
             ),
         ],
@@ -39,4 +27,40 @@ RoutineDraft routineDraftFromWorkout(WorkoutSession workout) {
     );
   }
   return RoutineDraft(name: workout.name, exercises: exercises);
+}
+
+PlannedSet plannedSetFromWorkout({
+  required WorkoutSet set,
+  required List<PlannedSetField> fields,
+  required List<PlannedDrop> drops,
+}) {
+  return PlannedSet(
+    setId: set.id,
+    weightKg: fields.contains(PlannedSetField.weightKg) ? set.weightKg : null,
+    reps: fields.contains(PlannedSetField.reps) ? set.reps : null,
+    durationSeconds: fields.contains(PlannedSetField.durationSeconds)
+        ? set.durationSeconds
+        : null,
+    distanceMeters: fields.contains(PlannedSetField.distanceMeters)
+        ? set.distanceMeters
+        : null,
+    drops: drops,
+  );
+}
+
+PlannedDrop plannedDropFromWorkout({
+  required WorkoutDrop drop,
+  required List<PlannedSetField> fields,
+}) {
+  return PlannedDrop(
+    dropId: drop.id,
+    weightKg: fields.contains(PlannedSetField.weightKg) ? drop.weightKg : null,
+    reps: fields.contains(PlannedSetField.reps) ? drop.reps : null,
+    durationSeconds: fields.contains(PlannedSetField.durationSeconds)
+        ? drop.durationSeconds
+        : null,
+    distanceMeters: fields.contains(PlannedSetField.distanceMeters)
+        ? drop.distanceMeters
+        : null,
+  );
 }

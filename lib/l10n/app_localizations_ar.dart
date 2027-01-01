@@ -755,11 +755,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get workoutFinishUpdateRoutinePlanDescription =>
-      'ينقل تغييرات التمارين والجولات وDrops وروابط Superset، ويضيف الجولات وDrops الجديدة المكتملة.';
-
-  @override
-  String get workoutFinishRoutineNoChanges =>
-      'لا توجد تغييرات ينقلها هذا الخيار.';
+      'ينقل تغييرات التمارين والجولات وDrops وروابط Superset، ويضيف الجولات وDrops الجديدة المكتملة. إذا فعّلت حذف غير المكتمل، يُحذف من خطة الروتين أيضًا.';
 
   @override
   String get routineLockedByWorkout =>

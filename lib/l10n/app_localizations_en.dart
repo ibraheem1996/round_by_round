@@ -753,10 +753,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workoutFinishUpdateRoutinePlanDescription =>
-      'Apply exercise, set, Drop, and Superset changes. Include completed new sets and Drops.';
-
-  @override
-  String get workoutFinishRoutineNoChanges => 'No applicable changes.';
+      'Apply exercise, set, Drop, and Superset changes. Include completed new sets and Drops. If you also remove incomplete sets, they are removed from the routine plan.';
 
   @override
   String get routineLockedByWorkout =>

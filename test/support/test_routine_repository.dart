@@ -25,18 +25,13 @@ final class TestRoutineRepository implements RoutineRepository {
   }) async => const {};
 
   @override
-  Future<Set<String>> findDeletedExerciseIds({
-    required String uid,
-    required Set<String> exerciseIds,
-  }) async => const {};
-
-  @override
-  Future<void> update({
+  Future<Set<String>> update({
     required String uid,
     required String routineId,
     required String name,
     required List<PlannedExercise> exercises,
-  }) async {}
+    List<PlannedExercise>? currentExercises,
+  }) async => const {};
 
   @override
   Future<void> remove(String uid, String routineId) async {}

@@ -1,114 +1,145 @@
+import '../../exercises/domain/exercise_definition.dart';
 import '../../routines/domain/routine.dart';
 import 'workout_routine_draft.dart';
 import 'workout_session.dart';
 import 'workout_session_exercise.dart';
+import 'workout_set.dart';
 
-Routine applyWorkoutToSourceRoutine({
+List<PlannedExercise> applyWorkoutToSourceRoutine({
   required Routine sourceRoutine,
-  required WorkoutSession preparedWorkout,
-  required bool updateValues,
-  required bool updatePlan,
-  required Set<String> deletedExerciseIds,
+  required WorkoutSession completedWorkout,
+  required bool updateRoutineValues,
+  required bool updateRoutinePlan,
 }) {
-  if (!updateValues && !updatePlan) return sourceRoutine;
+  if (updateRoutinePlan) {
+    final sourceExercisesById = {
+      for (final exercise in sourceRoutine.exercises)
+        exercise.exerciseId: exercise,
+    };
+    return [
+      for (final workoutExercise in completedWorkout.exercises)
+        PlannedExercise(
+          exerciseId: workoutExercise.exerciseId,
+          supersetId: workoutExercise.supersetId,
+          sets: _mergeSets(
+            sourceExercise: sourceExercisesById[workoutExercise.exerciseId],
+            workoutExercise: workoutExercise,
+            updateRoutineValues: updateRoutineValues,
+            updateRoutinePlan: true,
+          ),
+        ),
+    ];
+  }
+  if (!updateRoutineValues) return sourceRoutine.exercises;
 
-  final originalExercises = {
-    for (final exercise in sourceRoutine.exercises)
+  final workoutExercisesById = {
+    for (final exercise in completedWorkout.exercises)
       exercise.exerciseId: exercise,
   };
-  final workoutExercises = {
-    for (final exercise in preparedWorkout.exercises)
-      exercise.exerciseId: exercise,
-  };
-  final workoutPlan = routineDraftFromWorkout(preparedWorkout);
-  final performedPlans = {
-    for (final exercise in workoutPlan.exercises) exercise.exerciseId: exercise,
-  };
-  final orderedExercises = updatePlan
-      ? workoutPlan.exercises
-      : sourceRoutine.exercises;
-
   final exercises = <PlannedExercise>[];
-  for (final exercise in orderedExercises) {
-    final exerciseId = exercise.exerciseId;
-    final workoutExercise = workoutExercises[exerciseId];
+  for (final sourceExercise in sourceRoutine.exercises) {
+    final workoutExercise = workoutExercisesById[sourceExercise.exerciseId];
     if (workoutExercise == null) {
-      exercises.add(exercise);
+      exercises.add(sourceExercise);
       continue;
     }
-
-    final original = originalExercises[exerciseId];
-    final performed = performedPlans[exerciseId]!;
     final sets = _mergeSets(
-      original: original?.sets ?? const [],
-      performed: performed.sets,
+      sourceExercise: sourceExercise,
       workoutExercise: workoutExercise,
-      updateValues: updateValues,
-      updatePlan: updatePlan,
+      updateRoutineValues: true,
+      updateRoutinePlan: false,
     );
-    exercises.add(exercise.copyWith(sets: sets));
+    exercises.add(sourceExercise.copyWith(sets: sets));
   }
-
-  return sourceRoutine.copyWith(
-    exercises: excludeDeletedRoutineExercises(
-      exercises: exercises,
-      deletedExerciseIds: deletedExerciseIds,
-    ),
-  );
+  return exercises;
 }
 
 List<PlannedSet> _mergeSets({
-  required List<PlannedSet> original,
-  required List<PlannedSet> performed,
+  required PlannedExercise? sourceExercise,
   required WorkoutSessionExercise workoutExercise,
-  required bool updateValues,
-  required bool updatePlan,
+  required bool updateRoutineValues,
+  required bool updateRoutinePlan,
 }) {
-  final originalSets = {for (final set in original) set.setId: set};
-  final performedSets = {for (final set in performed) set.setId: set};
-  final workoutSets = {for (final set in workoutExercise.sets) set.id: set};
-  final orderedSets = updatePlan ? performed : original;
+  final fields = workoutExercise.trackingType.setFields;
+  final sourceSets = sourceExercise?.sets ?? const <PlannedSet>[];
+  if (updateRoutinePlan) {
+    final sourceSetsById = {for (final set in sourceSets) set.setId: set};
+    final sets = <PlannedSet>[];
+    for (final workoutSet in workoutExercise.sets) {
+      final sourceSet = sourceSetsById[workoutSet.id];
+      if (sourceSet == null && !workoutSet.isCompleted) continue;
 
+      sets.add(
+        _mergeSet(
+          sourceSet: sourceSet,
+          workoutSet: workoutSet,
+          fields: fields,
+          updateRoutineValues: updateRoutineValues,
+          updateRoutinePlan: true,
+        ),
+      );
+    }
+    return sets;
+  }
+
+  final workoutSetsById = {for (final set in workoutExercise.sets) set.id: set};
   final sets = <PlannedSet>[];
-  for (final set in orderedSets) {
-    final originalSet = originalSets[set.setId];
-    final workoutSet = workoutSets[set.setId];
+  for (final sourceSet in sourceSets) {
+    final workoutSet = workoutSetsById[sourceSet.setId];
     if (workoutSet == null) {
-      sets.add(set);
+      sets.add(sourceSet);
       continue;
     }
-    if (originalSet == null && !workoutSet.isCompleted) continue;
 
-    final performedSet = performedSets[set.setId]!;
-    final setWithValues =
-        originalSet == null || (updateValues && workoutSet.isCompleted)
-        ? performedSet
-        : originalSet;
-    final originalDrops = {
-      for (final drop in originalSet?.drops ?? const <PlannedDrop>[])
-        drop.dropId: drop,
-    };
-    final performedDrops = {
-      for (final drop in performedSet.drops) drop.dropId: drop,
-    };
-    final completedDropIds = {
-      for (final drop in workoutSet.drops)
-        if (drop.isCompleted) drop.id,
-    };
-    final orderedDrops = updatePlan ? performedSet.drops : originalSet!.drops;
-    final drops = <PlannedDrop>[];
-    for (final drop in orderedDrops) {
-      final originalDrop = originalDrops[drop.dropId];
-      final isCompleted = completedDropIds.contains(drop.dropId);
-      if (originalDrop == null && !isCompleted) continue;
-
-      final dropWithValues =
-          originalDrop == null || (updateValues && isCompleted)
-          ? performedDrops[drop.dropId]!
-          : originalDrop;
-      drops.add(dropWithValues);
-    }
-    sets.add(setWithValues.copyWith(drops: drops));
+    sets.add(
+      _mergeSet(
+        sourceSet: sourceSet,
+        workoutSet: workoutSet,
+        fields: fields,
+        updateRoutineValues: true,
+        updateRoutinePlan: false,
+      ),
+    );
   }
   return sets;
+}
+
+PlannedSet _mergeSet({
+  required PlannedSet? sourceSet,
+  required WorkoutSet workoutSet,
+  required List<PlannedSetField> fields,
+  required bool updateRoutineValues,
+  required bool updateRoutinePlan,
+}) {
+  final sourceDrops = sourceSet?.drops ?? const <PlannedDrop>[];
+  final drops = <PlannedDrop>[];
+  if (updateRoutinePlan) {
+    final sourceDropsById = {for (final drop in sourceDrops) drop.dropId: drop};
+    for (final workoutDrop in workoutSet.drops) {
+      final sourceDrop = sourceDropsById[workoutDrop.id];
+      final shouldCopyValues = sourceDrop == null || updateRoutineValues;
+      if (shouldCopyValues && workoutDrop.isCompleted) {
+        drops.add(plannedDropFromWorkout(drop: workoutDrop, fields: fields));
+      } else if (sourceDrop != null) {
+        drops.add(sourceDrop);
+      }
+    }
+  } else {
+    final workoutDropsById = {
+      for (final drop in workoutSet.drops) drop.id: drop,
+    };
+    for (final sourceDrop in sourceDrops) {
+      final workoutDrop = workoutDropsById[sourceDrop.dropId];
+      if (workoutDrop != null && workoutDrop.isCompleted) {
+        drops.add(plannedDropFromWorkout(drop: workoutDrop, fields: fields));
+      } else {
+        drops.add(sourceDrop);
+      }
+    }
+  }
+
+  if (sourceSet == null || (updateRoutineValues && workoutSet.isCompleted)) {
+    return plannedSetFromWorkout(set: workoutSet, fields: fields, drops: drops);
+  }
+  return sourceSet.copyWith(drops: drops);
 }

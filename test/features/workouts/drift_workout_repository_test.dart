@@ -33,9 +33,16 @@ import 'package:round_by_round/features/workouts/presentation/cubit/active_worko
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  for (final sourceState in ['updated', 'deleted', 'matches workout']) {
+  for (final sourceState in [
+    'updated with values only',
+    'updated with plan',
+    'deleted',
+    'matches after excluding deleted definition',
+  ]) {
     final isSourceDeleted = sourceState == 'deleted';
-    final expectsRoutineWrite = sourceState == 'updated';
+    final expectsRoutineWrite = sourceState.startsWith('updated');
+    final updateRoutinePlan = sourceState != 'updated with values only';
+    final hasDeletedDefinition = sourceState.startsWith('matches');
     test(
       'finishes against the latest routine when source is $sourceState',
       () async {
@@ -53,8 +60,9 @@ void main() {
           catalog: catalog,
         );
         final routines = DriftRoutineRepository(localRoutines, mapper, auth);
+        final localWorkouts = WorkoutLocalDataSource(database, pending);
         final workouts = DriftWorkoutRepository(
-          local: WorkoutLocalDataSource(database, pending),
+          local: localWorkouts,
           auth: auth,
           definitions: ExerciseDefinitionReader(
             catalog: catalog,
@@ -110,17 +118,53 @@ void main() {
           throwsA(isA<RoutineLockedByActiveWorkout>()),
         );
 
+        const deletedExerciseId = 'custom_00000000000000000001';
+        if (hasDeletedDefinition) {
+          await database
+              .into(database.customExercises)
+              .insert(
+                CustomExercisesCompanion.insert(
+                  uid: 'a',
+                  exerciseId: deletedExerciseId,
+                  name: 'Deleted exercise',
+                  exerciseGroup: ExerciseGroup.chest.name,
+                  trackingType: ExerciseTrackingType.weightReps.name,
+                  createdAt: startedAt.microsecondsSinceEpoch,
+                  deletedAt: Value(startedAt.microsecondsSinceEpoch),
+                ),
+              );
+          await localWorkouts.addExercises(
+            uid: 'a',
+            workoutId: started.session.id,
+            exercises: [
+              exercise.copyWith(
+                id: 'deleted-occurrence',
+                exerciseId: deletedExerciseId,
+                sets: [],
+                supersetId: 1,
+              ),
+            ],
+            requireActiveUser: () {},
+          );
+          await workouts.updateSupersetMemberships(
+            uid: 'a',
+            workoutId: started.session.id,
+            memberships: {exercise.id: 1},
+          );
+        }
+
         final storedRoutine = await database
             .select(database.routines)
             .getSingle();
         final latestExercises = [
           original.exercises.single.copyWith(
             sets: [
-              if (sourceState == 'matches workout')
+              if (hasDeletedDefinition)
                 const PlannedSet(setId: 'performed', reps: 8, weightKg: 0)
               else
                 original.exercises.single.sets.first,
-              const PlannedSet(setId: 'unfinished', reps: 12),
+              if (!hasDeletedDefinition)
+                const PlannedSet(setId: 'unfinished', reps: 12),
             ],
           ),
         ];
@@ -152,11 +196,8 @@ void main() {
           uid: 'a',
           completedWorkout: completed,
           changedExercises: completed.exercises,
-          sourceUpdate: (
-            preparedWorkout: ready.session,
-            updateValues: true,
-            updatePlan: true,
-          ),
+          updateRoutineValues: true,
+          updateRoutinePlan: updateRoutinePlan,
         );
         await database.customStatement("""
         CREATE TRIGGER reject_source_outbox BEFORE INSERT ON pending_changes
@@ -173,7 +214,7 @@ void main() {
           );
           await database.customStatement('DROP TRIGGER reject_source_outbox');
         }
-        expect(await finish(), isEmpty);
+        expect(await finish(), {if (hasDeletedDefinition) deletedExerciseId});
         expect(await workouts.findActive('a'), isNull);
         final storedWorkout = await database
             .select(database.workoutSessions)
@@ -184,7 +225,12 @@ void main() {
           expect(latest, isNull);
         } else {
           expect(latest?.name, 'From sync');
-          expect(latest?.exercises.single.sets.map((set) => set.reps), [8, 12]);
+          final plannedExercise = latest!.exercises.single;
+          expect(plannedExercise.supersetId, isNull);
+          expect(plannedExercise.sets.map((set) => set.reps), [
+            8,
+            if (!updateRoutinePlan) 12,
+          ]);
         }
         final outbox = await pending.readPendingChanges('a', 32);
         expect(

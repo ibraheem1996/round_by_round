@@ -304,7 +304,6 @@
   "workoutFinishUpdateRoutineValues": "Update set values",
   "workoutFinishUpdateRoutineValuesDescription": "Copy performance values from completed original sets and Drops.",
   "workoutFinishUpdateRoutinePlan": "Update routine plan",
-  "workoutFinishUpdateRoutinePlanDescription": "Apply exercise, set, Drop, and Superset changes. Include completed new sets and Drops.",
-  "workoutFinishRoutineNoChanges": "No applicable changes.",
+  "workoutFinishUpdateRoutinePlanDescription": "Apply exercise, set, Drop, and Superset changes. Include completed new sets and Drops. If you also remove incomplete sets, they are removed from the routine plan.",
   "routineLockedByWorkout": "Finish or discard the active workout to edit or delete this routine."
 }

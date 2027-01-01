@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adaptive_platform_ui/adaptive_platform_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTabBar;
@@ -847,79 +849,108 @@ void main() {
     expect(find.byType(MiniWorkoutBar), findsNothing);
   });
 
-  testWidgets('shows source options with local defaults at narrow large text', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(320, 690);
-    tester.platformDispatcher.textScaleFactorTestValue = 3.2;
-    tester.platformDispatcher.localesTestValue = const [Locale('en')];
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
-    final auth = TestAuthGateway(userId: 'account-a');
-    addTearDown(auth.close);
-    final workouts = TestWorkoutRepository(catalog: repository);
-    final started = await workouts.start(
-      uid: 'account-a',
-      name: 'Original',
-      startedAt: DateTime.now(),
-      bodyWeightKg: 72.5,
-      routine: const Routine(
-        routineId: 'source',
+  for (final locale in ['en', 'ar']) {
+    final isArabic = locale == 'ar';
+    testWidgets('shows local source options at narrow large text in $locale', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 690);
+      tester.platformDispatcher.textScaleFactorTestValue = 3.2;
+      tester.platformDispatcher.localesTestValue = [Locale(locale)];
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final auth = TestAuthGateway(userId: 'account-a');
+      addTearDown(auth.close);
+      final workouts = TestWorkoutRepository(catalog: repository);
+      final started = await workouts.start(
+        uid: 'account-a',
         name: 'Original',
-        exercises: [
-          PlannedExercise(
-            exerciseId: 'builtin:barbell_bench_press',
-            sets: [PlannedSet(setId: 'original', reps: 5)],
-          ),
-        ],
-      ),
-    );
-    final exercise = started.session.exercises.single;
-    await workouts.updateSets(
-      uid: 'account-a',
-      workoutId: started.session.id,
-      workoutExerciseId: exercise.id,
-      sets: [exercise.sets.single.copyWith(reps: 8, isCompleted: true)],
-      autoFillEnabled: false,
-    );
+        startedAt: DateTime.now(),
+        bodyWeightKg: 72.5,
+        routine: const Routine(
+          routineId: 'source',
+          name: 'Original',
+          exercises: [
+            PlannedExercise(
+              exerciseId: 'builtin:barbell_bench_press',
+              sets: [PlannedSet(setId: 'original', reps: 5)],
+            ),
+          ],
+        ),
+      );
+      final exercise = started.session.exercises.single;
+      await workouts.updateSets(
+        uid: 'account-a',
+        workoutId: started.session.id,
+        workoutExerciseId: exercise.id,
+        sets: [exercise.sets.single.copyWith(reps: 8, isCompleted: true)],
+        autoFillEnabled: false,
+      );
 
-    await tester.pumpWidget(
-      testApp(
-        TestPreferences(completed: true),
-        auth,
-        exerciseCatalog: repository,
-        workouts: workouts,
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Finish'));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        testApp(
+          TestPreferences(completed: true),
+          auth,
+          exerciseCatalog: repository,
+          workouts: workouts,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(isArabic ? 'إنهاء' : 'Finish'));
+      await tester.pumpAndSettle();
 
-    final values = find.descendant(
-      of: find.widgetWithText(ListTile, 'Update set values'),
-      matching: find.byType(AppSwitch),
-    );
-    final plan = find.descendant(
-      of: find.widgetWithText(ListTile, 'Update routine plan'),
-      matching: find.byType(AppSwitch),
-    );
-    await tester.scrollUntilVisible(
-      plan,
-      180,
-      scrollable: find.byWidgetPredicate(
-        (widget) =>
-            widget is Scrollable && widget.axisDirection == AxisDirection.down,
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.widget<AppSwitch>(values).value, isTrue);
-    expect(tester.widget<AppSwitch>(values).onChanged, isNotNull);
-    expect(tester.widget<AppSwitch>(plan).value, isFalse);
-    expect(tester.widget<AppSwitch>(plan).onChanged, isNull);
-    expect(find.text('Save as a new routine'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      final values = find.descendant(
+        of: find.widgetWithText(
+          ListTile,
+          isArabic ? 'تحديث قيم الجولات' : 'Update set values',
+        ),
+        matching: find.byType(AppSwitch),
+      );
+      final plan = find.descendant(
+        of: find.widgetWithText(
+          ListTile,
+          isArabic ? 'تحديث خطة الروتين' : 'Update routine plan',
+        ),
+        matching: find.byType(AppSwitch),
+      );
+      await tester.scrollUntilVisible(
+        plan,
+        180,
+        scrollable: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppSwitch>(values).value, isTrue);
+      expect(tester.widget<AppSwitch>(values).onChanged, isNotNull);
+      expect(tester.widget<AppSwitch>(plan).value, isFalse);
+      expect(tester.widget<AppSwitch>(plan).onChanged, isNotNull);
+      await tester.tap(plan);
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppSwitch>(plan).value, isTrue);
+      expect(
+        find.text(isArabic ? 'حفظ كروتين جديد' : 'Save as a new routine'),
+        findsNothing,
+      );
+      final finishGate = Completer<void>();
+      workouts.finishGate = finishGate.future;
+      await tester.tap(
+        find.widgetWithText(AdaptiveButton, isArabic ? 'حفظ' : 'Save'),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppSwitch>(values).onChanged, isNull);
+      expect(tester.widget<AppSwitch>(plan).onChanged, isNull);
+
+      finishGate.complete();
+      await tester.pumpAndSettle();
+      expect(workouts.completedWorkout?.id, started.session.id);
+      expect(workouts.savedRoutineDraft, isNull);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets(
     'retries saving a workout as a routine and reports excluded exercises',

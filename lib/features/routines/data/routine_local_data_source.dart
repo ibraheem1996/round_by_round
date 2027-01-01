@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:drift/native.dart' show SqliteException;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:injectable/injectable.dart';
 
 import '../../../core/services/crashlytics_service.dart';
@@ -147,20 +148,22 @@ final class RoutineLocalDataSource {
     );
   }
 
-  Future<void> update({
+  Future<Set<String>> update({
     required String uid,
     required String routineId,
     required String name,
     required List<PlannedExercise> exercises,
     required void Function() requireActiveUser,
+    List<PlannedExercise>? currentExercises,
   }) {
     return _saveAndEnqueue(
       uid: uid,
       routineId: routineId,
       exercises: exercises,
       requireActiveUser: requireActiveUser,
-      writeRoutine: () async {
-        await _requireRoutineUnlocked(uid: uid, routineId: routineId);
+      currentExercises: currentExercises,
+      requiresUnlockedRoutine: true,
+      writeRoutine: () {
         final updatedFields = RoutinesCompanion(name: Value(name));
         return _updateActiveRoutine(
           uid: uid,
@@ -181,8 +184,8 @@ final class RoutineLocalDataSource {
       routineId: routineId,
       exercises: const [],
       requireActiveUser: requireActiveUser,
-      writeRoutine: () async {
-        await _requireRoutineUnlocked(uid: uid, routineId: routineId);
+      requiresUnlockedRoutine: true,
+      writeRoutine: () {
         final deletedAt = DateTime.now().microsecondsSinceEpoch;
         final updatedFields = RoutinesCompanion(deletedAt: Value(deletedAt));
         return _updateActiveRoutine(
@@ -235,10 +238,18 @@ final class RoutineLocalDataSource {
       if (!isDeleted && storedRoutine?.deletedAt != null) return;
 
       await _database.into(_database.routines).insertOnConflictUpdate(routine);
+      final deletedExerciseIds = await _findDeletedExerciseIds(
+        uid: uid,
+        exercises: incomingRoutine.exercises,
+      );
+      final remainingExercises = excludeDeletedRoutineExercises(
+        exercises: incomingRoutine.exercises,
+        deletedExerciseIds: deletedExerciseIds,
+      );
       await _replaceExerciseReferences(
         uid: uid,
         routineId: routineId,
-        exercises: incomingRoutine.exercises,
+        exercises: remainingExercises,
       );
     }
 
@@ -311,26 +322,47 @@ final class RoutineLocalDataSource {
     required List<PlannedExercise> exercises,
     required void Function() requireActiveUser,
     required Future<void> Function() writeRoutine,
+    List<PlannedExercise>? currentExercises,
+    bool requiresUnlockedRoutine = false,
   }) async {
     try {
       return await _database.transaction(() async {
         requireActiveUser();
-        final trackingTypes = await _readTrackingTypes(
+        if (requiresUnlockedRoutine) {
+          await _requireRoutineUnlocked(uid: uid, routineId: routineId);
+        }
+        final excludedExerciseIds = await _findDeletedExerciseIds(
           uid: uid,
           exercises: exercises,
         );
-        if (!_mapper.hasValidExercises(
+        final remainingExercises = excludeDeletedRoutineExercises(
           exercises: exercises,
+          deletedExerciseIds: excludedExerciseIds,
+        );
+        requireActiveUser();
+        if (listEquals(currentExercises, remainingExercises)) {
+          return excludedExerciseIds;
+        }
+
+        final exercisesToValidate = currentExercises == null
+            ? exercises
+            : remainingExercises;
+        final trackingTypes = await _readTrackingTypes(
+          uid: uid,
+          exercises: exercisesToValidate,
+        );
+        if (!_mapper.hasValidExercises(
+          exercises: exercisesToValidate,
           trackingTypes: trackingTypes,
         )) {
           throw ArgumentError('Invalid routine exercises or sets');
         }
         requireActiveUser();
         await writeRoutine();
-        final excludedExerciseIds = await _replaceExerciseReferences(
+        await _replaceExerciseReferences(
           uid: uid,
           routineId: routineId,
-          exercises: exercises,
+          exercises: remainingExercises,
         );
         await _enqueueStoredRoutine(
           uid: uid,
@@ -402,7 +434,7 @@ final class RoutineLocalDataSource {
     return trackingTypes;
   }
 
-  Future<Set<String>> _replaceExerciseReferences({
+  Future<void> _replaceExerciseReferences({
     required String uid,
     required String routineId,
     required List<PlannedExercise> exercises,
@@ -412,18 +444,10 @@ final class RoutineLocalDataSource {
         (table) => table.uid.equals(uid) & table.routineId.equals(routineId),
       );
     await deletion.go();
-    if (exercises.isEmpty) return const {};
+    if (exercises.isEmpty) return;
 
-    final deletedExerciseIds = await findDeletedExerciseIds(
-      uid: uid,
-      exerciseIds: exercises.map((exercise) => exercise.exerciseId).toSet(),
-    );
-    final remainingExercises = excludeDeletedRoutineExercises(
-      exercises: exercises,
-      deletedExerciseIds: deletedExerciseIds,
-    );
     final references = <RoutineExercisesCompanion>[];
-    for (final (position, exercise) in remainingExercises.indexed) {
+    for (final (position, exercise) in exercises.indexed) {
       final exerciseId = exercise.exerciseId;
       references.add(
         RoutineExercisesCompanion.insert(
@@ -438,13 +462,16 @@ final class RoutineLocalDataSource {
     await _database.batch((batch) {
       batch.insertAll(_database.routineExercises, references);
     });
-    return deletedExerciseIds;
   }
 
-  Future<Set<String>> findDeletedExerciseIds({
+  Future<Set<String>> _findDeletedExerciseIds({
     required String uid,
-    required Set<String> exerciseIds,
+    required List<PlannedExercise> exercises,
   }) async {
+    final exerciseIds = {
+      for (final exercise in exercises)
+        if (exercise.exerciseId.startsWith('custom_')) exercise.exerciseId,
+    };
     if (exerciseIds.isEmpty) return const {};
     // An absent definition may arrive later. Only a tombstone removes the reference.
     final customExercises = _database.customExercises;

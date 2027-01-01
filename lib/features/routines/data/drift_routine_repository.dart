@@ -84,35 +84,23 @@ final class DriftRoutineRepository implements RoutineRepository {
   }
 
   @override
-  Future<Set<String>> findDeletedExerciseIds({
-    required String uid,
-    required Set<String> exerciseIds,
-  }) async {
-    _requireActiveUser(uid);
-    final deletedExerciseIds = await _local.findDeletedExerciseIds(
-      uid: uid,
-      exerciseIds: exerciseIds,
-    );
-    _requireActiveUser(uid);
-    return deletedExerciseIds;
-  }
-
-  @override
-  Future<void> update({
+  Future<Set<String>> update({
     required String uid,
     required String routineId,
     required String name,
     required List<PlannedExercise> exercises,
+    List<PlannedExercise>? currentExercises,
   }) async {
     _requireActiveUser(uid);
     _requireId(routineId);
     final trimmedName = _requireName(name);
 
-    await _local.update(
+    return _local.update(
       uid: uid,
       routineId: routineId,
       name: trimmedName,
       exercises: exercises,
+      currentExercises: currentExercises,
       requireActiveUser: () => _requireActiveUser(uid),
     );
   }

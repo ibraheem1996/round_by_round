@@ -7,17 +7,6 @@ class WorkoutRoutineExerciseUnavailable implements Exception {
   const WorkoutRoutineExerciseUnavailable();
 }
 
-typedef SourceRoutineForFinish = ({
-  Routine routine,
-  Set<String> deletedExerciseIds,
-});
-
-typedef SourceRoutineUpdate = ({
-  WorkoutSession preparedWorkout,
-  bool updateValues,
-  bool updatePlan,
-});
-
 abstract interface class WorkoutRepository {
   Future<WorkoutSession?> findActive(String uid);
 
@@ -89,18 +78,14 @@ abstract interface class WorkoutRepository {
     required List<String> workoutExerciseIds,
   });
 
-  Future<SourceRoutineForFinish?> findSourceRoutine({
-    required String uid,
-    required WorkoutSession workout,
-  });
-
   /// Returns the exercise IDs excluded from the routine saved with the workout.
   Future<Set<String>> finish({
     required String uid,
     required WorkoutSession completedWorkout,
     required List<WorkoutSessionExercise> changedExercises,
     RoutineDraft? newRoutine,
-    SourceRoutineUpdate? sourceUpdate,
+    bool updateRoutineValues = false,
+    bool updateRoutinePlan = false,
   });
 
   Future<void> discard({required String uid, required String workoutId});
